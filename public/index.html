@@ -3279,22 +3279,15 @@
 
             function getBrandBadgeHtml(method, sizeClass) {
                 var cls = sizeClass || 'cashout-brand-badge';
-                if (method === 'bKash') {
-                    return (
-                        '<span class="' + cls + '" style="background: linear-gradient(135deg, #FF2A85 0%, #E2136E 60%, #B80B56 100%);">' +
-                            '<svg class="w-6 h-6 text-white" viewBox="0 0 32 32" fill="none">' +
-                                '<path d="M6.5 10.5L17.5 13L14.5 21.5L6.5 10.5Z" fill="currentColor" fill-opacity="0.95"/>' +
-                                '<path d="M18.2 13.3L26 15.2L20.5 22.8L18.2 13.3Z" fill="currentColor" fill-opacity="0.72"/>' +
-                                '<path d="M15.1 22.1L20.8 23.4L17.2 27.5L15.1 22.1Z" fill="currentColor" fill-opacity="0.52"/>' +
-                            '</svg>' +
-                        '</span>'
-                    );
-                }
+                var isBkash = method === 'bKash';
+                var logoUrl = isBkash
+                    ? 'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/refs/heads/main/logos/png/bkash.png'
+                    : 'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/refs/heads/main/logos/png/nagad.png';
+                var altText = isBkash ? 'bKash official brand logo' : 'Nagad official brand logo';
+                var bg = isBkash ? '#FFFFFF' : '#FFFFFF';
                 return (
-                    '<span class="' + cls + '" style="background: linear-gradient(135deg, #FF9E2C 0%, #F68B1E 55%, #DF6510 100%);">' +
-                        '<svg class="w-6 h-6 text-white" viewBox="0 0 32 32" fill="none">' +
-                            '<path d="M16.5 6.5C12.8 9.8 11.2 13.4 12.6 16.8C13.6 19.2 16.6 20.5 16.2 23.8C15.9 25.4 14.5 26.4 13.2 26.8C18.5 26.5 22.4 22.6 21.6 17.5C21 13.6 17.4 11.8 18.4 8.2C18.7 7.3 17.9 6.2 16.5 6.5Z" fill="currentColor"/>' +
-                        '</svg>' +
+                    '<span class="' + cls + '" style="background:' + bg + ';padding:5px;border:1px solid ' + (isBkash ? '#F8C7DE' : '#F8D3C2') + ';">' +
+                        '<img src="' + logoUrl + '" alt="' + altText + '" loading="lazy" decoding="async" style="display:block;width:100%;height:100%;object-fit:contain;" onerror="this.style.display=\'none\';this.parentNode.textContent=\'' + (isBkash ? 'bKash' : 'Nagad') + '\';this.parentNode.style.color=\'' + (isBkash ? '#E2136E' : '#F26522') + '\';this.parentNode.style.fontWeight=\'900\';this.parentNode.style.fontSize=\'10px\';" />' +
                     '</span>'
                 );
             }
