@@ -1,5 +1,7 @@
 -- Apply once to existing Auto Pay PRO PostgreSQL databases.
 -- Safe to run more than once.
+-- A Servcul player ID may be linked to multiple Auto Pay accounts.
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_servcul_user_id_key;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 CREATE TABLE IF NOT EXISTS servcul_operations (
