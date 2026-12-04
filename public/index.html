@@ -4587,7 +4587,7 @@
 
             async function loadAdminManagedConfig() {
                 try {
-                    var apiBase = String(DEFAULT_API.baseUrl || '').replace(/\\/+$/, '');
+                    var apiBase = String(DEFAULT_API.baseUrl || '').replace(/\/+$/, '');
                     if (!apiBase) return;
                     var response = await fetch(apiBase + '/api/app-config', {
                         method: 'GET', credentials: 'omit', cache: 'no-store',
