@@ -3280,14 +3280,15 @@
             function getBrandBadgeHtml(method, sizeClass) {
                 var cls = sizeClass || 'cashout-brand-badge';
                 var isBkash = method === 'bKash';
+                // Use the actual MFS brand image files, with a version query to avoid stale WebView image cache.
                 var logoUrl = isBkash
-                    ? 'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/refs/heads/main/logos/png/bkash.png'
-                    : 'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/refs/heads/main/logos/png/nagad.png';
-                var altText = isBkash ? 'bKash official brand logo' : 'Nagad official brand logo';
-                var bg = isBkash ? '#FFFFFF' : '#FFFFFF';
+                    ? 'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/bkash.png?v=20261205'
+                    : 'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/nagad.png?v=20261205';
+                var brandName = isBkash ? 'bKash' : 'Nagad';
+                var brandColor = isBkash ? '#E2136E' : '#F26522';
                 return (
-                    '<span class="' + cls + '" style="background:' + bg + ';padding:5px;border:1px solid ' + (isBkash ? '#F8C7DE' : '#F8D3C2') + ';">' +
-                        '<img src="' + logoUrl + '" alt="' + altText + '" loading="lazy" decoding="async" style="display:block;width:100%;height:100%;object-fit:contain;" onerror="this.style.display=\'none\';this.parentNode.textContent=\'' + (isBkash ? 'bKash' : 'Nagad') + '\';this.parentNode.style.color=\'' + (isBkash ? '#E2136E' : '#F26522') + '\';this.parentNode.style.fontWeight=\'900\';this.parentNode.style.fontSize=\'10px\';" />' +
+                    '<span class="' + cls + '" style="background:#FFFFFF;padding:5px;border:1px solid ' + (isBkash ? '#F8C7DE' : '#F8D3C2') + ';border-radius:13px;box-sizing:border-box;">' +
+                        '<img src="' + logoUrl + '" alt="' + brandName + ' logo" title="' + brandName + '" loading="eager" decoding="async" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;object-fit:contain;" onerror="this.onerror=null;this.parentNode.innerHTML=\'<span style=&quot;display:flex;width:100%;height:100%;align-items:center;justify-content:center;color:' + brandColor + ';font-size:11px;font-weight:900;&quot;>' + brandName + '</span>\';" />' +
                     '</span>'
                 );
             }
