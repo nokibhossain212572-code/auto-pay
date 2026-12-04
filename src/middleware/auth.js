@@ -1,0 +1,14 @@
+const jwt = require('jsonwebtoken');
+const { pool } = require('../db');
+async function auth(req,res,next) {
+  try {
+    const token = (req.headers.authorization || '').replace(/^Bearer\s+/i,'');
+    if (!token) return res.status(401).json({error:'Authentication required'});
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    const { rows } = await pool.query('SELECT id,name,identifier,role,status,servcul_user_id,servcul_player_name FROM users WHERE id=$1',[payload.sub]);
+    if (!rows[0] || rows[0].status !== 'active') return res.status(401).json({error:'Account unavailable'});
+    req.user = rows[0]; next();
+  } catch (_) { return res.status(401).json({error:'Invalid or expired session'}); }
+}
+function admin(req,res,next) { if (req.user?.role !== 'admin') return res.status(403).json({error:'Admin access required'}); next(); }
+module.exports = { auth, admin };
