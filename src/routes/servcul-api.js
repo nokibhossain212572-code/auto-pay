@@ -37,12 +37,13 @@ router.post('/player', playerLimit, async (req, res, next) => {
 
 // Mini App wallet -> 1xBet/Servcul player. Funds are reserved before calling the provider.
 router.post('/deposit', operationLimit, async (req, res, next) => {
-  const client = await pool.connect();
+  let client;
   let operation;
   let amount;
   let playerId;
   const key = keyFrom(req);
   try {
+    client = await pool.connect();
     amount = money(req.body.amount);
     playerId = playerSchema.parse(req.body.playerId);
     if (!validKey(key)) { client.release(); return res.status(400).json({ error: 'A unique Idempotency-Key (8–100 chars) is required' }); }
@@ -82,8 +83,8 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
     );
     await client.query('COMMIT');
   } catch (error) {
-    await client.query('ROLLBACK').catch(() => {});
-    client.release();
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    client?.release();
     return next(error);
   }
   client.release();
