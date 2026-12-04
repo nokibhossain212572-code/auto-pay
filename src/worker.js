@@ -13,6 +13,11 @@ const handler = httpServerHandler({ port: 3000 });
 export default {
   fetch(request, env, ctx) {
     return runtimeContext.run(env, async () => {
+      const url = new URL(request.url);
+      if (url.pathname === '/api/auth/admin-token-login' && request.method === 'POST') {
+        await ensureSchema();
+        return handleAdminTokenLogin(request);
+      }
       await ensureSchema();
       return handler.fetch(request, env, ctx);
     });
