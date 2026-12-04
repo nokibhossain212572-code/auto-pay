@@ -66,6 +66,66 @@ app.get('/health', async (_req, res) => {
   }
 });
 
+
+function publicConfigText(value, max = 500) {
+  return String(value ?? '').replace(/[\\u0000-\\u001f\\u007f]/g, '').trim().slice(0, max);
+}
+
+function publicConfigUrl(value) {
+  const raw = publicConfigText(value, 1000);
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw);
+    return ['https:', 'http:'].includes(parsed.protocol) ? parsed.href : '';
+  } catch (_) {
+    return '';
+  }
+}
+
+// Public, read-only settings consumed by the Mini App. Never return arbitrary
+// admin payloads: only explicitly approved display fields leave the database.
+app.get('/api/app-config', async (_req, res, next) => {
+  try {
+    const result = await pool.query(
+      "SELECT kind, content_key, payload, enabled, sort_order FROM admin_content WHERE kind IN ('app_settings','notices','banners') ORDER BY sort_order ASC, updated_at DESC"
+    );
+    const config = {
+      maintenance: { enabled: false, message: '' },
+      notices: [],
+      banners: []
+    };
+
+    for (const row of result.rows) {
+      const payload = row.payload && typeof row.payload === 'object' && !Array.isArray(row.payload)
+        ? row.payload : {};
+
+      if (row.kind === 'app_settings' && row.content_key === 'maintenance') {
+        config.maintenance = {
+          enabled: Boolean(row.enabled && payload.enabled === true),
+          message: publicConfigText(payload.message, 300)
+        };
+        continue;
+      }
+
+      if (!row.enabled || !['notices', 'banners'].includes(row.kind)) continue;
+      const item = {
+        key: publicConfigText(row.content_key, 80),
+        title: publicConfigText(payload.title, 120),
+        message: publicConfigText(payload.message ?? payload.body ?? payload.text, 500),
+        button_text: publicConfigText(payload.button_text, 40),
+        image_url: publicConfigUrl(payload.image_url),
+        link_url: publicConfigUrl(payload.link_url)
+      };
+      if (item.title || item.message || item.image_url) config[row.kind].push(item);
+    }
+
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, config });
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/wallet', require('./routes/wallet'));
 app.use('/api/servcul', require('./routes/servcul-api'));
