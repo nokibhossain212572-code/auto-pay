@@ -88,11 +88,13 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
   }
   client.release();
 
+  let providerConfirmed = false;
   try {
     const provider = await servcul.deposit(playerId, amount);
     if (provider.success !== true && provider.success !== 'true') {
       throw new servcul.ProviderError(provider.message || 'Servcul did not confirm the deposit', false);
     }
+    providerConfirmed = true;
     const c = await pool.connect();
     try {
       await c.query('BEGIN');
@@ -116,7 +118,7 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
       throw error;
     } finally { c.release(); }
   } catch (error) {
-    if (error.outcomeUnknown) {
+    if (error.outcomeUnknown || providerConfirmed) {
       await pool.query(
         "UPDATE servcul_operations SET status='unknown',provider_response=$1,updated_at=NOW() WHERE id=$2",
         [JSON.stringify({ message: error.message }), operation.id]
