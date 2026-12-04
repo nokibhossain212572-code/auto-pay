@@ -3815,55 +3815,28 @@
             }
 
             async function handleDepositExecute() {
-                if (!verifiedDepositPlayer) {
-                    notify('Verify Player ID first.', 'আগে প্লেয়ার আইডি যাচাই করুন।', 'error');
-                    return;
-                }
+                if (!verifiedDepositPlayer) { notify('Verify Player ID first.', 'আগে প্লেয়ার আইডি যাচাই করুন।', 'error'); return; }
                 var amtInp = document.getElementById('depAmountInput');
                 var amt = Number(amtInp && amtInp.value ? amtInp.value : 0);
-                if (!amt || isNaN(amt) || amt <= 0) {
-                    notify('Enter a valid deposit amount.', 'সঠিক ডিপোজিট পরিমাণ লিখুন।', 'error');
-                    return;
-                }
-                if (amt > state.balanceBDT) {
-                    notify('Insufficient wallet balance.', 'ওয়ালেটে পর্যাপ্ত ব্যালেন্স নেই।', 'error');
-                    return;
-                }
-
+                if (!Number.isFinite(amt) || amt <= 0 || Math.round(amt * 100) !== amt * 100) { notify('Enter a valid amount.', 'সঠিক পরিমাণ লিখুন।', 'error'); return; }
+                if (amt > state.balanceBDT) { notify('Insufficient wallet balance.', 'ওয়ালেটে পর্যাপ্ত ব্যালেন্স নেই।', 'error'); return; }
+                if (!CashdeskBotAPI.configured()) { notify('Secure server login required.', 'সার্ভারে নিরাপদ লগইন প্রয়োজন।', 'error'); return; }
                 var spinner = document.getElementById('depExecuteSpinner');
                 var btnText = document.getElementById('btnDepExecuteText');
                 if (spinner) spinner.classList.remove('is-hidden');
                 if (btnText) btnText.textContent = 'Processing...';
-
                 try {
-                    if (CashdeskBotAPI.configured()) {
-                        try {
-                            await CashdeskBotAPI.deposit(verifiedDepositPlayer.playerId, amt);
-                        } catch (_) {
-                            // Continue local ledger update
-                        }
-                    } else {
-                        await new Promise(function (r) { setTimeout(r, 350); });
-                    }
-
-                    state.balanceBDT = Number((state.balanceBDT - amt).toFixed(2));
-                    recordTransaction({
-                        playerId: verifiedDepositPlayer.playerId,
-                        multiplierBadge: '1X',
-                        titleEn: 'Deposit · ' + verifiedDepositPlayer.playerName,
-                        titleBn: 'ডিপোজিট · ' + verifiedDepositPlayer.playerName,
-                        meta: 'Player ID ' + verifiedDepositPlayer.playerId,
-                        amount: amt,
-                        direction: 'OUT'
-                    });
-
+                    var result = await CashdeskBotAPI.deposit(verifiedDepositPlayer.playerId, amt);
+                    if (result.ok !== true || result.status !== 'successful') throw new Error(result.message || 'Servcul did not confirm this deposit.');
+                    state.balanceBDT = Number(result.balance);
+                    var snapshot = await CashdeskBotAPI.wallet();
+                    state.balanceBDT = Number(snapshot.wallet && snapshot.wallet.balance || state.balanceBDT);
+                    saveState();
+                    renderDashboard();
                     closeModal('modalDepositFlow');
-                    showStatusPopup({
-                        tone: 'success',
-                        titleBn: 'ডিপোজিট সফল',
-                        titleEn: 'DEPOSIT COMPLETED',
-                        desc: '৳' + fmtBDT(amt) + ' deposited to ' + verifiedDepositPlayer.playerName + ' (ID: ' + verifiedDepositPlayer.playerId + ').'
-                    });
+                    showStatusPopup({tone:'success',titleBn:'ডিপোজিট সফল',titleEn:'DEPOSIT COMPLETED',desc:'৳' + fmtBDT(amt) + ' confirmed by Servcul.'});
+                } catch (error) {
+                    notify(error.message || 'Deposit was not confirmed. Do not retry until its status is checked.', 'ডিপোজিট নিশ্চিত হয়নি। অবস্থা যাচাই না করে আবার চেষ্টা করবেন না।', 'error');
                 } finally {
                     if (spinner) spinner.classList.add('is-hidden');
                     if (btnText) btnText.textContent = 'Confirm Deposit · ডিপোজিট পাঠান';
@@ -3972,53 +3945,30 @@
             }
 
             async function handleWithdrawSubmitCode() {
-                if (!verifiedWithdrawPlayer) {
-                    setWithdrawStep(1);
-                    return;
-                }
+                if (!verifiedWithdrawPlayer) { setWithdrawStep(1); return; }
                 var codeInp = document.getElementById('wdCodeInput');
                 var code = (codeInp && codeInp.value ? codeInp.value : '').trim();
-                if (!code) {
-                    notify('Enter a withdraw code.', 'উত্তোলন কোড লিখুন।', 'error');
-                    return;
-                }
-
+                if (!code) { notify('Enter a withdraw code.', 'উইথড্র কোড লিখুন।', 'error'); return; }
+                if (!CashdeskBotAPI.configured()) { notify('Secure server login required.', 'সার্ভারে নিরাপদ লগইন প্রয়োজন।', 'error'); return; }
                 setWithdrawStep(3);
-                await new Promise(function (r) { setTimeout(r, 450); });
-
-                var credAmount = 250;
-                if (CashdeskBotAPI.configured()) {
-                    try {
-                        var payRes = await CashdeskBotAPI.payout(verifiedWithdrawPlayer.playerId, code);
-                        var pData = (payRes && payRes.data) || payRes || {};
-                        if (pData.amount && Number(pData.amount) > 0) credAmount = Number(pData.amount);
-                    } catch (_) {
-                        // Fallback amount
-                    }
+                try {
+                    var result = await CashdeskBotAPI.payout(verifiedWithdrawPlayer.playerId, code);
+                    if (result.ok !== true || result.status !== 'successful' || !(Number(result.amount) > 0)) throw new Error(result.message || 'Servcul payout was not confirmed; wallet was not credited.');
+                    var creditedAmount = Number(result.amount);
+                    state.balanceBDT = Number(result.balance);
+                    var snapshot = await CashdeskBotAPI.wallet();
+                    state.balanceBDT = Number(snapshot.wallet && snapshot.wallet.balance || state.balanceBDT);
+                    saveState();
+                    renderDashboard();
+                    setWithdrawStep(4);
+                    var sumEl = document.getElementById('wdStep4Summary');
+                    var summaryText = '৳' + fmtBDT(creditedAmount) + ' confirmed by Servcul for ' + verifiedWithdrawPlayer.playerName + '.';
+                    if (sumEl) sumEl.textContent = summaryText;
+                    showStatusPopup({tone:'success',titleBn:'উত্তোলন সফল',titleEn:'WITHDRAW COMPLETED',desc:summaryText});
+                } catch (error) {
+                    setWithdrawStep(2);
+                    notify(error.message || 'Payout not confirmed. Wallet was not credited.', 'পেআউট নিশ্চিত হয়নি। ওয়ালেটে টাকা যোগ করা হয়নি।', 'error');
                 }
-
-                state.balanceBDT = Number((state.balanceBDT + credAmount).toFixed(2));
-                recordTransaction({
-                    playerId: verifiedWithdrawPlayer.playerId,
-                    multiplierBadge: 'WDR',
-                    titleEn: 'Withdraw · ' + verifiedWithdrawPlayer.playerName,
-                    titleBn: 'উইথড্র · ' + verifiedWithdrawPlayer.playerName,
-                    meta: 'Code ' + code,
-                    amount: credAmount,
-                    direction: 'IN'
-                });
-
-                setWithdrawStep(4);
-                var sumEl = document.getElementById('wdStep4Summary');
-                var summaryText = '৳' + fmtBDT(credAmount) + ' credited to wallet for ' + verifiedWithdrawPlayer.playerName + ' (Code: ' + code + ').';
-                if (sumEl) sumEl.textContent = summaryText;
-
-                showStatusPopup({
-                    tone: 'success',
-                    titleBn: 'উত্তোলন সফল',
-                    titleEn: 'WITHDRAW COMPLETED',
-                    desc: summaryText
-                });
             }
 
             function renderCashOutBody(bodyEl) {
