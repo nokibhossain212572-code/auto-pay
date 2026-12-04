@@ -50,7 +50,10 @@ All routes are prefixed by `/api`. Send `Authorization: Bearer <token>` after lo
 - `POST /admin/users/:id/status` `{status:"active"|"blocked"}`
 - `POST /admin/users/:id/adjust` `{amount,direction:"credit"|"debit",note}`
 
-## Servcul and money safety
+## Database migration
+
+Before deploying this release to an existing database, run `db/migrations/001_servcul_operations.sql` in the PostgreSQL SQL editor using the same database configured in Cloudflare Hyperdrive. The API health endpoint checks for the required wallet tables and reports `schema: "migration_required"` until the migration is applied. Do not enable real Servcul transactions before the health endpoint reports `schema: "ready"`.
+
 - Servcul credentials exist only in backend environment variables. Never expose them to browser JavaScript.
 - A Servcul player deposit reserves Mini App wallet funds before the provider call; it finalizes only after explicit `success: true`. A payout credits only the confirmed response `summa`.
 - Network timeouts, 5xx responses, malformed success responses, or database-finalization errors are treated as unknown outcomes. Funds are not automatically released or credited; reconcile with Servcul before any manual action.
