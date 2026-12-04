@@ -9,4 +9,57 @@ router.post('/requests/:id/approve-withdrawal', (_req,res)=>res.status(503).json
 router.post('/requests/:id/reject-withdrawal',async(req,res,next)=>{const c=await pool.connect();try{await c.query('BEGIN');const q=await c.query("SELECT * FROM payment_requests WHERE id=$1 AND kind='withdrawal' FOR UPDATE",[req.params.id]);const r=q.rows[0];if(!r||r.status!=='pending'){await c.query('ROLLBACK');return res.status(404).json({error:'Pending withdrawal not found'});}const w=await c.query('UPDATE wallets SET balance=balance+$1,reserved_balance=reserved_balance-$1,updated_at=NOW() WHERE user_id=$2 AND reserved_balance >= $1 RETURNING balance',[r.amount,r.user_id]);if(!w.rows[0])throw new Error('Reserved wallet balance mismatch');await c.query("UPDATE payment_requests SET status='rejected',admin_note=$1,updated_at=NOW() WHERE id=$2",[String(req.body.note||'Rejected by admin').slice(0,500),r.id]);await c.query("UPDATE wallet_transactions SET status='reversed',description='Withdrawal rejected; funds released' WHERE user_id=$1 AND metadata->>'paymentRequestId'=$2",[r.user_id,r.id]);await c.query("INSERT INTO wallet_transactions(user_id,type,direction,amount,balance_after,reference,status,description,metadata) VALUES($1,'refund','release',$2,$3,$4,'successful','Withdrawal funds released',$5)",[r.user_id,r.amount,w.rows[0].balance,ref('REL'),JSON.stringify({paymentRequestId:r.id})]);await c.query("INSERT INTO audit_logs(actor_user_id,action,target_user_id,details,ip_address) VALUES($1,'withdrawal_rejected',$2,$3,$4)",[req.user.id,r.user_id,JSON.stringify({requestId:r.id,note:req.body.note||''}),req.ip]);await c.query('COMMIT');res.json({message:'Withdrawal rejected and funds released',balance:w.rows[0].balance});}catch(e){await c.query('ROLLBACK');next(e);}finally{c.release();}});
 router.post('/users/:id/status',async(req,res,next)=>{try{const status=req.body.status;if(!['active','blocked'].includes(status))return res.status(400).json({error:'status must be active or blocked'});const q=await pool.query('UPDATE users SET status=$1,updated_at=NOW() WHERE id=$2 AND role<>\'admin\' RETURNING id,status',[status,req.params.id]);if(!q.rows[0])return res.status(404).json({error:'User not found'});await pool.query("INSERT INTO audit_logs(actor_user_id,action,target_user_id,details,ip_address) VALUES($1,'user_status_changed',$2,$3,$4)",[req.user.id,`user_status_${status}`,req.params.id,JSON.stringify({status}),req.ip]);res.json({user:q.rows[0]});}catch(e){next(e);}});
 router.post('/users/:id/adjust',async(req,res,next)=>{const c=await pool.connect();try{const amount=money(req.body.amount);const direction=req.body.direction;if(!['credit','debit'].includes(direction))return res.status(400).json({error:'direction must be credit or debit'});await c.query('BEGIN');const w=await c.query('SELECT balance FROM wallets WHERE user_id=$1 FOR UPDATE',[req.params.id]);if(!w.rows[0]){await c.query('ROLLBACK');return res.status(404).json({error:'Wallet not found'});}if(direction==='debit'&&Number(w.rows[0].balance)<Number(amount)){await c.query('ROLLBACK');return res.status(400).json({error:'Insufficient balance'});}const delta=direction==='credit'?amount:`-${amount}`;const b=await c.query('UPDATE wallets SET balance=balance+$1,updated_at=NOW() WHERE user_id=$2 RETURNING balance',[delta,req.params.id]);await c.query("INSERT INTO wallet_transactions(user_id,type,direction,amount,balance_after,reference,status,description,metadata) VALUES($1,'adjustment',$2,$3,$4,$5,'successful',$6,$7)",[req.params.id,direction,amount,b.rows[0].balance,ref('ADJ'),String(req.body.note||'Admin adjustment').slice(0,500),JSON.stringify({adminId:req.user.id})]);await c.query("INSERT INTO audit_logs(actor_user_id,action,target_user_id,details,ip_address) VALUES($1,'wallet_adjustment',$2,$3,$4)",[req.user.id,req.params.id,JSON.stringify({direction,amount,note:req.body.note||''}),req.ip]);await c.query('COMMIT');res.json({balance:b.rows[0].balance});}catch(e){await c.query('ROLLBACK');next(e);}finally{c.release();}});
+
+router.get('/dashboard',async(req,res,next)=>{try{
+ const [users,balances,requests,tx,ops]=await Promise.all([
+ pool.query("SELECT COUNT(*)::int total,COUNT(*) FILTER(WHERE status='active')::int active,COUNT(*) FILTER(WHERE status='blocked')::int blocked FROM users WHERE role='user'"),
+ pool.query("SELECT COALESCE(SUM(balance),0) balance,COALESCE(SUM(reserved_balance),0) reserved FROM wallets"),
+ pool.query("SELECT COUNT(*) FILTER(WHERE kind='deposit' AND status='pending')::int deposits,COUNT(*) FILTER(WHERE kind='withdrawal' AND status='pending')::int withdrawals FROM payment_requests"),
+ pool.query("SELECT COUNT(*)::int count,COALESCE(SUM(amount) FILTER(WHERE direction='credit' AND status='successful'),0) credits,COALESCE(SUM(amount) FILTER(WHERE direction='debit' AND status='successful'),0) debits FROM wallet_transactions WHERE created_at>=NOW()-INTERVAL '30 days'"),
+ pool.query("SELECT COUNT(*)::int count FROM servcul_operations WHERE status IN ('unknown','processing')")
+ ]);
+ res.json({users:users.rows[0],wallets:balances.rows[0],pending:requests.rows[0],transactions30d:tx.rows[0],unresolvedOperations:ops.rows[0].count});
+}catch(e){next(e);}});
+router.get('/transactions',async(req,res,next)=>{try{
+ const limit=Math.min(Math.max(Number(req.query.limit)||200,1),500);
+ const q=await pool.query("SELECT t.id,t.user_id,u.name,u.identifier,t.type,t.direction,t.amount,t.balance_after,t.reference,t.status,t.description,t.metadata,t.created_at FROM wallet_transactions t JOIN users u ON u.id=t.user_id ORDER BY t.created_at DESC LIMIT $1",[limit]);
+ res.json({transactions:q.rows});
+}catch(e){next(e);}});
+router.get('/audit-logs',async(req,res,next)=>{try{
+ const limit=Math.min(Math.max(Number(req.query.limit)||200,1),500);
+ const q=await pool.query("SELECT a.id,a.action,a.details,a.ip_address,a.created_at,actor.name actor_name,actor.identifier actor_identifier,target.name target_name,target.identifier target_identifier FROM audit_logs a LEFT JOIN users actor ON actor.id=a.actor_user_id LEFT JOIN users target ON target.id=a.target_user_id ORDER BY a.created_at DESC LIMIT $1",[limit]);
+ res.json({logs:q.rows});
+}catch(e){next(e);}});
+router.get('/admins',async(req,res,next)=>{try{
+ const q=await pool.query("SELECT id,name,identifier,status,created_at FROM users WHERE role='admin' ORDER BY created_at ASC");
+ res.json({admins:q.rows});
+}catch(e){next(e);}});
+router.get('/content',async(req,res,next)=>{try{
+ const q=await pool.query("SELECT kind,content_key,payload,enabled,sort_order,updated_at FROM admin_content ORDER BY kind,sort_order,updated_at DESC");
+ const content={};for(const row of q.rows){(content[row.kind]??=[]).push(row);}
+ res.json({content});
+}catch(e){next(e);}});
+router.put('/content/:kind/:key',async(req,res,next)=>{try{
+ const kind=String(req.params.kind),key=String(req.params.key);
+ if(!['app_settings','payment_methods','notices','banners','features','notifications'].includes(kind))return res.status(400).json({error:'Unsupported content category'});
+ if(!/^[a-zA-Z0-9_-]{1,80}$/.test(key))return res.status(400).json({error:'Invalid content key'});
+ const payload=req.body.payload??{};if(!payload||typeof payload!=='object'||Array.isArray(payload)||JSON.stringify(payload).length>12000)return res.status(400).json({error:'Invalid content payload'});
+ const enabled=req.body.enabled!==false,sort=Math.max(-10000,Math.min(10000,Number(req.body.sort_order)||0));
+ const q=await pool.query("INSERT INTO admin_content(kind,content_key,payload,enabled,sort_order,updated_by) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(kind,content_key) DO UPDATE SET payload=EXCLUDED.payload,enabled=EXCLUDED.enabled,sort_order=EXCLUDED.sort_order,updated_by=EXCLUDED.updated_by,updated_at=NOW() RETURNING *",[kind,key,JSON.stringify(payload),enabled,sort,req.user.id]);
+ await pool.query("INSERT INTO audit_logs(actor_user_id,action,details,ip_address) VALUES($1,'admin_content_updated',$2,$3)",[req.user.id,JSON.stringify({kind,key,enabled}),req.ip]);
+ res.json({item:q.rows[0]});
+}catch(e){next(e);}});
+router.delete('/content/:kind/:key',async(req,res,next)=>{try{
+ const q=await pool.query("DELETE FROM admin_content WHERE kind=$1 AND content_key=$2 RETURNING kind,content_key",[req.params.kind,req.params.key]);
+ if(!q.rowCount)return res.status(404).json({error:'Content item not found'});
+ await pool.query("INSERT INTO audit_logs(actor_user_id,action,details,ip_address) VALUES($1,'admin_content_deleted',$2,$3)",[req.user.id,JSON.stringify(q.rows[0]),req.ip]);
+ res.json({deleted:true});
+}catch(e){next(e);}});
+router.get('/reports',async(req,res,next)=>{try{
+ const days=Math.min(Math.max(Number(req.query.days)||30,7),365);
+ const q=await pool.query("SELECT DATE(created_at) day,COUNT(*)::int transactions,COALESCE(SUM(amount) FILTER(WHERE direction='credit' AND status='successful'),0) credits,COALESCE(SUM(amount) FILTER(WHERE direction='debit' AND status='successful'),0) debits FROM wallet_transactions WHERE created_at>=NOW()-($1::text||' days')::interval GROUP BY DATE(created_at) ORDER BY day",[days]);
+ const totals=await pool.query("SELECT type,direction,status,COUNT(*)::int count,COALESCE(SUM(amount),0) amount FROM wallet_transactions WHERE created_at>=NOW()-($1::text||' days')::interval GROUP BY type,direction,status ORDER BY type,direction,status",[days]);
+ res.json({days,daily:q.rows,totals:totals.rows});
+}catch(e){next(e);}});
+
 module.exports=router;
