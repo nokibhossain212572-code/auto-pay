@@ -55,7 +55,9 @@ router.post('/player', playerLimit, async (req, res, next) => {
       );
       res.json({ ok: true, player: { playerId: saved.rows[0].servcul_user_id, playerName: saved.rows[0].servcul_player_name } });
     } catch (error) {
-      if (error.code === '23505') return res.status(409).json({ error: 'This Servcul player is already linked to another account' });
+      if (error.code === '23505' && (error.constraint === 'users_servcul_user_id_key' || String(error.detail || '').includes('(servcul_user_id)='))) {
+        return res.status(409).json({ error: 'This Servcul player is already linked to another account' });
+      }
       throw error;
     }
   } catch (error) { next(error); }
