@@ -30,6 +30,15 @@ router.get('/audit-logs',async(req,res,next)=>{try{
  const q=await pool.query("SELECT a.id,a.action,a.details,a.ip_address,a.created_at,actor.name actor_name,actor.identifier actor_identifier,target.name target_name,target.identifier target_identifier FROM audit_logs a LEFT JOIN users actor ON actor.id=a.actor_user_id LEFT JOIN users target ON target.id=a.target_user_id ORDER BY a.created_at DESC LIMIT $1",[limit]);
  res.json({logs:q.rows});
 }catch(e){next(e);}});
+router.post('/admins',async(req,res,next)=>{const c=await pool.connect();try{
+ const name=String(req.body.name||'').trim(),identifier=String(req.body.identifier||'').trim().toLowerCase(),password=String(req.body.password||'');
+ if(name.length<2||name.length>100||identifier.length<5||identifier.length>160||password.length<12||password.length>100)return res.status(400).json({error:'Name, identifier, and a password of at least 12 characters are required'});
+ const bcrypt=require('bcryptjs'),hash=await bcrypt.hash(password,12);await c.query('BEGIN');
+ const u=await c.query("INSERT INTO users(name,identifier,password_hash,role,status) VALUES($1,$2,$3,'admin','active') RETURNING id,name,identifier,role,status,created_at",[name,identifier,hash]);
+ await c.query('INSERT INTO wallets(user_id) VALUES($1)',[u.rows[0].id]);
+ await c.query("INSERT INTO audit_logs(actor_user_id,action,target_user_id,details,ip_address) VALUES($1,'admin_created',$2,$3,$4)",[req.user.id,u.rows[0].id,JSON.stringify({identifier}),req.ip]);
+ await c.query('COMMIT');res.status(201).json({admin:u.rows[0]});
+ }catch(e){await c.query('ROLLBACK');if(e.code==='23505')return res.status(409).json({error:'Identifier already exists'});next(e);}finally{c.release();}});
 router.get('/admins',async(req,res,next)=>{try{
  const q=await pool.query("SELECT id,name,identifier,status,created_at FROM users WHERE role='admin' ORDER BY created_at ASC");
  res.json({admins:q.rows});
