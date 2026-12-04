@@ -52,8 +52,15 @@ app.use('/api/auth', (req, res, next) => {
 
 app.get('/health', async (_req, res) => {
   try {
-    await pool.query('SELECT 1');
-    res.json({ ok: true, service: 'Auto Pay PRO API', database: 'connected' });
+    const check = await pool.query(
+      "SELECT to_regclass('public.users') AS users_table, to_regclass('public.wallets') AS wallets_table, to_regclass('public.wallet_transactions') AS transactions_table, to_regclass('public.servcul_operations') AS servcul_operations_table"
+    );
+    const schema = check.rows[0] || {};
+    const ready = Boolean(schema.users_table && schema.wallets_table && schema.transactions_table && schema.servcul_operations_table);
+    if (!ready) {
+      return res.status(503).json({ ok: false, service: 'Auto Pay PRO API', database: 'connected', schema: 'migration_required' });
+    }
+    res.json({ ok: true, service: 'Auto Pay PRO API', database: 'connected', schema: 'ready' });
   } catch (_) {
     res.status(503).json({ ok: false, database: 'unavailable' });
   }
