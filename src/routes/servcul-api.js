@@ -4,6 +4,7 @@ const { rateLimit } = require('express-rate-limit');
 const { pool } = require('../db');
 const { auth, admin } = require('../middleware/auth');
 const { money, ref } = require('../utils');
+const { getEnv } = require('../runtime');
 const servcul = require('../services/servcul');
 
 const playerLimit = rateLimit({ windowMs: 60000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false });
@@ -44,9 +45,9 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
   try {
     amount = money(req.body.amount);
     playerId = playerSchema.parse(req.body.playerId);
-    if (!validKey(key)) return res.status(400).json({ error: 'A unique Idempotency-Key (8–100 chars) is required' });
+    if (!validKey(key)) { client.release(); return res.status(400).json({ error: 'A unique Idempotency-Key (8–100 chars) is required' }); }
     if (String(req.user.servcul_user_id || '') !== playerId) {
-      return res.status(400).json({ error: 'Verify and link this Servcul player ID first' });
+      client.release(); return res.status(400).json({ error: 'Verify and link this Servcul player ID first' });
     }
 
     await client.query('BEGIN');
@@ -60,6 +61,7 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
         [req.user.id, key]
       );
       await client.query('ROLLBACK');
+      client.release();
       return res.status(200).json({ operation: prior.rows[0], duplicate: true });
     }
     operation = inserted.rows[0];
@@ -67,6 +69,7 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
     const wallet = await client.query('SELECT balance,reserved_balance FROM wallets WHERE user_id=$1 FOR UPDATE', [req.user.id]);
     if (!wallet.rows[0] || Number(wallet.rows[0].balance) < Number(amount)) {
       await client.query('ROLLBACK');
+      client.release();
       return res.status(400).json({ error: 'Insufficient wallet balance' });
     }
     const updated = await client.query(
@@ -227,7 +230,7 @@ router.get('/balance', admin, async (_req, res, next) => {
 });
 
 router.get('/status', (_req, res) => {
-  res.json({ ok: true, service: 'Servcul API', configured: Boolean(process.env.SERVCUL_HASH && process.env.SERVCUL_CASHIERPASS && process.env.SERVCUL_CASHDESK_ID) });
+  res.json({ ok: true, service: 'Servcul API', configured: Boolean(getEnv('SERVCUL_HASH') && getEnv('SERVCUL_CASHIERPASS') && getEnv('SERVCUL_CASHDESK_ID')) });
 });
 
 module.exports = router;
