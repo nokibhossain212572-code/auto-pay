@@ -62,3 +62,23 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   ip_address INET,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+
+-- Idempotent operation ledger for money-moving Servcul calls.
+CREATE TABLE IF NOT EXISTS servcul_operations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  operation VARCHAR(12) NOT NULL CHECK (operation IN ('deposit','payout')),
+  idempotency_key VARCHAR(100) NOT NULL,
+  player_id VARCHAR(100) NOT NULL,
+  amount NUMERIC(18,2) CHECK (amount IS NULL OR amount > 0),
+  status VARCHAR(20) NOT NULL CHECK (status IN ('processing','successful','failed','unknown')),
+  provider_response JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(user_id, operation, idempotency_key)
+);
+CREATE INDEX IF NOT EXISTS idx_servcul_operations_user_created
+  ON servcul_operations(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_servcul_operations_status
+  ON servcul_operations(status, updated_at);
