@@ -4617,6 +4617,26 @@
                         return;
                     }
 
+                    var featureSelectors = {
+                        deposit: ['[data-service="deposit"]'],
+                        withdraw: ['[data-service="withdraw"]'],
+                        add_balance: ['[data-service="add-balance"]'],
+                        cash_out: ['[data-service="cash-out"]'],
+                        history: ['[data-service="history"]', '#btnViewAllHistory'],
+                        support: ['[data-service="support"]', '#btnDashOpenSupportModal'],
+                        referral: ['[data-service="referral"]']
+                    };
+                    var featureFlags = config.features || {};
+                    Object.keys(featureSelectors).forEach(function (key) {
+                        if (featureFlags[key] !== false) return;
+                        featureSelectors[key].forEach(function (selector) {
+                            document.querySelectorAll(selector).forEach(function (element) {
+                                element.classList.add('hidden');
+                                element.setAttribute('aria-hidden', 'true');
+                            });
+                        });
+                    });
+
                     var items = [].concat(
                         Array.isArray(config.notices) ? config.notices : [],
                         Array.isArray(config.banners) ? config.banners : []
