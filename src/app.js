@@ -52,8 +52,15 @@ app.use('/api/auth', (req, res, next) => {
 
 app.get('/health', async (_req, res) => {
   try {
-    await pool.query('SELECT 1');
-    res.json({ ok: true, service: 'Auto Pay PRO API', database: 'connected' });
+    const check = await pool.query(
+      "SELECT to_regclass('public.users') AS users_table, to_regclass('public.wallets') AS wallets_table, to_regclass('public.wallet_transactions') AS transactions_table, to_regclass('public.servcul_operations') AS servcul_operations_table"
+    );
+    const schema = check.rows[0] || {};
+    const ready = Boolean(schema.users_table && schema.wallets_table && schema.transactions_table && schema.servcul_operations_table);
+    if (!ready) {
+      return res.status(503).json({ ok: false, service: 'Auto Pay PRO API', database: 'connected', schema: 'migration_required' });
+    }
+    res.json({ ok: true, service: 'Auto Pay PRO API', database: 'connected', schema: 'ready' });
   } catch (_) {
     res.status(503).json({ ok: false, database: 'unavailable' });
   }
@@ -61,6 +68,7 @@ app.get('/health', async (_req, res) => {
 
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/wallet', require('./routes/wallet'));
+app.use('/api/servcul', require('./routes/servcul-api'));
 app.use('/api/admin', require('./routes/admin'));
 
 app.use((err, req, res, _next) => {
@@ -72,8 +80,12 @@ app.use((err, req, res, _next) => {
   }
 
   console.error('API error:', err.message);
-  const status = err.message.includes('credentials are not configured') ? 503 : 400;
-  res.status(status).json({ error: err.message || 'Request failed' });
+  const status = Number.isInteger(err.statusCode)
+    ? err.statusCode
+    : (String(err.message || '').includes('credentials are not configured') ? 503 : 500);
+  res.status(status).json({
+    error: status >= 500 ? 'Internal server error' : (err.message || 'Request failed')
+  });
 });
 
 module.exports = app;

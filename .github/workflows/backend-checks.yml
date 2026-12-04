@@ -1,0 +1,41 @@
+name: Backend checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "fix/**"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Validate Cloudflare Worker bundle
+        run: npx --yes wrangler@4 deploy --dry-run
+      - name: Syntax check backend
+        run: |
+          node --check src/app.js
+          node --check src/routes/wallet.js
+          node --check src/routes/servcul-api.js
+          node --check src/routes/admin.js
+          node --check src/services/servcul.js
+          node --check src/routes/auth.js
+          node --check src/migrations.js
+      - name: Parse all inline frontend JavaScript
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('public/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
+            .map(match => match[1]).filter(code => code.trim());
+          if (!scripts.length) throw new Error('No inline JavaScript found');
+          scripts.forEach((code, index) => new vm.Script(code, { filename: 'public-inline-' + index + '.js' }));
+          console.log('Parsed ' + scripts.length + ' inline script block(s)');
+          NODE
+      - run: npm test

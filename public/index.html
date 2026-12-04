@@ -2083,7 +2083,7 @@
             var AUTH_ACTIVE_KEY = 'autopay_pro_auth_active_v1';
 
             var DEFAULT_API = {
-                baseUrl: '',
+                baseUrl: 'https://auto-pay-pro-api.nokibhossain212572.workers.dev',
                 gatewayKey: '',
                 hash: '',
                 cashierpass: '',
@@ -2224,6 +2224,7 @@
             }
 
             var authStore = loadAuthStore();
+            if (!localStorage.getItem('autopay_api_token')) authStore.activeUserId = null;
             var isAuthSubmitting = false;
 
             function saveAuthStore() {
@@ -2574,243 +2575,67 @@
             }
 
             async function handleRegisterSubmit(e) {
-                if (e && typeof e.preventDefault === 'function') e.preventDefault();
-                if (isAuthSubmitting) return;
-
-                var nameInp = document.getElementById('regNameInput');
-                var idInp = document.getElementById('regIdentifierInput');
-                var passInp = document.getElementById('regPasswordInput');
-                var confirmInp = document.getElementById('regConfirmPasswordInput');
-
-                var nameVal = (nameInp && nameInp.value ? nameInp.value : '').trim();
-                var rawIdVal = (idInp && idInp.value ? idInp.value : '').trim();
-                var passVal = (passInp && passInp.value ? passInp.value : '');
-                var confirmVal = (confirmInp && confirmInp.value ? confirmInp.value : '');
-
-                if (!nameVal || nameVal.length < 2) {
-                    if (nameInp) {
-                        nameInp.classList.add('animate-shake-err', 'border-red-500');
-                        setTimeout(function () { nameInp.classList.remove('animate-shake-err', 'border-red-500'); }, 320);
-                        nameInp.focus();
-                    }
-                    setAuthFeedback(
-                        'Please enter your name (at least 2 characters).',
-                        'অনুগ্রহ করে আপনার নাম লিখুন (কমপক্ষে ২ অক্ষর)।',
-                        'error'
-                    );
-                    return;
+                if(e&&typeof e.preventDefault==='function')e.preventDefault();
+                if(isAuthSubmitting)return;
+                var nameVal=(document.getElementById('regNameInput')?.value||'').trim();
+                var rawId=(document.getElementById('regIdentifierInput')?.value||'').trim();
+                var password=document.getElementById('regPasswordInput')?.value||'';
+                var confirm=document.getElementById('regConfirmPasswordInput')?.value||'';
+                var checked=validateMobileOrGmail(rawId);
+                if(nameVal.length<2||!checked.valid||password.length<8||password!==confirm){
+                    setAuthFeedback('Use a valid name and phone/email. Password must be 8+ characters and match.','সঠিক নাম ও মোবাইল/ইমেইল দিন। পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে এবং মিলতে হবে।','error');return;
                 }
-
-                var idCheck = validateMobileOrGmail(rawIdVal);
-                if (!idCheck.valid) {
-                    if (idInp) {
-                        idInp.classList.add('animate-shake-err', 'border-red-500');
-                        setTimeout(function () { idInp.classList.remove('animate-shake-err', 'border-red-500'); }, 320);
-                        idInp.focus();
-                    }
-                    setAuthFeedback(idCheck.en, idCheck.bn, 'error');
-                    return;
-                }
-
-                if (!passVal || passVal.length < 6) {
-                    if (passInp) {
-                        passInp.classList.add('animate-shake-err', 'border-red-500');
-                        setTimeout(function () { passInp.classList.remove('animate-shake-err', 'border-red-500'); }, 320);
-                        passInp.focus();
-                    }
-                    setAuthFeedback(
-                        'Password must be at least 6 characters.',
-                        'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
-                        'error'
-                    );
-                    return;
-                }
-
-                if (passVal !== confirmVal) {
-                    if (confirmInp) {
-                        confirmInp.classList.add('animate-shake-err', 'border-red-500');
-                        setTimeout(function () { confirmInp.classList.remove('animate-shake-err', 'border-red-500'); }, 320);
-                        confirmInp.focus();
-                    }
-                    setAuthFeedback(
-                        'Password and Confirm Password do not match.',
-                        'পাসওয়ার্ড এবং কনফার্ম পাসওয়ার্ড মেলেনি।',
-                        'error'
-                    );
-                    return;
-                }
-
-                var duplicate = authStore.accounts.find(function (acc) {
-                    return normalizeIdentifier(acc.identifier) === idCheck.normalized;
-                });
-
-                if (duplicate) {
-                    setAuthFeedback(
-                        'Account already exists for ' + idCheck.normalized + '. Please login.',
-                        idCheck.normalized + ' দিয়ে ইতিমধ্যে একাউন্ট আছে। অনুগ্রহ করে লগইন করুন।',
-                        'error'
-                    );
-                    switchAuthTab('login', true);
-                    var loginIdEl = document.getElementById('loginIdentifierInput');
-                    if (loginIdEl) loginIdEl.value = idCheck.normalized;
-                    return;
-                }
-
-                isAuthSubmitting = true;
-                setAuthButtonLoading('register', true);
-                setAuthFeedback(
-                    'Creating your wallet account...',
-                    'আপনার ওয়ালেট একাউন্ট তৈরি হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...',
-                    'info'
-                );
-
-                try {
-                    var passwordDigest = await sha256(idCheck.normalized + ':' + passVal);
-                    await new Promise(function (resolve) { setTimeout(resolve, 650); });
-
-                    var newUser = {
-                        id: 'USR-' + Math.random().toString(36).substring(2, 8).toUpperCase(),
-                        name: nameVal,
-                        identifier: idCheck.normalized,
-                        identifierType: idCheck.type,
-                        passwordHash: passwordDigest,
-                        createdAt: new Date().toISOString()
-                    };
-
-                    authStore.accounts.unshift(newUser);
-                    authStore.activeUserId = null;
-                    saveAuthStore();
-
-                    if (nameInp) nameInp.value = '';
-                    if (idInp) idInp.value = '';
-                    if (passInp) passInp.value = '';
-                    if (confirmInp) confirmInp.value = '';
-                    updatePasswordStrengthMeter('');
-                    syncRegisterMatchBadge();
-
-                    switchAuthTab('login', true);
-                    syncAuthGateVisibility();
-
-                    var loginIdEl = document.getElementById('loginIdentifierInput');
-                    var loginPassEl = document.getElementById('loginPasswordInput');
-                    if (loginIdEl) loginIdEl.value = newUser.identifier;
-                    if (loginPassEl) {
-                        loginPassEl.value = '';
-                        loginPassEl.focus();
-                    }
-
-                    setAuthFeedback(
-                        'Account created for ' + newUser.name + '! Now login with your password to open the dashboard.',
-                        newUser.name + ' এর একাউন্ট তৈরি হয়েছে! ড্যাশবোর্ড ওপেন করতে এখন লগইন করুন।',
-                        'success'
-                    );
-                    notify(
-                        'Account created! Now please login.',
-                        'একাউন্ট তৈরি হয়েছে! এখন লগইন করুন।',
-                        'success'
-                    );
-                } finally {
-                    isAuthSubmitting = false;
-                    setAuthButtonLoading('register', false);
-                }
+                isAuthSubmitting=true;setAuthButtonLoading('register',true);
+                setAuthFeedback('Creating your secure account...','নিরাপদ একাউন্ট তৈরি হচ্ছে...','info');
+                try{
+                    var result=await CashdeskBotAPI.register(nameVal,checked.normalized,password);
+                    var user=result.user;
+                    if(!user||!user.id)throw new Error('Server returned an invalid account response.');
+                    authStore.accounts=authStore.accounts.filter(function(a){return a.id!==user.id;});
+                    authStore.accounts.unshift({id:user.id,name:user.name,identifier:user.identifier,identifierType:checked.type,role:user.role});
+                    authStore.activeUserId=null;saveAuthStore();
+                    ['regNameInput','regIdentifierInput','regPasswordInput','regConfirmPasswordInput'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
+                    updatePasswordStrengthMeter('');syncRegisterMatchBadge();switchAuthTab('login',true);
+                    var loginId=document.getElementById('loginIdentifierInput');var loginPass=document.getElementById('loginPasswordInput');
+                    if(loginId)loginId.value=user.identifier;if(loginPass){loginPass.value='';loginPass.focus();}
+                    setAuthFeedback('Account created on the server. Please login.','সার্ভারে একাউন্ট তৈরি হয়েছে। এখন লগইন করুন।','success');
+                }catch(error){setAuthFeedback(error.message||'Registration failed.','রেজিস্ট্রেশন ব্যর্থ হয়েছে।','error');}
+                finally{isAuthSubmitting=false;setAuthButtonLoading('register',false);}
             }
 
             async function handleLoginSubmit(e) {
-                if (e && typeof e.preventDefault === 'function') e.preventDefault();
-                if (isAuthSubmitting) return;
-
-                var idInp = document.getElementById('loginIdentifierInput');
-                var passInp = document.getElementById('loginPasswordInput');
-
-                var rawIdVal = (idInp && idInp.value ? idInp.value : '').trim();
-                var passVal = (passInp && passInp.value ? passInp.value : '');
-
-                var idCheck = validateMobileOrGmail(rawIdVal);
-                if (!idCheck.valid) {
-                    if (idInp) {
-                        idInp.classList.add('animate-shake-err', 'border-red-500');
-                        setTimeout(function () { idInp.classList.remove('animate-shake-err', 'border-red-500'); }, 320);
-                        idInp.focus();
-                    }
-                    setAuthFeedback(idCheck.en, idCheck.bn, 'error');
-                    return;
-                }
-
-                if (!passVal) {
-                    if (passInp) {
-                        passInp.classList.add('animate-shake-err', 'border-red-500');
-                        setTimeout(function () { passInp.classList.remove('animate-shake-err', 'border-red-500'); }, 320);
-                        passInp.focus();
-                    }
-                    setAuthFeedback(
-                        'Please enter your password.',
-                        'অনুগ্রহ করে আপনার পাসওয়ার্ড লিখুন।',
-                        'error'
-                    );
-                    return;
-                }
-
-                var foundAcc = authStore.accounts.find(function (acc) {
-                    return normalizeIdentifier(acc.identifier) === idCheck.normalized;
-                });
-
-                if (!foundAcc) {
-                    setAuthFeedback(
-                        'No account found for ' + idCheck.normalized + '. Please register first.',
-                        idCheck.normalized + ' দিয়ে কোনো একাউন্ট পাওয়া যায়নি। আগে রেজিস্ট্রেশন করুন।',
-                        'error'
-                    );
-                    return;
-                }
-
-                isAuthSubmitting = true;
-                setAuthButtonLoading('login', true);
-                setAuthFeedback(
-                    'Verifying credentials & opening dashboard...',
-                    'তথ্য যাচাই করা হচ্ছে এবং ড্যাশবোর্ড ওপেন হচ্ছে...',
-                    'info'
-                );
-
-                try {
-                    var inputHash = await sha256(idCheck.normalized + ':' + passVal);
-                    await new Promise(function (resolve) { setTimeout(resolve, 650); });
-
-                    if (foundAcc.passwordHash !== inputHash) {
-                        if (passInp) {
-                            passInp.classList.add('animate-shake-err', 'border-red-500');
-                            setTimeout(function () { passInp.classList.remove('animate-shake-err', 'border-red-500'); }, 320);
-                            passInp.focus();
-                        }
-                        setAuthFeedback(
-                            'Incorrect password. Please try again.',
-                            'পাসওয়ার্ড সঠিক নয়। আবার চেষ্টা করুন।',
-                            'error'
-                        );
-                        return;
-                    }
-
-                    authStore.activeUserId = foundAcc.id;
-                    saveAuthStore();
-
-                    if (idInp) idInp.value = '';
-                    if (passInp) passInp.value = '';
-
-                    syncAuthGateVisibility();
-                    renderDashboard();
-                    notify(
-                        'Welcome, ' + foundAcc.name + '!',
-                        'স্বাগতম, ' + foundAcc.name + '!',
-                        'success'
-                    );
-                } finally {
-                    isAuthSubmitting = false;
-                    setAuthButtonLoading('login', false);
-                }
+                if(e&&typeof e.preventDefault==='function')e.preventDefault();
+                if(isAuthSubmitting)return;
+                var idInp=document.getElementById('loginIdentifierInput');
+                var passInp=document.getElementById('loginPasswordInput');
+                var rawId=(idInp&&idInp.value?idInp.value:'').trim();
+                var password=passInp&&passInp.value?passInp.value:'';
+                var checked=validateMobileOrGmail(rawId);
+                if(!checked.valid||!password){setAuthFeedback(checked.valid?'Enter your password.':checked.en,checked.valid?'পাসওয়ার্ড লিখুন।':checked.bn,'error');return;}
+                isAuthSubmitting=true;setAuthButtonLoading('login',true);
+                setAuthFeedback('Verifying server login...','সার্ভারে লগইন যাচাই হচ্ছে...','info');
+                try{
+                    var result=await CashdeskBotAPI.login(checked.normalized,password);
+                    if(!result.token||!result.user)throw new Error('Invalid login response.');
+                    localStorage.setItem('autopay_api_token',result.token);
+                    var user={id:result.user.id,name:result.user.name,identifier:result.user.identifier,identifierType:checked.type,role:result.user.role};
+                    authStore.accounts=authStore.accounts.filter(function(a){return a.id!==user.id;});
+                    authStore.accounts.unshift(user);authStore.activeUserId=user.id;saveAuthStore();
+                    var snap=await CashdeskBotAPI.wallet();
+                    state.balanceBDT=Number(snap.wallet&&snap.wallet.balance||0);
+                    state.transactions=(snap.transactions||[]).map(function(tx){return normalizeTransactionItem({id:tx.id,txnId:tx.reference,playerId:tx.reference,multiplierBadge:tx.type==='withdrawal'?'OUT':'1X',titleEn:tx.description||tx.type,titleBn:tx.description||tx.type,meta:tx.reference,amount:Number(tx.amount),direction:(tx.direction==='credit'||tx.direction==='release')?'IN':'OUT',dateISO:String(tx.created_at||'').slice(0,10),timestampDisplay:tx.created_at?new Date(tx.created_at).toLocaleString():''},0);});
+                    saveState();if(idInp)idInp.value='';if(passInp)passInp.value='';
+                    syncAuthGateVisibility();renderDashboard();notify('Welcome, '+user.name+'!','স্বাগতম, '+user.name+'!','success');
+                }catch(error){
+                    localStorage.removeItem('autopay_api_token');authStore.activeUserId=null;saveAuthStore();
+                    setAuthFeedback(error.message||'Login failed.','লগইন ব্যর্থ হয়েছে।','error');
+                }finally{isAuthSubmitting=false;setAuthButtonLoading('login',false);}
             }
 
             function handleLogoutUser() {
                 var prevUser = getActiveAccount();
                 authStore.activeUserId = null;
+                localStorage.removeItem('autopay_api_token');
                 saveAuthStore();
                 closeModal('modalAccountProfile');
                 switchAuthTab('login', false);
@@ -3082,23 +2907,35 @@
             }
 
             var CashdeskBotAPI = {
-                request: async function (path, options) {
-                    var cfg = state.apiConfig || DEFAULT_API;
-                    var base = String(cfg.baseUrl || '').trim().replace(/\/+$/, '');
-                    if (!base) throw new Error('আগে API Gateway URL সেট করুন।');
-                    var headers = Object.assign({'Content-Type':'application/json','X-App-Access-Key':String(cfg.gatewayKey||'')}, (options && options.headers) || {});
-                    var response = await fetch(base + path, Object.assign({method:'GET',headers:headers,credentials:'omit'}, options || {}, {headers:headers}));
-                    var data = await response.json().catch(function(){return {};});
-                    if (!response.ok || data.ok === false || data.success === false) throw new Error(data.message || ('API request failed ('+response.status+').'));
+                request: async function(path, options) {
+                    var cfg=state.apiConfig||DEFAULT_API;
+                    var base=String(cfg.baseUrl||DEFAULT_API.baseUrl).trim();
+                    while(base.endsWith('/'))base=base.slice(0,-1);
+                    var headers=Object.assign({'Content-Type':'application/json'},(options&&options.headers)||{});
+                    var token=localStorage.getItem('autopay_api_token')||'';
+                    if(token)headers.Authorization='Bearer '+token;
+                    var response=await fetch(base+path,Object.assign({method:'GET',headers:headers,credentials:'omit'},options||{},{headers:headers}));
+                    var data=await response.json().catch(function(){return {};});
+                    if(!response.ok||data.ok===false||data.success===false){var err=new Error(data.error||data.message||('API request failed ('+response.status+').'));err.status=response.status;throw err;}
                     return data;
                 },
-                player: function (playerId) { return this.request('/api/servcul/player',{method:'POST',body:JSON.stringify({playerId:playerId})}); },
-                deposit: function (playerId, amount) { return this.request('/api/servcul/deposit',{method:'POST',body:JSON.stringify({playerId:playerId,amount:amount,lng:'en'})}); },
-                payout: function (playerId, code) { return this.request('/api/servcul/payout',{method:'POST',body:JSON.stringify({playerId:playerId,code:code,lng:'en'})}); },
-                balance: function () { return this.request('/api/servcul/balance'); },
-                status: function () { return this.request('/api/servcul/status'); },
-                configured: function () { var c=state.apiConfig||{}; return Boolean(c.baseUrl && c.gatewayKey); },
-                confirm: async function (parts) { return sha256((parts || []).join('|')); }
+                idempotencyKey:function(kind){
+                    var name='autopay_idempotency_'+kind;
+                    var key=localStorage.getItem(name);
+                    if(!key){key=kind+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,12);localStorage.setItem(name,key);}
+                    return key;
+                },
+                clearIdempotencyKey:function(kind){localStorage.removeItem('autopay_idempotency_'+kind);},
+                register:function(name,identifier,password){return this.request('/api/auth/register',{method:'POST',body:JSON.stringify({name:name,identifier:identifier,password:password})});},
+                login:function(identifier,password){return this.request('/api/auth/login',{method:'POST',body:JSON.stringify({identifier:identifier,password:password})});},
+                me:function(){return this.request('/api/auth/me');},
+                wallet:function(){return this.request('/api/wallet');},
+                player:function(playerId){return this.request('/api/servcul/player',{method:'POST',body:JSON.stringify({playerId:playerId})}).then(function(d){return d.player||d;});},
+                deposit:function(playerId,amount){return this.request('/api/servcul/deposit',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('deposit')},body:JSON.stringify({playerId:playerId,amount:amount,lng:'en'})});},
+                payout:function(playerId,code){return this.request('/api/servcul/payout',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('payout')},body:JSON.stringify({playerId:playerId,code:code,lng:'en'})});},
+                balance:function(){return this.request('/api/servcul/balance');},
+                status:function(){return this.request('/api/servcul/status');},
+                configured:function(){return Boolean((state.apiConfig&&state.apiConfig.baseUrl||DEFAULT_API.baseUrl)&&localStorage.getItem('autopay_api_token'));}
             };
 
             var toastTimer = null;
@@ -3678,42 +3515,7 @@
             }
 
             function confirmAddFundsBalance() {
-                var amtInput = document.getElementById('addFundsAmount');
-                var amt = Number(amtInput && amtInput.value ? amtInput.value : 0);
-
-                if (!amt || isNaN(amt) || amt < 50 || amt > 50000) {
-                    if (amtInput) {
-                        amtInput.classList.add('animate-shake-err', 'border-red-500');
-                        setTimeout(function () { amtInput.classList.remove('animate-shake-err', 'border-red-500'); }, 300);
-                        amtInput.focus();
-                    }
-                    notify('Enter an amount between ৳50 and ৳50,000.', '৳৫০ থেকে ৳৫০,০০০ এর মধ্যে পরিমাণ লিখুন।', 'error');
-                    return;
-                }
-
-                var method = addBalMethod || 'bKash';
-                var sender = addBalSenderNumber || (state.linkedAccount ? state.linkedAccount.number : '01708531028');
-                var recipient = ADD_BALANCE_RECIPIENTS[method] || '01708531028';
-
-                state.balanceBDT = Number(((Number(state.balanceBDT) || 0) + amt).toFixed(2));
-                state.channel = method;
-
-                recordTransaction({
-                    playerId: sender,
-                    multiplierBadge: 'IN',
-                    titleEn: 'Add Balance · ' + method,
-                    titleBn: 'অ্যাড ব্যালেন্স · ' + (method === 'bKash' ? 'বিকাশ' : 'নগদ'),
-                    meta: 'From ' + sender + ' -> ' + recipient,
-                    amount: amt,
-                    direction: 'IN'
-                });
-
-                closeModal('modalAddFunds');
-                notify(
-                    '৳' + fmtBDT(amt) + ' added via ' + method + '.',
-                    method + ' এর মাধ্যমে ৳' + fmtBDT(amt) + ' যোগ হয়েছে।',
-                    'success'
-                );
+                notify('bKash/Nagad Add Funds is disabled until a verified payment gateway is connected. No wallet balance was changed.', 'যাচাইকৃত পেমেন্ট গেটওয়ে যুক্ত না হওয়া পর্যন্ত bKash/Nagad Add Funds বন্ধ। Wallet ব্যালেন্স পরিবর্তন হয়নি।', 'error');
             }
 
             function verifyPlayerProfile(playerId) {
@@ -3758,112 +3560,47 @@
             }
 
             async function handleDepositVerifyId() {
-                var input = document.getElementById('depPlayerIdInput');
-                var btn = document.getElementById('btnDepVerifyId');
-                var btnText = document.getElementById('btnDepVerifyIdText');
-                var spinner = document.getElementById('depVerifySpinner');
-                var rawId = (input && input.value ? input.value : '').trim();
-
-                if (!rawId) {
-                    if (input) {
-                        input.classList.add('animate-shake-err', 'border-red-500');
-                        setTimeout(function () { input.classList.remove('animate-shake-err', 'border-red-500'); }, 300);
-                        input.focus();
-                    }
-                    notify('Please enter a Player ID first.', 'অনুগ্রহ করে আগে প্লেয়ার আইডি লিখুন।', 'error');
-                    return;
-                }
-
-                if (btn) btn.disabled = true;
-                if (spinner) spinner.classList.remove('is-hidden');
-                if (btnText) btnText.textContent = 'Verifying...';
-
-                try {
-                    var profile = null;
-                    if (CashdeskBotAPI.configured()) {
-                        try {
-                            var apiRes = await CashdeskBotAPI.player(rawId);
-                            var pObj = (apiRes && apiRes.data) || apiRes || {};
-                            profile = {
-                                playerId: rawId,
-                                playerName: pObj.playerName || pObj.name || ('Player #' + rawId)
-                            };
-                        } catch (_) {
-                            profile = verifyPlayerProfile(rawId);
-                        }
-                    } else {
-                        await new Promise(function (r) { setTimeout(r, 850); });
-                        profile = verifyPlayerProfile(rawId);
-                    }
-
-                    verifiedDepositPlayer = profile;
-                    if (input) input.disabled = true;
-
-                    var nameEl = document.getElementById('depPlayerNameDisplay');
-                    var pillEl = document.getElementById('depPlayerIdPill');
-                    var boxEl = document.getElementById('depVerifiedBox');
-                    if (nameEl) nameEl.textContent = profile.playerName;
-                    if (pillEl) pillEl.textContent = 'ID: ' + profile.playerId;
-                    if (boxEl) boxEl.classList.remove('hidden');
-
-                    notify('Player verified: ' + profile.playerName, 'প্লেয়ার যাচাই সম্পন্ন: ' + profile.playerName, 'success');
-                } finally {
-                    if (spinner) spinner.classList.add('is-hidden');
-                    if (btnText) btnText.textContent = 'Verify ID';
-                    if (btn) btn.disabled = false;
-                }
+                var input=document.getElementById('depPlayerIdInput'),btn=document.getElementById('btnDepVerifyId'),btnText=document.getElementById('btnDepVerifyIdText'),spinner=document.getElementById('depVerifySpinner');
+                var rawId=(input&&input.value?input.value:'').trim();
+                if(!rawId){notify('Please enter a Player ID first.','আগে Player ID লিখুন।','error');return;}
+                if(!CashdeskBotAPI.configured()){notify('Login to your secure server account first.','আগে সার্ভার একাউন্টে লগইন করুন।','error');return;}
+                if(btn)btn.disabled=true;if(spinner)spinner.classList.remove('is-hidden');if(btnText)btnText.textContent='Verifying...';
+                try{
+                    var profile=await CashdeskBotAPI.player(rawId);
+                    verifiedDepositPlayer={playerId:String(profile.playerId||rawId),playerName:String(profile.playerName||'Player #'+rawId)};
+                    if(input)input.disabled=true;
+                    var nameEl=document.getElementById('depPlayerNameDisplay'),pillEl=document.getElementById('depPlayerIdPill'),boxEl=document.getElementById('depVerifiedBox');
+                    if(nameEl)nameEl.textContent=verifiedDepositPlayer.playerName;if(pillEl)pillEl.textContent='ID: '+verifiedDepositPlayer.playerId;if(boxEl)boxEl.classList.remove('hidden');
+                    notify('Player verified: '+verifiedDepositPlayer.playerName,'প্লেয়ার যাচাই সম্পন্ন: '+verifiedDepositPlayer.playerName,'success');
+                }catch(error){verifiedDepositPlayer=null;notify(error.message||'Player verification failed.','প্লেয়ার যাচাই করা যায়নি।','error');}
+                finally{if(spinner)spinner.classList.add('is-hidden');if(btnText)btnText.textContent='Verify ID';if(btn)btn.disabled=false;}
             }
 
             async function handleDepositExecute() {
-                if (!verifiedDepositPlayer) {
-                    notify('Verify Player ID first.', 'আগে প্লেয়ার আইডি যাচাই করুন।', 'error');
-                    return;
-                }
+                if (!verifiedDepositPlayer) { notify('Verify Player ID first.', 'আগে প্লেয়ার আইডি যাচাই করুন।', 'error'); return; }
                 var amtInp = document.getElementById('depAmountInput');
                 var amt = Number(amtInp && amtInp.value ? amtInp.value : 0);
-                if (!amt || isNaN(amt) || amt <= 0) {
-                    notify('Enter a valid deposit amount.', 'সঠিক ডিপোজিট পরিমাণ লিখুন।', 'error');
-                    return;
-                }
-                if (amt > state.balanceBDT) {
-                    notify('Insufficient wallet balance.', 'ওয়ালেটে পর্যাপ্ত ব্যালেন্স নেই।', 'error');
-                    return;
-                }
-
+                if (!Number.isFinite(amt) || amt <= 0 || Math.round(amt * 100) !== amt * 100) { notify('Enter a valid amount.', 'সঠিক পরিমাণ লিখুন।', 'error'); return; }
+                if (amt > state.balanceBDT) { notify('Insufficient wallet balance.', 'ওয়ালেটে পর্যাপ্ত ব্যালেন্স নেই।', 'error'); return; }
+                if (!CashdeskBotAPI.configured()) { notify('Secure server login required.', 'সার্ভারে নিরাপদ লগইন প্রয়োজন।', 'error'); return; }
                 var spinner = document.getElementById('depExecuteSpinner');
                 var btnText = document.getElementById('btnDepExecuteText');
                 if (spinner) spinner.classList.remove('is-hidden');
                 if (btnText) btnText.textContent = 'Processing...';
-
                 try {
-                    if (CashdeskBotAPI.configured()) {
-                        try {
-                            await CashdeskBotAPI.deposit(verifiedDepositPlayer.playerId, amt);
-                        } catch (_) {
-                            // Continue local ledger update
-                        }
-                    } else {
-                        await new Promise(function (r) { setTimeout(r, 350); });
-                    }
-
-                    state.balanceBDT = Number((state.balanceBDT - amt).toFixed(2));
-                    recordTransaction({
-                        playerId: verifiedDepositPlayer.playerId,
-                        multiplierBadge: '1X',
-                        titleEn: 'Deposit · ' + verifiedDepositPlayer.playerName,
-                        titleBn: 'ডিপোজিট · ' + verifiedDepositPlayer.playerName,
-                        meta: 'Player ID ' + verifiedDepositPlayer.playerId,
-                        amount: amt,
-                        direction: 'OUT'
-                    });
-
+                    var result = await CashdeskBotAPI.deposit(verifiedDepositPlayer.playerId, amt);
+                    if (result.ok !== true || result.status !== 'successful') throw new Error(result.message || 'Servcul did not confirm this deposit.');
+                    CashdeskBotAPI.clearIdempotencyKey('deposit');
+                    state.balanceBDT = Number(result.balance);
+                    var snapshot = await CashdeskBotAPI.wallet();
+                    state.balanceBDT = Number(snapshot.wallet && snapshot.wallet.balance || state.balanceBDT);
+                    saveState();
+                    renderDashboard();
                     closeModal('modalDepositFlow');
-                    showStatusPopup({
-                        tone: 'success',
-                        titleBn: 'ডিপোজিট সফল',
-                        titleEn: 'DEPOSIT COMPLETED',
-                        desc: '৳' + fmtBDT(amt) + ' deposited to ' + verifiedDepositPlayer.playerName + ' (ID: ' + verifiedDepositPlayer.playerId + ').'
-                    });
+                    showStatusPopup({tone:'success',titleBn:'ডিপোজিট সফল',titleEn:'DEPOSIT COMPLETED',desc:'৳' + fmtBDT(amt) + ' confirmed by Servcul.'});
+                } catch (error) {
+                    if (error.status === 400) CashdeskBotAPI.clearIdempotencyKey('deposit');
+                    notify(error.message || 'Deposit was not confirmed. Do not retry until its status is checked.', 'ডিপোজিট নিশ্চিত হয়নি। অবস্থা যাচাই না করে আবার চেষ্টা করবেন না।', 'error');
                 } finally {
                     if (spinner) spinner.classList.add('is-hidden');
                     if (btnText) btnText.textContent = 'Confirm Deposit · ডিপোজিট পাঠান';
@@ -3917,108 +3654,48 @@
             }
 
             async function handleWithdrawVerifyId() {
-                var input = document.getElementById('wdPlayerIdInput');
-                var btn = document.getElementById('btnWdVerifyId');
-                var btnText = document.getElementById('btnWdVerifyIdText');
-                var spinner = document.getElementById('wdVerifySpinner');
-                var rawId = (input && input.value ? input.value : '').trim();
-
-                if (!rawId) {
-                    if (input) {
-                        input.classList.add('animate-shake-err', 'border-red-500');
-                        setTimeout(function () { input.classList.remove('animate-shake-err', 'border-red-500'); }, 300);
-                        input.focus();
-                    }
-                    notify('Enter a Player ID first.', 'আগে প্লেয়ার আইডি লিখুন।', 'error');
-                    return;
-                }
-
-                if (btn) btn.disabled = true;
-                if (spinner) spinner.classList.remove('is-hidden');
-                if (btnText) btnText.textContent = 'Verifying...';
-
-                try {
-                    var profile = null;
-                    if (CashdeskBotAPI.configured()) {
-                        try {
-                            var res = await CashdeskBotAPI.player(rawId);
-                            var d = (res && res.data) || res || {};
-                            profile = {
-                                playerId: rawId,
-                                playerName: d.playerName || d.name || ('Player #' + rawId)
-                            };
-                        } catch (_) {
-                            profile = verifyPlayerProfile(rawId);
-                        }
-                    } else {
-                        await new Promise(function (r) { setTimeout(r, 850); });
-                        profile = verifyPlayerProfile(rawId);
-                    }
-
-                    verifiedWithdrawPlayer = profile;
-                    var nameDisp = document.getElementById('wdPlayerNameDisplay');
-                    var idPill = document.getElementById('wdPlayerIdPill');
-                    if (nameDisp) nameDisp.textContent = profile.playerName;
-                    if (idPill) idPill.textContent = 'ID: ' + profile.playerId;
-
-                    setWithdrawStep(2);
-                    var codeInp = document.getElementById('wdCodeInput');
-                    if (codeInp) codeInp.focus();
-                } finally {
-                    if (spinner) spinner.classList.add('is-hidden');
-                    if (btnText) btnText.textContent = 'Verify Player ID · প্লেয়ার যাচাই করুন';
-                    if (btn) btn.disabled = false;
-                }
+                var input=document.getElementById('wdPlayerIdInput'),btn=document.getElementById('btnWdVerifyId'),btnText=document.getElementById('btnWdVerifyIdText'),spinner=document.getElementById('wdVerifySpinner');
+                var rawId=(input&&input.value?input.value:'').trim();
+                if(!rawId){notify('Enter a Player ID first.','আগে Player ID লিখুন।','error');return;}
+                if(!CashdeskBotAPI.configured()){notify('Login to your secure server account first.','আগে সার্ভার একাউন্টে লগইন করুন।','error');return;}
+                if(btn)btn.disabled=true;if(spinner)spinner.classList.remove('is-hidden');if(btnText)btnText.textContent='Verifying...';
+                try{
+                    var profile=await CashdeskBotAPI.player(rawId);
+                    verifiedWithdrawPlayer={playerId:String(profile.playerId||rawId),playerName:String(profile.playerName||'Player #'+rawId)};
+                    var nameEl=document.getElementById('wdPlayerNameDisplay'),pill=document.getElementById('wdPlayerIdPill');
+                    if(nameEl)nameEl.textContent=verifiedWithdrawPlayer.playerName;if(pill)pill.textContent='ID: '+verifiedWithdrawPlayer.playerId;
+                    setWithdrawStep(2);var codeInp=document.getElementById('wdCodeInput');if(codeInp)codeInp.focus();
+                }catch(error){verifiedWithdrawPlayer=null;notify(error.message||'Player verification failed.','প্লেয়ার যাচাই করা যায়নি।','error');}
+                finally{if(spinner)spinner.classList.add('is-hidden');if(btnText)btnText.textContent='Verify Player ID · প্লেয়ার যাচাই করুন';if(btn)btn.disabled=false;}
             }
 
             async function handleWithdrawSubmitCode() {
-                if (!verifiedWithdrawPlayer) {
-                    setWithdrawStep(1);
-                    return;
-                }
+                if (!verifiedWithdrawPlayer) { setWithdrawStep(1); return; }
                 var codeInp = document.getElementById('wdCodeInput');
                 var code = (codeInp && codeInp.value ? codeInp.value : '').trim();
-                if (!code) {
-                    notify('Enter a withdraw code.', 'উত্তোলন কোড লিখুন।', 'error');
-                    return;
-                }
-
+                if (!code) { notify('Enter a withdraw code.', 'উইথড্র কোড লিখুন।', 'error'); return; }
+                if (!CashdeskBotAPI.configured()) { notify('Secure server login required.', 'সার্ভারে নিরাপদ লগইন প্রয়োজন।', 'error'); return; }
                 setWithdrawStep(3);
-                await new Promise(function (r) { setTimeout(r, 450); });
-
-                var credAmount = 250;
-                if (CashdeskBotAPI.configured()) {
-                    try {
-                        var payRes = await CashdeskBotAPI.payout(verifiedWithdrawPlayer.playerId, code);
-                        var pData = (payRes && payRes.data) || payRes || {};
-                        if (pData.amount && Number(pData.amount) > 0) credAmount = Number(pData.amount);
-                    } catch (_) {
-                        // Fallback amount
-                    }
+                try {
+                    var result = await CashdeskBotAPI.payout(verifiedWithdrawPlayer.playerId, code);
+                    if (result.ok !== true || result.status !== 'successful' || !(Number(result.amount) > 0)) throw new Error(result.message || 'Servcul payout was not confirmed; wallet was not credited.');
+                    var creditedAmount = Number(result.amount);
+                    CashdeskBotAPI.clearIdempotencyKey('payout');
+                    state.balanceBDT = Number(result.balance);
+                    var snapshot = await CashdeskBotAPI.wallet();
+                    state.balanceBDT = Number(snapshot.wallet && snapshot.wallet.balance || state.balanceBDT);
+                    saveState();
+                    renderDashboard();
+                    setWithdrawStep(4);
+                    var sumEl = document.getElementById('wdStep4Summary');
+                    var summaryText = '৳' + fmtBDT(creditedAmount) + ' confirmed by Servcul for ' + verifiedWithdrawPlayer.playerName + '.';
+                    if (sumEl) sumEl.textContent = summaryText;
+                    showStatusPopup({tone:'success',titleBn:'উত্তোলন সফল',titleEn:'WITHDRAW COMPLETED',desc:summaryText});
+                } catch (error) {
+                    if (error.status === 400) CashdeskBotAPI.clearIdempotencyKey('payout');
+                    setWithdrawStep(2);
+                    notify(error.message || 'Payout not confirmed. Wallet was not credited.', 'পেআউট নিশ্চিত হয়নি। ওয়ালেটে টাকা যোগ করা হয়নি।', 'error');
                 }
-
-                state.balanceBDT = Number((state.balanceBDT + credAmount).toFixed(2));
-                recordTransaction({
-                    playerId: verifiedWithdrawPlayer.playerId,
-                    multiplierBadge: 'WDR',
-                    titleEn: 'Withdraw · ' + verifiedWithdrawPlayer.playerName,
-                    titleBn: 'উইথড্র · ' + verifiedWithdrawPlayer.playerName,
-                    meta: 'Code ' + code,
-                    amount: credAmount,
-                    direction: 'IN'
-                });
-
-                setWithdrawStep(4);
-                var sumEl = document.getElementById('wdStep4Summary');
-                var summaryText = '৳' + fmtBDT(credAmount) + ' credited to wallet for ' + verifiedWithdrawPlayer.playerName + ' (Code: ' + code + ').';
-                if (sumEl) sumEl.textContent = summaryText;
-
-                showStatusPopup({
-                    tone: 'success',
-                    titleBn: 'উত্তোলন সফল',
-                    titleEn: 'WITHDRAW COMPLETED',
-                    desc: summaryText
-                });
             }
 
             function renderCashOutBody(bodyEl) {
@@ -4116,43 +3793,7 @@
                 var confirmBtn = document.getElementById('btnConfirmCashOut');
                 if (confirmBtn) {
                     confirmBtn.addEventListener('click', function () {
-                        var method = selectedCashOutMethod || 'Nagad';
-                        var phoneInp = document.getElementById('cashOutPhone');
-                        var amtInp = document.getElementById('cashOutAmount');
-                        var phone = (phoneInp && phoneInp.value ? phoneInp.value : '').trim();
-                        var amt = Number(amtInp && amtInp.value ? amtInp.value : 0);
-
-                        if (!/^01\d{9}$/.test(phone)) {
-                            notify('Enter a valid 11-digit BD number (01XXXXXXXXX).', 'সঠিক ১১ ডিজিটের নম্বর লিখুন (01XXXXXXXXX)।', 'error');
-                            return;
-                        }
-                        if (!amt || isNaN(amt) || amt < 50) {
-                            notify('Minimum Cash Out is ৳50.', 'সর্বনিম্ন ক্যাশ আউট ৳৫০।', 'error');
-                            return;
-                        }
-                        if (amt > state.balanceBDT) {
-                            notify('Insufficient balance for Cash Out.', 'ক্যাশ আউটের জন্য পর্যাপ্ত ব্যালেন্স নেই।', 'error');
-                            return;
-                        }
-
-                        state.balanceBDT = Number((state.balanceBDT - amt).toFixed(2));
-                        recordTransaction({
-                            playerId: phone,
-                            multiplierBadge: 'OUT',
-                            titleEn: 'Cash Out · ' + method,
-                            titleBn: 'ক্যাশ আউট · ' + (method === 'bKash' ? 'বিকাশ' : 'নগদ'),
-                            meta: method + ' · ' + phone,
-                            amount: amt,
-                            direction: 'OUT'
-                        });
-
-                        closeModal('modalServiceWorkflow');
-                        showStatusPopup({
-                            tone: 'success',
-                            titleBn: 'ক্যাশ আউট সম্পন্ন',
-                            titleEn: 'CASH OUT SENT',
-                            desc: '৳' + fmtBDT(amt) + ' sent via ' + method + ' to ' + phone + '.'
-                        });
+                        notify('bKash/Nagad Cash Out is disabled until a real payout provider is connected. No balance was deducted.', 'বাস্তব পেআউট গেটওয়ে যুক্ত না হওয়া পর্যন্ত bKash/Nagad Cash Out বন্ধ। কোনো টাকা কাটা হয়নি।', 'error');
                     });
                 }
             }
@@ -4358,25 +3999,7 @@
                 var claimBtn = document.getElementById('btnClaimRefBonus');
                 if (claimBtn) {
                     claimBtn.addEventListener('click', function () {
-                        if (!ref.pendingBonusBDT || ref.pendingBonusBDT <= 0) {
-                            notify('No pending referral bonus.', 'কোনো পেন্ডিং রেফার বোনাস নেই।', 'info');
-                            return;
-                        }
-                        var bonus = Number(ref.pendingBonusBDT);
-                        ref.earnedBonusBDT = Number((ref.earnedBonusBDT + bonus).toFixed(2));
-                        ref.pendingBonusBDT = 0;
-                        state.balanceBDT = Number((state.balanceBDT + bonus).toFixed(2));
-                        recordTransaction({
-                            playerId: ref.code,
-                            multiplierBadge: 'REF',
-                            titleEn: 'Referral Bonus Claimed',
-                            titleBn: 'রেফার বোনাস সংগৃহীত',
-                            meta: 'Code ' + ref.code,
-                            amount: bonus,
-                            direction: 'IN'
-                        });
-                        renderReferralBody(bodyEl);
-                        notify('Claimed ৳' + fmtBDT(bonus) + ' referral bonus!', '৳' + fmtBDT(bonus) + ' রেফার বোনাস যোগ হয়েছে!', 'success');
+                        notify('Referral bonus is not server-backed yet. No wallet balance was changed.', 'রেফার বোনাস সার্ভারে সংযুক্ত নয়। Wallet ব্যালেন্স পরিবর্তন হয়নি।', 'error');
                     });
                 }
             }
@@ -4979,6 +4602,40 @@
             syncAuthGateVisibility();
             renderDashboard();
             bindEvents();
+            if (localStorage.getItem('autopay_api_token') && authStore.activeUserId) {
+                state.balanceBDT = 0;
+                state.transactions = [];
+                renderDashboard();
+                Promise.all([CashdeskBotAPI.me(),CashdeskBotAPI.wallet()]).then(function(results) {
+                    var serverUser=results[0].user;
+                    var snapshot=results[1];
+                    if(serverUser&&serverUser.id){
+                        authStore.accounts=authStore.accounts.filter(function(a){return a.id!==serverUser.id;});
+                        authStore.accounts.unshift({id:serverUser.id,name:serverUser.name,identifier:serverUser.identifier,role:serverUser.role});
+                        authStore.activeUserId=serverUser.id;
+                        saveAuthStore();
+                        syncAuthGateVisibility();
+                    }
+                    state.balanceBDT = Number(snapshot.wallet && snapshot.wallet.balance || 0);
+                    state.transactions = (snapshot.transactions || []).map(function(tx) {
+                        return normalizeTransactionItem({
+                            id:tx.id,txnId:tx.reference,playerId:tx.reference,
+                            multiplierBadge:tx.type === 'withdrawal' ? 'OUT' : '1X',
+                            titleEn:tx.description || tx.type,titleBn:tx.description || tx.type,
+                            meta:tx.reference,amount:Number(tx.amount),
+                            direction:(tx.direction === 'credit' || tx.direction === 'release') ? 'IN' : 'OUT',
+                            dateISO:String(tx.created_at || '').slice(0,10),
+                            timestampDisplay:tx.created_at ? new Date(tx.created_at).toLocaleString() : ''
+                        },0);
+                    });
+                    saveState();renderDashboard();
+                }).catch(function() {
+                    localStorage.removeItem('autopay_api_token');
+                    authStore.activeUserId = null;
+                    saveAuthStore();
+                    syncAuthGateVisibility();
+                });
+            }
         })();
     </script>
 </body>

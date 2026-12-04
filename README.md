@@ -6,7 +6,7 @@ Standalone Node.js + PostgreSQL API. This project is separate from MobCash.
 - User registration/login (bcrypt password hashes + JWT)
 - One private wallet per user; all amounts use PostgreSQL NUMERIC(18,2)
 - Immutable-style wallet transaction ledger and unique references
-- Servcul player linking, deposit processing and admin-approved payout
+- Servcul player linking, idempotent player deposit/payout operations, and admin-only cashdesk balance lookup
 - Withdrawal funds are reserved before review; rejected requests release the reserve
 - Admin user list, block/unblock, wallet adjustment, request review and Servcul balance
 - Idempotency-Key protection, audit logs, rate limiting, Helmet and strict CORS allowlist
@@ -32,9 +32,14 @@ All routes are prefixed by `/api`. Send `Authorization: Bearer <token>` after lo
 - `GET /auth/me`
 - `GET /wallet` → private wallet and last 50 transactions
 - `POST /wallet/link-servcul` `{servculUserId}`
-- `POST /wallet/deposit` `{amount}` and header `Idempotency-Key: unique-value`
-- `POST /wallet/withdrawals` `{amount}` and header `Idempotency-Key: unique-value`
+- `POST /wallet/deposit` is disabled (legacy endpoint; it must not credit the local wallet).
+- `POST /wallet/withdrawals` `{amount}` and header `Idempotency-Key: unique-value` (reserves funds for manual review; payout approval remains disabled until a bKash/Nagad provider is integrated).
 - `GET /wallet/requests`
+
+- `POST /servcul/player` `{playerId}` verifies and links a Servcul player.
+- `POST /servcul/deposit` `{playerId,amount}` and header `Idempotency-Key: unique-value` transfers wallet funds to the linked Servcul player.
+- `POST /servcul/payout` `{playerId,code}` and header `Idempotency-Key: unique-value` credits the Mini App wallet only from confirmed Servcul `summa`.
+- `GET /servcul/balance` (admin JWT only).
 
 ### Admin (admin JWT required)
 - `GET /admin/users`
@@ -45,9 +50,14 @@ All routes are prefixed by `/api`. Send `Authorization: Bearer <token>` after lo
 - `POST /admin/users/:id/status` `{status:"active"|"blocked"}`
 - `POST /admin/users/:id/adjust` `{amount,direction:"credit"|"debit",note}`
 
-## Servcul and money safety
+## Database migration
+
+The Cloudflare Worker runs the idempotent `servcul_operations` table/index migration automatically before serving its first request. The standalone SQL is also available at `db/migrations/001_servcul_operations.sql` for manual review or environments that do not use the Worker entry point. The health endpoint reports `schema: "ready"` only after all required wallet tables exist.
+
 - Servcul credentials exist only in backend environment variables. Never expose them to browser JavaScript.
-- A deposit is credited to the local wallet only after Servcul returns `success: true`.
+- A Servcul player deposit reserves Mini App wallet funds before the provider call; it finalizes only after explicit `success: true`. A payout credits only the confirmed response `summa`.
+- Network timeouts, 5xx responses, malformed success responses, or database-finalization errors are treated as unknown outcomes. Funds are not automatically released or credited; reconcile with Servcul before any manual action.
+- bKash/Nagad Add Funds verification and bKash/Nagad Cash Out disbursement are not implemented by the Servcul API. The legacy Mini App wallet deposit endpoint is disabled, and Servcul payout must not be used to approve a bKash/Nagad cash-out.
 - A withdrawal first reserves local funds. Admin approval calls Servcul payout; rejection releases the reserved funds.
 - A provider timeout can have an ambiguous outcome. Check Servcul transaction/balance before retrying or manually reconciling a failed payout. Do not blindly retry a payout.
 - The supplied API notes did not explain how `login` is used, so it is not included in request signatures.
