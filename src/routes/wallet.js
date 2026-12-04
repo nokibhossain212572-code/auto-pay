@@ -47,8 +47,9 @@ router.post('/deposit', (_req, res) => res.status(410).json({
 }));
 
 router.post('/withdrawals', async (req, res, next) => {
-  const client = await pool.connect();
+  let client;
   try {
+    client = await pool.connect();
     const amount = money(req.body.amount);
     const key = String(req.headers['idempotency-key'] || req.body.idempotencyKey || '').trim();
     if (key.length < 8 || key.length > 100) {
@@ -93,11 +94,11 @@ router.post('/withdrawals', async (req, res, next) => {
       availableBalance: updated.rows[0].balance
     });
   } catch (error) {
-    await client.query('ROLLBACK').catch(() => {});
+    if (client) await client.query('ROLLBACK').catch(() => {});
     if (error.code === '23505') return res.status(409).json({ error: 'This idempotency key has already been used' });
     next(error);
   } finally {
-    client.release();
+    client?.release();
   }
 });
 
