@@ -87,17 +87,23 @@ function publicConfigUrl(value) {
 app.get('/api/app-config', async (_req, res, next) => {
   try {
     const result = await pool.query(
-      "SELECT kind, content_key, payload, enabled, sort_order FROM admin_content WHERE kind IN ('app_settings','notices','banners') ORDER BY sort_order ASC, updated_at DESC"
+      "SELECT kind, content_key, payload, enabled, sort_order FROM admin_content WHERE kind IN ('app_settings','notices','banners','features') ORDER BY sort_order ASC, updated_at DESC"
     );
     const config = {
       maintenance: { enabled: false, message: '' },
       notices: [],
-      banners: []
+      banners: [],
+      features: {}
     };
 
     for (const row of result.rows) {
       const payload = row.payload && typeof row.payload === 'object' && !Array.isArray(row.payload)
         ? row.payload : {};
+
+      if (row.kind === 'features') {
+        config.features[publicConfigText(row.content_key, 80)] = Boolean(row.enabled && payload.enabled !== false);
+        continue;
+      }
 
       if (row.kind === 'app_settings' && row.content_key === 'maintenance') {
         config.maintenance = {
