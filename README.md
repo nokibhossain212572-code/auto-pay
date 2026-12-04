@@ -52,7 +52,7 @@ All routes are prefixed by `/api`. Send `Authorization: Bearer <token>` after lo
 
 ## Database migration
 
-Before deploying this release to an existing database, run `db/migrations/001_servcul_operations.sql` in the PostgreSQL SQL editor using the same database configured in Cloudflare Hyperdrive. The API health endpoint checks for the required wallet tables and reports `schema: "migration_required"` until the migration is applied. Do not enable real Servcul transactions before the health endpoint reports `schema: "ready"`.
+The Cloudflare Worker runs the idempotent `servcul_operations` table/index migration automatically before serving its first request. The standalone SQL is also available at `db/migrations/001_servcul_operations.sql` for manual review or environments that do not use the Worker entry point. The health endpoint reports `schema: "ready"` only after all required wallet tables exist.
 
 - Servcul credentials exist only in backend environment variables. Never expose them to browser JavaScript.
 - A Servcul player deposit reserves Mini App wallet funds before the provider call; it finalizes only after explicit `success: true`. A payout credits only the confirmed response `summa`.
