@@ -1834,10 +1834,7 @@
                 </div>
 
                 <div class="space-y-2 text-xs">
-                    <div>
-                        <label for="apiBaseUrl" class="block text-[10px] font-extrabold uppercase text-zinc-500 dark:text-[#94A3B8] mb-1">API Gateway URL</label>
-                        <input id="apiBaseUrl" type="text" class="w-full rounded-xl bg-white dark:bg-[#090E1A] border border-stone-300 dark:border-[#253859] px-3 py-2 font-mono text-[11px] font-semibold text-zinc-950 dark:text-[#F1F5F9]" />
-                    </div>
+                    <p class="font-bangla text-[11px] text-zinc-500 dark:text-[#94A3B8]">API সার্ভার স্বয়ংক্রিয়ভাবে সংযুক্ত থাকবে। URL পরিবর্তনের প্রয়োজন নেই।</p>
                     <div>
                         <label for="apiHash" class="block text-[10px] font-extrabold uppercase text-zinc-500 dark:text-[#94A3B8] mb-1">Gateway Access Key</label>
                         <input id="apiHash" type="password" placeholder="Enter APP_ACCESS_KEY" class="w-full rounded-xl bg-white dark:bg-[#090E1A] border border-stone-300 dark:border-[#253859] px-3 py-2 font-mono text-xs font-semibold text-zinc-950 dark:text-[#F1F5F9]" />
@@ -2780,7 +2777,7 @@
                         ledgerFilter: validFilter,
                         dateRangeFrom: typeof parsed.dateRangeFrom === 'string' ? parsed.dateRangeFrom : '',
                         dateRangeTo: typeof parsed.dateRangeTo === 'string' ? parsed.dateRangeTo : '',
-                        apiConfig: Object.assign({}, DEFAULT_API, parsed.apiConfig && typeof parsed.apiConfig === 'object' ? parsed.apiConfig : {}),
+                        apiConfig: Object.assign({}, DEFAULT_API, parsed.apiConfig && typeof parsed.apiConfig === 'object' ? parsed.apiConfig : {}, { baseUrl: DEFAULT_API.baseUrl }),
                         transactions: normalizedTx,
                         referralStats: Object.assign({}, initialState.referralStats, parsed.referralStats && typeof parsed.referralStats === 'object' ? parsed.referralStats : {}),
                         supportTickets: Array.isArray(parsed.supportTickets) && parsed.supportTickets.length ? parsed.supportTickets : initialState.supportTickets.slice()
@@ -2909,7 +2906,7 @@
             var CashdeskBotAPI = {
                 request: async function(path, options) {
                     var cfg=state.apiConfig||DEFAULT_API;
-                    var base=String(cfg.baseUrl||DEFAULT_API.baseUrl).trim();
+                    var base=String(DEFAULT_API.baseUrl).trim();
                     while(base.endsWith('/'))base=base.slice(0,-1);
                     var headers=Object.assign({'Content-Type':'application/json'},(options&&options.headers)||{});
                     var token=localStorage.getItem('autopay_api_token')||'';
@@ -4416,11 +4413,8 @@
                 if (btnOpenApi) {
                     btnOpenApi.addEventListener('click', function () {
                         var cfg = state.apiConfig || DEFAULT_API;
-                        var u = document.getElementById('apiBaseUrl');
                         var h = document.getElementById('apiHash');
                         var tg = document.getElementById('apiTelegramManager');
-                        if (u) u.value = cfg.baseUrl || '';
-                        if (h) h.value = cfg.gatewayKey || cfg.hash || '';
                         if (tg) tg.value = cfg.telegramManager || 'autopay_manager';
                         openModal('modalApiConfig');
                     });
@@ -4429,13 +4423,12 @@
                 var btnSaveApi = document.getElementById('btnSaveApiConfig');
                 if (btnSaveApi) {
                     btnSaveApi.addEventListener('click', function () {
-                        var u = document.getElementById('apiBaseUrl');
                         var h = document.getElementById('apiHash');
                         var tg = document.getElementById('apiTelegramManager');
                         var keyVal = h ? h.value.trim() : '';
                         var tgHandle = sanitizeTelegramUsername(tg ? tg.value : '');
                         state.apiConfig = Object.assign({}, state.apiConfig, {
-                            baseUrl: u ? u.value.trim() : '',
+                            baseUrl: DEFAULT_API.baseUrl,
                             gatewayKey: keyVal,
                             hash: keyVal,
                             telegramManager: tgHandle
