@@ -71,10 +71,19 @@ async function player(userId) {
     `hash=${c.hash}&userid=${userId}&cashdeskid=${c.cashdeskid}`,
     `userid=${userId}&cashierpass=${c.cashierpass}&hash=${c.hash}`
   );
-  return request(
+  const data = await request(
     `/Users/${encodeURIComponent(userId)}?confirm=${encodeURIComponent(confirm)}&cashdeskid=${encodeURIComponent(c.cashdeskid)}`,
     'GET', null, sign
   );
+
+  // Servcul deployments may return PascalCase fields (UserId/Name).
+  // Normalize the response before the route verifies the requested player ID.
+  const returnedId = data.userId ?? data.UserId ?? data.userid ?? data.user_id ?? userId;
+  return {
+    ...data,
+    userId: String(returnedId),
+    name: data.name ?? data.Name ?? data.username ?? data.UserName ?? ''
+  };
 }
 
 async function deposit(userId, amount) {
