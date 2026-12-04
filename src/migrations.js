@@ -1,6 +1,7 @@
 const { pool } = require('./db');
 
 const SERVCUL_OPERATIONS_SQL = `
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_servcul_user_id_key;
 CREATE TABLE IF NOT EXISTS servcul_operations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
