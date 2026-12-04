@@ -4,6 +4,10 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-04",
   "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "CORS_ORIGINS": "https://auto-pay.nokibhossain212572.workers.dev",
+    "JWT_EXPIRES_IN": "7d"
+  },
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
