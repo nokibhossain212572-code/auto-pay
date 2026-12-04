@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   role VARCHAR(20) NOT NULL DEFAULT 'user' CHECK (role IN ('user','admin')),
   status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active','blocked')),
-  servcul_user_id VARCHAR(100) UNIQUE,
+  servcul_user_id VARCHAR(100),
   servcul_player_name VARCHAR(160),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
