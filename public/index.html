@@ -3794,44 +3794,6 @@
                 if (confirmBtn) {
                     confirmBtn.addEventListener('click', function () {
                         notify('bKash/Nagad Cash Out is disabled until a real payout provider is connected. No balance was deducted.', 'বাস্তব পেআউট গেটওয়ে যুক্ত না হওয়া পর্যন্ত bKash/Nagad Cash Out বন্ধ। কোনো টাকা কাটা হয়নি।', 'error');
-                        return;
-                        var method = selectedCashOutMethod || 'Nagad';
-                        var phoneInp = document.getElementById('cashOutPhone');
-                        var amtInp = document.getElementById('cashOutAmount');
-                        var phone = (phoneInp && phoneInp.value ? phoneInp.value : '').trim();
-                        var amt = Number(amtInp && amtInp.value ? amtInp.value : 0);
-
-                        if (!/^01\d{9}$/.test(phone)) {
-                            notify('Enter a valid 11-digit BD number (01XXXXXXXXX).', 'সঠিক ১১ ডিজিটের নম্বর লিখুন (01XXXXXXXXX)।', 'error');
-                            return;
-                        }
-                        if (!amt || isNaN(amt) || amt < 50) {
-                            notify('Minimum Cash Out is ৳50.', 'সর্বনিম্ন ক্যাশ আউট ৳৫০।', 'error');
-                            return;
-                        }
-                        if (amt > state.balanceBDT) {
-                            notify('Insufficient balance for Cash Out.', 'ক্যাশ আউটের জন্য পর্যাপ্ত ব্যালেন্স নেই।', 'error');
-                            return;
-                        }
-
-                        state.balanceBDT = Number((state.balanceBDT - amt).toFixed(2));
-                        recordTransaction({
-                            playerId: phone,
-                            multiplierBadge: 'OUT',
-                            titleEn: 'Cash Out · ' + method,
-                            titleBn: 'ক্যাশ আউট · ' + (method === 'bKash' ? 'বিকাশ' : 'নগদ'),
-                            meta: method + ' · ' + phone,
-                            amount: amt,
-                            direction: 'OUT'
-                        });
-
-                        closeModal('modalServiceWorkflow');
-                        showStatusPopup({
-                            tone: 'success',
-                            titleBn: 'ক্যাশ আউট সম্পন্ন',
-                            titleEn: 'CASH OUT SENT',
-                            desc: '৳' + fmtBDT(amt) + ' sent via ' + method + ' to ' + phone + '.'
-                        });
                     });
                 }
             }
@@ -4038,26 +4000,6 @@
                 if (claimBtn) {
                     claimBtn.addEventListener('click', function () {
                         notify('Referral bonus is not server-backed yet. No wallet balance was changed.', 'রেফার বোনাস সার্ভারে সংযুক্ত নয়। Wallet ব্যালেন্স পরিবর্তন হয়নি।', 'error');
-                        return;
-                        if (!ref.pendingBonusBDT || ref.pendingBonusBDT <= 0) {
-                            notify('No pending referral bonus.', 'কোনো পেন্ডিং রেফার বোনাস নেই।', 'info');
-                            return;
-                        }
-                        var bonus = Number(ref.pendingBonusBDT);
-                        ref.earnedBonusBDT = Number((ref.earnedBonusBDT + bonus).toFixed(2));
-                        ref.pendingBonusBDT = 0;
-                        state.balanceBDT = Number((state.balanceBDT + bonus).toFixed(2));
-                        recordTransaction({
-                            playerId: ref.code,
-                            multiplierBadge: 'REF',
-                            titleEn: 'Referral Bonus Claimed',
-                            titleBn: 'রেফার বোনাস সংগৃহীত',
-                            meta: 'Code ' + ref.code,
-                            amount: bonus,
-                            direction: 'IN'
-                        });
-                        renderReferralBody(bodyEl);
-                        notify('Claimed ৳' + fmtBDT(bonus) + ' referral bonus!', '৳' + fmtBDT(bonus) + ' রেফার বোনাস যোগ হয়েছে!', 'success');
                     });
                 }
             }
