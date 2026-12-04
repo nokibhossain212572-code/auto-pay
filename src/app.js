@@ -68,7 +68,7 @@ app.get('/health', async (_req, res) => {
 
 
 function publicConfigText(value, max = 500) {
-  return String(value ?? '').replace(/[\\u0000-\\u001f\\u007f]/g, '').trim().slice(0, max);
+  return String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
 }
 
 function publicConfigUrl(value) {
