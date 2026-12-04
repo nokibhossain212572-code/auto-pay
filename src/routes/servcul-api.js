@@ -1,14 +1,40 @@
 const router = require('express').Router();
 const { z } = require('zod');
-const { rateLimit } = require('express-rate-limit');
 const { pool } = require('../db');
 const { auth, admin } = require('../middleware/auth');
 const { money, ref } = require('../utils');
 const { getEnv } = require('../runtime');
 const servcul = require('../services/servcul');
 
-const playerLimit = rateLimit({ windowMs: 60000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false });
-const operationLimit = rateLimit({ windowMs: 60000, limit: 8, standardHeaders: 'draft-7', legacyHeaders: false });
+// Cloudflare Workers cannot start timer-based limiters at module/global scope.
+// Keep per-isolate request windows in memory and prune expired entries during traffic.
+function createRateLimiter(limit, windowMs) {
+  const buckets = new Map();
+  return (req, res, next) => {
+    const now = Date.now();
+    const key = String(req.ip || req.headers['cf-connecting-ip'] || 'unknown');
+    let bucket = buckets.get(key);
+    if (!bucket || now - bucket.startedAt >= windowMs) bucket = { startedAt: now, count: 0 };
+    bucket.count += 1;
+    buckets.set(key, bucket);
+
+    if (buckets.size > 2000) {
+      for (const [entryKey, entry] of buckets) {
+        if (now - entry.startedAt >= windowMs) buckets.delete(entryKey);
+      }
+    }
+
+    if (bucket.count > limit) {
+      const retryAfter = Math.max(1, Math.ceil((windowMs - (now - bucket.startedAt)) / 1000));
+      res.set('Retry-After', String(retryAfter));
+      return res.status(429).json({ error: 'Too many requests. Try again later.' });
+    }
+    return next();
+  };
+}
+
+const playerLimit = createRateLimiter(20, 60000);
+const operationLimit = createRateLimiter(8, 60000);
 const playerSchema = z.string().trim().min(1).max(100);
 const keyFrom = req => String(req.headers['idempotency-key'] || '').trim();
 const validKey = key => key.length >= 8 && key.length <= 100;
