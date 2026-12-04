@@ -24,3 +24,18 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Verify deployed API and database schema
+        run: |
+          for attempt in $(seq 1 10); do
+            response="$(curl -sS --max-time 15 "$API_HEALTH_URL" || true)"
+            echo "$response"
+            if printf '%s' "$response" | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{try{const x=JSON.parse(s);process.exit(x.ok===true&&x.schema==='ready'?0:1)}catch(_){process.exit(1)}})"; then
+              echo "API and wallet schema are ready."
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "API health/schema check did not become ready."
+          exit 1
+        env:
+          API_HEALTH_URL: https://auto-pay-pro-api.nokibhossain212572.workers.dev/health
