@@ -2632,7 +2632,7 @@
                 }finally{isAuthSubmitting=false;setAuthButtonLoading('login',false);}
             }
 
-            function handleLogoutUser() {            function handleLogoutUser() {
+            function handleLogoutUser() {
                 var prevUser = getActiveAccount();
                 authStore.activeUserId = null;
                 localStorage.removeItem('autopay_api_token');
