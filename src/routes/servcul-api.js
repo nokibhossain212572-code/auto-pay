@@ -57,13 +57,22 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
       [req.user.id, key, playerId, amount]
     );
     if (!inserted.rows[0]) {
-      const prior = await client.query(
+      const priorResult = await client.query(
         "SELECT id,operation,amount,status,provider_response,created_at FROM servcul_operations WHERE user_id=$1 AND operation='deposit' AND idempotency_key=$2",
         [req.user.id, key]
       );
+      const prior = priorResult.rows[0];
+      const currentWallet = await client.query('SELECT balance FROM wallets WHERE user_id=$1', [req.user.id]);
       await client.query('ROLLBACK');
       client.release();
-      return res.status(200).json({ operation: prior.rows[0], duplicate: true });
+      if (!prior) return res.status(409).json({ error: 'Idempotent operation could not be loaded' });
+      if (prior.status === 'successful') {
+        return res.status(200).json({ ok: true, status: 'successful', amount: prior.amount, balance: currentWallet.rows[0]?.balance, duplicate: true });
+      }
+      if (prior.status === 'failed') {
+        return res.status(409).json({ ok: false, status: 'failed', message: 'This deposit operation was already rejected; start a new request only after checking the wallet ledger.' });
+      }
+      return res.status(202).json({ ok: false, status: prior.status, message: 'This operation is already processing or has an unknown provider outcome. Do not retry with a new key; contact support for reconciliation.' });
     }
     operation = inserted.rows[0];
 
@@ -177,11 +186,20 @@ router.post('/payout', operationLimit, async (req, res, next) => {
       [req.user.id, key, playerId.data]
     );
     if (!inserted.rows[0]) {
-      const prior = await pool.query(
+      const priorResult = await pool.query(
         "SELECT id,operation,amount,status,provider_response,created_at FROM servcul_operations WHERE user_id=$1 AND operation='payout' AND idempotency_key=$2",
         [req.user.id, key]
       );
-      return res.status(200).json({ operation: prior.rows[0], duplicate: true });
+      const prior = priorResult.rows[0];
+      const currentWallet = await pool.query('SELECT balance FROM wallets WHERE user_id=$1', [req.user.id]);
+      if (!prior) return res.status(409).json({ error: 'Idempotent operation could not be loaded' });
+      if (prior.status === 'successful') {
+        return res.status(200).json({ ok: true, status: 'successful', amount: prior.amount, balance: currentWallet.rows[0]?.balance, duplicate: true });
+      }
+      if (prior.status === 'failed') {
+        return res.status(409).json({ ok: false, status: 'failed', message: 'This payout operation was already rejected; use a new request only after checking the provider result.' });
+      }
+      return res.status(202).json({ ok: false, status: prior.status, message: 'This operation is already processing or has an unknown provider outcome. Do not retry with a new key; contact support for reconciliation.' });
     }
     operation = inserted.rows[0];
   } catch (error) { return next(error); }
