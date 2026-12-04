@@ -91,8 +91,11 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
   let providerConfirmed = false;
   try {
     const provider = await servcul.deposit(playerId, amount);
+    if (provider.success === false || provider.success === 'false') {
+      throw new servcul.ProviderError(provider.message || 'Servcul rejected the deposit', false);
+    }
     if (provider.success !== true && provider.success !== 'true') {
-      throw new servcul.ProviderError(provider.message || 'Servcul did not confirm the deposit', false);
+      throw new servcul.ProviderError('Servcul response did not confirm the deposit; outcome unknown', true);
     }
     providerConfirmed = true;
     const c = await pool.connect();
@@ -184,8 +187,11 @@ router.post('/payout', operationLimit, async (req, res, next) => {
 
   try {
     const provider = await servcul.payout(playerId.data, code.data);
+    if (provider.success === false || provider.success === 'false') {
+      throw new servcul.ProviderError(provider.message || 'Servcul rejected the payout', false);
+    }
     if (provider.success !== true && provider.success !== 'true') {
-      throw new servcul.ProviderError(provider.message || 'Servcul did not confirm the payout', false);
+      throw new servcul.ProviderError('Servcul response did not confirm the payout; outcome unknown', true);
     }
     const rawAmount = provider.summa;
     const amount = money(rawAmount);
