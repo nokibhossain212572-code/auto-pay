@@ -1,10 +1,11 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
 const { z } = require('zod');
 const { pool } = require('./db');
 const { getEnv } = require('./runtime');
+
+const authRateLimitStore = new Map();
 
 const app = express();
 
@@ -24,12 +25,30 @@ app.use(cors({
 
 app.use(express.json({ limit: '32kb' }));
 
-app.use('/api/auth', rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 20,
-  standardHeaders: true,
-  legacyHeaders: false
-}));
+app.use('/api/auth', (req, res, next) => {
+  const now = Date.now();
+  const key = req.ip || 'unknown';
+  let entry = authRateLimitStore.get(key);
+
+  if (!entry || now - entry.start >= 15 * 60 * 1000) {
+    entry = { start: now, count: 0 };
+  }
+
+  entry.count++;
+  authRateLimitStore.set(key, entry);
+
+  if (entry.count > 20) {
+    return res.status(429).json({ error: 'Too many requests. Try again later.' });
+  }
+
+  if (authRateLimitStore.size > 10000) {
+    for (const [k, v] of authRateLimitStore) {
+      if (now - v.start >= 15 * 60 * 1000) authRateLimitStore.delete(k);
+    }
+  }
+
+  next();
+});
 
 app.get('/health', async (_req, res) => {
   try {
