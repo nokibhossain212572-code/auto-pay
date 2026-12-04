@@ -73,8 +73,12 @@ app.use((err, req, res, _next) => {
   }
 
   console.error('API error:', err.message);
-  const status = err.message.includes('credentials are not configured') ? 503 : 400;
-  res.status(status).json({ error: err.message || 'Request failed' });
+  const status = Number.isInteger(err.statusCode)
+    ? err.statusCode
+    : (String(err.message || '').includes('credentials are not configured') ? 503 : 500);
+  res.status(status).json({
+    error: status >= 500 ? 'Internal server error' : (err.message || 'Request failed')
+  });
 });
 
 module.exports = app;
