@@ -1,9 +1,8 @@
 import { httpServerHandler } from 'cloudflare:node';
-import { createRequire } from 'node:module';
+import runtime from './runtime.js';
+import app from './app.js';
 
-const require = createRequire(import.meta.url);
-const { runtimeContext } = require('./runtime.js');
-const app = require('./app.js');
+const { runtimeContext } = runtime;
 
 app.listen(3000);
 
