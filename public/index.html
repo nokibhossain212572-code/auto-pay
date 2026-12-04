@@ -4584,11 +4584,85 @@
                 });
             }
 
+
+            async function loadAdminManagedConfig() {
+                try {
+                    var apiBase = String(DEFAULT_API.baseUrl || '').replace(/\\/+$/, '');
+                    if (!apiBase) return;
+                    var response = await fetch(apiBase + '/api/app-config', {
+                        method: 'GET', credentials: 'omit', cache: 'no-store',
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (!response.ok) return;
+                    var result = await response.json();
+                    var config = result && result.config ? result.config : {};
+                    var maintenance = config.maintenance || {};
+
+                    if (maintenance.enabled === true) {
+                        var overlay = document.createElement('section');
+                        overlay.id = 'adminMaintenanceOverlay';
+                        overlay.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#101827;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,sans-serif';
+                        var panel = document.createElement('div');
+                        panel.style.cssText = 'width:min(100%,420px);padding:28px;border:1px solid #ffffff25;border-radius:20px;background:#182438';
+                        var heading = document.createElement('h1');
+                        heading.textContent = 'App temporarily unavailable';
+                        heading.style.cssText = 'font-size:22px;font-weight:800;margin:0 0 12px';
+                        var message = document.createElement('p');
+                        message.textContent = maintenance.message || 'We are performing maintenance. Please try again later.';
+                        message.style.cssText = 'font-size:14px;line-height:1.6;color:#d7e0ef;margin:0';
+                        panel.appendChild(heading);
+                        panel.appendChild(message);
+                        overlay.appendChild(panel);
+                        document.body.appendChild(overlay);
+                        return;
+                    }
+
+                    var items = [].concat(
+                        Array.isArray(config.notices) ? config.notices : [],
+                        Array.isArray(config.banners) ? config.banners : []
+                    ).slice(0, 5);
+                    if (!items.length) return;
+
+                    var stack = document.createElement('div');
+                    stack.id = 'adminManagedAnnouncements';
+                    stack.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9999;width:min(94vw,430px);display:grid;gap:8px';
+                    items.forEach(function (item) {
+                        var card = document.createElement('section');
+                        card.style.cssText = 'padding:12px 14px;border:1px solid #d7e0ed;border-radius:14px;background:#fff;color:#172033;box-shadow:0 8px 28px #0002;font:13px/1.45 system-ui,sans-serif';
+                        if (item.title) {
+                            var title = document.createElement('strong');
+                            title.textContent = item.title;
+                            title.style.cssText = 'display:block;font-weight:800;margin-bottom:3px';
+                            card.appendChild(title);
+                        }
+                        if (item.message) {
+                            var body = document.createElement('div');
+                            body.textContent = item.message;
+                            card.appendChild(body);
+                        }
+                        if (item.link_url && item.button_text) {
+                            var link = document.createElement('a');
+                            link.href = item.link_url;
+                            link.target = '_blank';
+                            link.rel = 'noopener noreferrer';
+                            link.textContent = item.button_text;
+                            link.style.cssText = 'display:inline-block;margin-top:7px;color:#155eef;font-weight:700;text-decoration:underline';
+                            card.appendChild(link);
+                        }
+                        stack.appendChild(card);
+                    });
+                    document.body.appendChild(stack);
+                } catch (error) {
+                    console.warn('Admin-managed app config unavailable:', error && error.message);
+                }
+            }
+
             setTheme(state.theme);
             switchAuthTab('register', false);
             syncAuthGateVisibility();
             renderDashboard();
             bindEvents();
+            loadAdminManagedConfig();
             if (localStorage.getItem('autopay_api_token') && authStore.activeUserId) {
                 state.balanceBDT = 0;
                 state.transactions = [];
