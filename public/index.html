@@ -2224,6 +2224,7 @@
             }
 
             var authStore = loadAuthStore();
+            if (!localStorage.getItem('autopay_api_token')) authStore.activeUserId = null;
             var isAuthSubmitting = false;
 
             function saveAuthStore() {
@@ -2574,243 +2575,67 @@
             }
 
             async function handleRegisterSubmit(e) {
-                if (e && typeof e.preventDefault === 'function') e.preventDefault();
-                if (isAuthSubmitting) return;
-
-                var nameInp = document.getElementById('regNameInput');
-                var idInp = document.getElementById('regIdentifierInput');
-                var passInp = document.getElementById('regPasswordInput');
-                var confirmInp = document.getElementById('regConfirmPasswordInput');
-
-                var nameVal = (nameInp && nameInp.value ? nameInp.value : '').trim();
-                var rawIdVal = (idInp && idInp.value ? idInp.value : '').trim();
-                var passVal = (passInp && passInp.value ? passInp.value : '');
-                var confirmVal = (confirmInp && confirmInp.value ? confirmInp.value : '');
-
-                if (!nameVal || nameVal.length < 2) {
-                    if (nameInp) {
-                        nameInp.classList.add('animate-shake-err', 'border-red-500');
-                        setTimeout(function () { nameInp.classList.remove('animate-shake-err', 'border-red-500'); }, 320);
-                        nameInp.focus();
-                    }
-                    setAuthFeedback(
-                        'Please enter your name (at least 2 characters).',
-                        'অনুগ্রহ করে আপনার নাম লিখুন (কমপক্ষে ২ অক্ষর)।',
-                        'error'
-                    );
-                    return;
+                if(e&&typeof e.preventDefault==='function')e.preventDefault();
+                if(isAuthSubmitting)return;
+                var nameVal=(document.getElementById('regNameInput')?.value||'').trim();
+                var rawId=(document.getElementById('regIdentifierInput')?.value||'').trim();
+                var password=document.getElementById('regPasswordInput')?.value||'';
+                var confirm=document.getElementById('regConfirmPasswordInput')?.value||'';
+                var checked=validateMobileOrGmail(rawId);
+                if(nameVal.length<2||!checked.valid||password.length<8||password!==confirm){
+                    setAuthFeedback('Use a valid name and phone/email. Password must be 8+ characters and match.','সঠিক নাম ও মোবাইল/ইমেইল দিন। পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে এবং মিলতে হবে।','error');return;
                 }
-
-                var idCheck = validateMobileOrGmail(rawIdVal);
-                if (!idCheck.valid) {
-                    if (idInp) {
-                        idInp.classList.add('animate-shake-err', 'border-red-500');
-                        setTimeout(function () { idInp.classList.remove('animate-shake-err', 'border-red-500'); }, 320);
-                        idInp.focus();
-                    }
-                    setAuthFeedback(idCheck.en, idCheck.bn, 'error');
-                    return;
-                }
-
-                if (!passVal || passVal.length < 6) {
-                    if (passInp) {
-                        passInp.classList.add('animate-shake-err', 'border-red-500');
-                        setTimeout(function () { passInp.classList.remove('animate-shake-err', 'border-red-500'); }, 320);
-                        passInp.focus();
-                    }
-                    setAuthFeedback(
-                        'Password must be at least 6 characters.',
-                        'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
-                        'error'
-                    );
-                    return;
-                }
-
-                if (passVal !== confirmVal) {
-                    if (confirmInp) {
-                        confirmInp.classList.add('animate-shake-err', 'border-red-500');
-                        setTimeout(function () { confirmInp.classList.remove('animate-shake-err', 'border-red-500'); }, 320);
-                        confirmInp.focus();
-                    }
-                    setAuthFeedback(
-                        'Password and Confirm Password do not match.',
-                        'পাসওয়ার্ড এবং কনফার্ম পাসওয়ার্ড মেলেনি।',
-                        'error'
-                    );
-                    return;
-                }
-
-                var duplicate = authStore.accounts.find(function (acc) {
-                    return normalizeIdentifier(acc.identifier) === idCheck.normalized;
-                });
-
-                if (duplicate) {
-                    setAuthFeedback(
-                        'Account already exists for ' + idCheck.normalized + '. Please login.',
-                        idCheck.normalized + ' দিয়ে ইতিমধ্যে একাউন্ট আছে। অনুগ্রহ করে লগইন করুন।',
-                        'error'
-                    );
-                    switchAuthTab('login', true);
-                    var loginIdEl = document.getElementById('loginIdentifierInput');
-                    if (loginIdEl) loginIdEl.value = idCheck.normalized;
-                    return;
-                }
-
-                isAuthSubmitting = true;
-                setAuthButtonLoading('register', true);
-                setAuthFeedback(
-                    'Creating your wallet account...',
-                    'আপনার ওয়ালেট একাউন্ট তৈরি হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...',
-                    'info'
-                );
-
-                try {
-                    var passwordDigest = await sha256(idCheck.normalized + ':' + passVal);
-                    await new Promise(function (resolve) { setTimeout(resolve, 650); });
-
-                    var newUser = {
-                        id: 'USR-' + Math.random().toString(36).substring(2, 8).toUpperCase(),
-                        name: nameVal,
-                        identifier: idCheck.normalized,
-                        identifierType: idCheck.type,
-                        passwordHash: passwordDigest,
-                        createdAt: new Date().toISOString()
-                    };
-
-                    authStore.accounts.unshift(newUser);
-                    authStore.activeUserId = null;
-                    saveAuthStore();
-
-                    if (nameInp) nameInp.value = '';
-                    if (idInp) idInp.value = '';
-                    if (passInp) passInp.value = '';
-                    if (confirmInp) confirmInp.value = '';
-                    updatePasswordStrengthMeter('');
-                    syncRegisterMatchBadge();
-
-                    switchAuthTab('login', true);
-                    syncAuthGateVisibility();
-
-                    var loginIdEl = document.getElementById('loginIdentifierInput');
-                    var loginPassEl = document.getElementById('loginPasswordInput');
-                    if (loginIdEl) loginIdEl.value = newUser.identifier;
-                    if (loginPassEl) {
-                        loginPassEl.value = '';
-                        loginPassEl.focus();
-                    }
-
-                    setAuthFeedback(
-                        'Account created for ' + newUser.name + '! Now login with your password to open the dashboard.',
-                        newUser.name + ' এর একাউন্ট তৈরি হয়েছে! ড্যাশবোর্ড ওপেন করতে এখন লগইন করুন।',
-                        'success'
-                    );
-                    notify(
-                        'Account created! Now please login.',
-                        'একাউন্ট তৈরি হয়েছে! এখন লগইন করুন।',
-                        'success'
-                    );
-                } finally {
-                    isAuthSubmitting = false;
-                    setAuthButtonLoading('register', false);
-                }
+                isAuthSubmitting=true;setAuthButtonLoading('register',true);
+                setAuthFeedback('Creating your secure account...','নিরাপদ একাউন্ট তৈরি হচ্ছে...','info');
+                try{
+                    var result=await CashdeskBotAPI.register(nameVal,checked.normalized,password);
+                    var user=result.user;
+                    if(!user||!user.id)throw new Error('Server returned an invalid account response.');
+                    authStore.accounts=authStore.accounts.filter(function(a){return a.id!==user.id;});
+                    authStore.accounts.unshift({id:user.id,name:user.name,identifier:user.identifier,identifierType:checked.type,role:user.role});
+                    authStore.activeUserId=null;saveAuthStore();
+                    ['regNameInput','regIdentifierInput','regPasswordInput','regConfirmPasswordInput'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
+                    updatePasswordStrengthMeter('');syncRegisterMatchBadge();switchAuthTab('login',true);
+                    var loginId=document.getElementById('loginIdentifierInput');var loginPass=document.getElementById('loginPasswordInput');
+                    if(loginId)loginId.value=user.identifier;if(loginPass){loginPass.value='';loginPass.focus();}
+                    setAuthFeedback('Account created on the server. Please login.','সার্ভারে একাউন্ট তৈরি হয়েছে। এখন লগইন করুন।','success');
+                }catch(error){setAuthFeedback(error.message||'Registration failed.','রেজিস্ট্রেশন ব্যর্থ হয়েছে।','error');}
+                finally{isAuthSubmitting=false;setAuthButtonLoading('register',false);}
             }
 
             async function handleLoginSubmit(e) {
-                if (e && typeof e.preventDefault === 'function') e.preventDefault();
-                if (isAuthSubmitting) return;
-
-                var idInp = document.getElementById('loginIdentifierInput');
-                var passInp = document.getElementById('loginPasswordInput');
-
-                var rawIdVal = (idInp && idInp.value ? idInp.value : '').trim();
-                var passVal = (passInp && passInp.value ? passInp.value : '');
-
-                var idCheck = validateMobileOrGmail(rawIdVal);
-                if (!idCheck.valid) {
-                    if (idInp) {
-                        idInp.classList.add('animate-shake-err', 'border-red-500');
-                        setTimeout(function () { idInp.classList.remove('animate-shake-err', 'border-red-500'); }, 320);
-                        idInp.focus();
-                    }
-                    setAuthFeedback(idCheck.en, idCheck.bn, 'error');
-                    return;
-                }
-
-                if (!passVal) {
-                    if (passInp) {
-                        passInp.classList.add('animate-shake-err', 'border-red-500');
-                        setTimeout(function () { passInp.classList.remove('animate-shake-err', 'border-red-500'); }, 320);
-                        passInp.focus();
-                    }
-                    setAuthFeedback(
-                        'Please enter your password.',
-                        'অনুগ্রহ করে আপনার পাসওয়ার্ড লিখুন।',
-                        'error'
-                    );
-                    return;
-                }
-
-                var foundAcc = authStore.accounts.find(function (acc) {
-                    return normalizeIdentifier(acc.identifier) === idCheck.normalized;
-                });
-
-                if (!foundAcc) {
-                    setAuthFeedback(
-                        'No account found for ' + idCheck.normalized + '. Please register first.',
-                        idCheck.normalized + ' দিয়ে কোনো একাউন্ট পাওয়া যায়নি। আগে রেজিস্ট্রেশন করুন।',
-                        'error'
-                    );
-                    return;
-                }
-
-                isAuthSubmitting = true;
-                setAuthButtonLoading('login', true);
-                setAuthFeedback(
-                    'Verifying credentials & opening dashboard...',
-                    'তথ্য যাচাই করা হচ্ছে এবং ড্যাশবোর্ড ওপেন হচ্ছে...',
-                    'info'
-                );
-
-                try {
-                    var inputHash = await sha256(idCheck.normalized + ':' + passVal);
-                    await new Promise(function (resolve) { setTimeout(resolve, 650); });
-
-                    if (foundAcc.passwordHash !== inputHash) {
-                        if (passInp) {
-                            passInp.classList.add('animate-shake-err', 'border-red-500');
-                            setTimeout(function () { passInp.classList.remove('animate-shake-err', 'border-red-500'); }, 320);
-                            passInp.focus();
-                        }
-                        setAuthFeedback(
-                            'Incorrect password. Please try again.',
-                            'পাসওয়ার্ড সঠিক নয়। আবার চেষ্টা করুন।',
-                            'error'
-                        );
-                        return;
-                    }
-
-                    authStore.activeUserId = foundAcc.id;
-                    saveAuthStore();
-
-                    if (idInp) idInp.value = '';
-                    if (passInp) passInp.value = '';
-
-                    syncAuthGateVisibility();
-                    renderDashboard();
-                    notify(
-                        'Welcome, ' + foundAcc.name + '!',
-                        'স্বাগতম, ' + foundAcc.name + '!',
-                        'success'
-                    );
-                } finally {
-                    isAuthSubmitting = false;
-                    setAuthButtonLoading('login', false);
-                }
+                if(e&&typeof e.preventDefault==='function')e.preventDefault();
+                if(isAuthSubmitting)return;
+                var idInp=document.getElementById('loginIdentifierInput');
+                var passInp=document.getElementById('loginPasswordInput');
+                var rawId=(idInp&&idInp.value?idInp.value:'').trim();
+                var password=passInp&&passInp.value?passInp.value:'';
+                var checked=validateMobileOrGmail(rawId);
+                if(!checked.valid||!password){setAuthFeedback(checked.valid?'Enter your password.':checked.en,checked.valid?'পাসওয়ার্ড লিখুন।':checked.bn,'error');return;}
+                isAuthSubmitting=true;setAuthButtonLoading('login',true);
+                setAuthFeedback('Verifying server login...','সার্ভারে লগইন যাচাই হচ্ছে...','info');
+                try{
+                    var result=await CashdeskBotAPI.login(checked.normalized,password);
+                    if(!result.token||!result.user)throw new Error('Invalid login response.');
+                    localStorage.setItem('autopay_api_token',result.token);
+                    var user={id:result.user.id,name:result.user.name,identifier:result.user.identifier,identifierType:checked.type,role:result.user.role};
+                    authStore.accounts=authStore.accounts.filter(function(a){return a.id!==user.id;});
+                    authStore.accounts.unshift(user);authStore.activeUserId=user.id;saveAuthStore();
+                    var snap=await CashdeskBotAPI.wallet();
+                    state.balanceBDT=Number(snap.wallet&&snap.wallet.balance||0);
+                    state.transactions=(snap.transactions||[]).map(function(tx){return normalizeTransactionItem({id:tx.id,txnId:tx.reference,playerId:tx.reference,multiplierBadge:tx.type==='withdrawal'?'OUT':'1X',titleEn:tx.description||tx.type,titleBn:tx.description||tx.type,meta:tx.reference,amount:Number(tx.amount),direction:(tx.direction==='credit'||tx.direction==='release')?'IN':'OUT',dateISO:String(tx.created_at||'').slice(0,10),timestampDisplay:tx.created_at?new Date(tx.created_at).toLocaleString():''},0);});
+                    saveState();if(idInp)idInp.value='';if(passInp)passInp.value='';
+                    syncAuthGateVisibility();renderDashboard();notify('Welcome, '+user.name+'!','স্বাগতম, '+user.name+'!','success');
+                }catch(error){
+                    localStorage.removeItem('autopay_api_token');authStore.activeUserId=null;saveAuthStore();
+                    setAuthFeedback(error.message||'Login failed.','লগইন ব্যর্থ হয়েছে।','error');
+                }finally{isAuthSubmitting=false;setAuthButtonLoading('login',false);}
             }
 
-            function handleLogoutUser() {
+            function handleLogoutUser() {            function handleLogoutUser() {
                 var prevUser = getActiveAccount();
                 authStore.activeUserId = null;
+                localStorage.removeItem('autopay_api_token');
                 saveAuthStore();
                 closeModal('modalAccountProfile');
                 switchAuthTab('login', false);
