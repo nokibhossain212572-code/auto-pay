@@ -4659,6 +4659,31 @@
             syncAuthGateVisibility();
             renderDashboard();
             bindEvents();
+            if (localStorage.getItem('autopay_api_token') && authStore.activeUserId) {
+                state.balanceBDT = 0;
+                state.transactions = [];
+                renderDashboard();
+                CashdeskBotAPI.wallet().then(function(snapshot) {
+                    state.balanceBDT = Number(snapshot.wallet && snapshot.wallet.balance || 0);
+                    state.transactions = (snapshot.transactions || []).map(function(tx) {
+                        return normalizeTransactionItem({
+                            id:tx.id,txnId:tx.reference,playerId:tx.reference,
+                            multiplierBadge:tx.type === 'withdrawal' ? 'OUT' : '1X',
+                            titleEn:tx.description || tx.type,titleBn:tx.description || tx.type,
+                            meta:tx.reference,amount:Number(tx.amount),
+                            direction:(tx.direction === 'credit' || tx.direction === 'release') ? 'IN' : 'OUT',
+                            dateISO:String(tx.created_at || '').slice(0,10),
+                            timestampDisplay:tx.created_at ? new Date(tx.created_at).toLocaleString() : ''
+                        },0);
+                    });
+                    saveState();renderDashboard();
+                }).catch(function() {
+                    localStorage.removeItem('autopay_api_token');
+                    authStore.activeUserId = null;
+                    saveAuthStore();
+                    syncAuthGateVisibility();
+                });
+            }
         })();
     </script>
 </body>
