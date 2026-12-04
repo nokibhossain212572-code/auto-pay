@@ -23,4 +23,16 @@ jobs:
           node --check src/routes/admin.js
           node --check src/services/servcul.js
           node --check src/routes/auth.js
+      - name: Parse all inline frontend JavaScript
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('public/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+            .map(match => match[1]).filter(code => code.trim());
+          if (!scripts.length) throw new Error('No inline JavaScript found');
+          scripts.forEach((code, index) => new vm.Script(code, { filename: 'public-inline-' + index + '.js' }));
+          console.log('Parsed ' + scripts.length + ' inline script block(s)');
+          NODE
       - run: npm test
