@@ -1,6 +1,15 @@
 const router=require('express').Router();const {pool}=require('../db');const {auth,admin}=require('../middleware/auth');const {money,ref}=require('../utils');const servcul=require('../services/servcul');
 router.use(auth,admin);
 router.use((req,res,next)=>{res.on('finish',()=>{pool.query("INSERT INTO audit_logs(actor_user_id,action,details,ip_address) VALUES($1,'admin_api_request',$2,$3)",[req.user?.id||null,JSON.stringify({method:req.method,path:req.path,status:res.statusCode}),req.ip]).catch(()=>{});});next();});
+router.post('/users',async(req,res,next)=>{const c=await pool.connect();try{
+ const name=String(req.body.name||'').trim(),identifier=String(req.body.identifier||'').trim().toLowerCase(),password=String(req.body.password||'');
+ if(name.length<2||name.length>100||identifier.length<5||identifier.length>160||password.length<8||password.length>100)return res.status(400).json({error:'Name, identifier, and password (8+ characters) are required'});
+ const bcrypt=require('bcryptjs'),hash=await bcrypt.hash(password,12);await c.query('BEGIN');
+ const u=await c.query("INSERT INTO users(name,identifier,password_hash,role,status) VALUES($1,$2,$3,'user','active') RETURNING id,name,identifier,role,status,created_at",[name,identifier,hash]);
+ await c.query('INSERT INTO wallets(user_id) VALUES($1)',[u.rows[0].id]);
+ await c.query("INSERT INTO audit_logs(actor_user_id,action,target_user_id,details,ip_address) VALUES($1,'admin_user_created',$2,$3,$4)",[req.user.id,u.rows[0].id,JSON.stringify({identifier}),req.ip]);
+ await c.query('COMMIT');res.status(201).json({user:u.rows[0]});
+ }catch(e){await c.query('ROLLBACK');if(e.code==='23505')return res.status(409).json({error:'Identifier already exists'});next(e);}finally{c.release();}});
 router.get('/users',async(req,res,next)=>{try{const q=await pool.query('SELECT u.id,u.name,u.identifier,u.role,u.status,u.servcul_user_id,u.created_at,w.balance,w.reserved_balance FROM users u JOIN wallets w ON w.user_id=u.id ORDER BY u.created_at DESC LIMIT 500');res.json({users:q.rows});}catch(e){next(e);}});
 router.get('/requests',async(req,res,next)=>{try{const q=await pool.query('SELECT p.*,u.name,u.identifier,u.servcul_user_id FROM payment_requests p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 500');res.json({requests:q.rows});}catch(e){next(e);}});
 router.get('/servcul/operations',async(req,res,next)=>{try{const q=await pool.query("SELECT id,user_id,operation,player_id,amount,status,provider_response,created_at,updated_at FROM servcul_operations WHERE status='unknown' OR (status='processing' AND updated_at < NOW() - INTERVAL '2 minutes') ORDER BY updated_at ASC LIMIT 200");res.json({operations:q.rows});}catch(e){next(e);}});
