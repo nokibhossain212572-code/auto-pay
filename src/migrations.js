@@ -5,7 +5,34 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code VARCHAR(32);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by UUID REFERENCES users(id) ON DELETE SET NULL;
 UPDATE users SET referral_code='AP'||upper(substr(replace(id::text,'-',''),1,10)) WHERE referral_code IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_referral_code ON users(referral_code) WHERE referral_code IS NOT NULL;
-CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users(referred_by);\nALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;\nCREATE INDEX IF NOT EXISTS idx_users_last_login_at ON users(last_login_at DESC);`;
+CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users(referred_by);\nALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;\nCREATE INDEX IF NOT EXISTS idx_users_last_login_at ON users(last_login_at DESC);\nCREATE TABLE IF NOT EXISTS add_balance_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  payment_method VARCHAR(10) NOT NULL CHECK (payment_method IN ('bKash','Nagad')),
+  sender_number VARCHAR(11) NOT NULL,
+  status VARCHAR(12) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','successful','expired')),
+  amount NUMERIC(18,2) CHECK (amount IS NULL OR amount > 0),
+  transaction_id VARCHAR(40),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMPTZ NOT NULL,
+  credited_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_add_balance_requests_user_created ON add_balance_requests(user_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_add_balance_requests_match ON add_balance_requests(payment_method,sender_number,status,expires_at);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_add_balance_one_active_sender ON add_balance_requests(sender_number) WHERE status='pending';
+CREATE TABLE IF NOT EXISTS add_balance_sms_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  payment_method VARCHAR(10) NOT NULL CHECK (payment_method IN ('bKash','Nagad')),
+  transaction_id VARCHAR(40) NOT NULL,
+  sender_number VARCHAR(11) NOT NULL,
+  amount NUMERIC(18,2) NOT NULL CHECK (amount > 0),
+  raw_message TEXT NOT NULL DEFAULT '',
+  status VARCHAR(12) NOT NULL DEFAULT 'received' CHECK (status IN ('received','unmatched','credited')),
+  request_id UUID REFERENCES add_balance_requests(id) ON DELETE SET NULL,
+  received_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(payment_method,transaction_id)
+);`;
 
 let migrationPromise;
 
