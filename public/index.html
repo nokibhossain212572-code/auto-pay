@@ -3879,96 +3879,29 @@
             }
 
             function renderSupportBody(bodyEl) {
-                var currentHandle = getTelegramManagerHandle();
-                var ticketsHtml = state.supportTickets.map(function (t) {
-                    return (
-                        '<div class="rounded-xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] px-3 py-2 flex items-center justify-between gap-2 text-xs">' +
-                            '<div class="min-w-0">' +
-                                '<p class="font-bold text-zinc-900 dark:text-[#F1F5F9] truncate">' + esc(t.subject) + '</p>' +
-                                '<p class="font-mono text-[10px] text-zinc-400">' + esc(t.id) + ' · ' + esc(t.topic) + '</p>' +
-                            '</div>' +
-                            '<span class="px-2 py-0.5 rounded-full font-mono text-[9.5px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">' + esc(t.status) + '</span>' +
-                        '</div>'
-                    );
+                var handle = getTelegramManagerHandle();
+                var tickets = (state.supportTickets || []).map(function (t) {
+                    var done = String(t.status || '').toLowerCase() === 'resolved';
+                    return '<div class="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 dark:border-[#253859] bg-white dark:bg-[#090E1A] p-3"><div class="min-w-0"><p class="truncate text-xs font-extrabold text-zinc-900 dark:text-white">' + esc(t.subject) + '</p><p class="mt-1 font-mono text-[10px] text-zinc-500">' + esc(t.id) + ' · ' + esc(t.topic) + '</p></div><span class="shrink-0 rounded-full px-2.5 py-1 text-[9px] font-extrabold ' + (done ? 'bg-emerald-500/10 text-emerald-700' : 'bg-amber-500/10 text-amber-700') + '">' + (done ? 'RESOLVED' : 'OPEN') + '</span></div>';
                 }).join('');
-
                 bodyEl.innerHTML =
-                    '<div class="support-tg-hero rounded-2xl p-3.5 text-white space-y-2.5">' +
-                        '<div class="flex items-center justify-between gap-2">' +
-                            '<div class="flex items-center gap-2.5 min-w-0">' +
-                                '<span class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">' +
-                                    '<svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M21.944 4.507a1.5 1.5 0 0 0-1.608-.243L3.168 11.15a1.5 1.5 0 0 0 .11 2.843l4.15 1.37 1.622 5.146a1.5 1.5 0 0 0 2.536.605l2.317-2.382 4.38 3.226a1.5 1.5 0 0 0 2.368-.915l2.845-14.225a1.5 1.5 0 0 0-.752-1.598ZM9.65 14.518l8.42-6.86-6.51 7.98-.32 3.165-1.59-4.285Z" /></svg>' +
-                                '</span>' +
-                                '<div class="min-w-0">' +
-                                    '<p class="text-xs font-extrabold truncate">Contact Our Manager · কন্টাক্ট আওয়ার ম্যানেজার</p>' +
-                                    '<p id="supportModalManagerHandle" class="font-mono text-[11px] font-bold text-white/90 truncate">@' + esc(currentHandle) + '</p>' +
-                                '</div>' +
-                            '</div>' +
-                            '<button type="button" id="btnSupportModalDirectTg" class="px-3 py-1.5 rounded-xl bg-white text-[#0F5FA8] text-[11px] font-extrabold cursor-pointer shrink-0">Open TG</button>' +
-                        '</div>' +
-                        '<div class="flex items-center gap-2 pt-1">' +
-                            '<input id="supportManagerHandleInput" type="text" value="' + esc(currentHandle) + '" placeholder="@manager_username" class="flex-1 min-w-0 rounded-xl bg-white text-zinc-950 px-2.5 py-1.5 font-mono text-xs font-bold focus:outline-none" />' +
-                            '<button type="button" id="btnSaveSupportManagerHandle" class="px-3 py-1.5 rounded-xl bg-slate-950 text-white text-[11px] font-extrabold cursor-pointer shrink-0">Save ID</button>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3.5 space-y-2.5">' +
-                        '<label for="supportTopicSelect" class="block text-[10px] font-extrabold uppercase text-zinc-500 dark:text-[#94A3B8]">Topic · বিষয়</label>' +
-                        '<select id="supportTopicSelect" class="w-full rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-300 dark:border-[#253859] px-3 py-2 text-xs font-bold">' +
-                            '<option value="Auto-Verify">5-Min Auto Verification</option>' +
-                            '<option value="Deposit">Player ID Deposit</option>' +
-                            '<option value="Cash Out">bKash / Nagad Cash Out</option>' +
-                        '</select>' +
-                        '<label for="supportMsgInput" class="block text-[10px] font-extrabold uppercase text-zinc-500 dark:text-[#94A3B8]">Message · বার্তা</label>' +
-                        '<input id="supportMsgInput" type="text" placeholder="Describe your issue..." class="w-full rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-300 dark:border-[#253859] px-3 py-2 text-xs font-semibold" />' +
-                        '<button type="button" id="btnSubmitSupportTicket" class="w-full py-2.5 rounded-xl bg-zinc-950 dark:bg-[#E04F2B] text-white text-xs font-extrabold cursor-pointer">Create Support Ticket · টিকিট তৈরি করুন</button>' +
-                    '</div>' +
-                    '<div class="space-y-1.5">' + ticketsHtml + '</div>';
-
-                var directTgBtn = document.getElementById('btnSupportModalDirectTg');
-                if (directTgBtn) {
-                    directTgBtn.addEventListener('click', function () {
-                        var hInp = document.getElementById('supportManagerHandleInput');
-                        openTelegramManagerChat(hInp ? hInp.value : getTelegramManagerHandle());
-                    });
-                }
-
-                var saveHandleBtn = document.getElementById('btnSaveSupportManagerHandle');
-                if (saveHandleBtn) {
-                    saveHandleBtn.addEventListener('click', function () {
-                        var hInp = document.getElementById('supportManagerHandleInput');
-                        var clean = sanitizeTelegramUsername(hInp ? hInp.value : '');
-                        state.apiConfig.telegramManager = clean;
-                        saveState();
-                        renderDashboard();
-                        var labelEl = document.getElementById('supportModalManagerHandle');
-                        if (labelEl) labelEl.textContent = '@' + clean;
-                        if (hInp) hInp.value = clean;
-                        notify('Manager ID updated to @' + clean, 'ম্যানেজার আইডি @' + clean + ' আপডেট হয়েছে।', 'success');
-                    });
-                }
-
-                var subBtn = document.getElementById('btnSubmitSupportTicket');
-                if (subBtn) {
-                    subBtn.addEventListener('click', function () {
-                        var topicEl = document.getElementById('supportTopicSelect');
-                        var msgEl = document.getElementById('supportMsgInput');
-                        var msg = (msgEl && msgEl.value ? msgEl.value : '').trim();
-                        if (!msg) {
-                            notify('Please type a support message.', 'অনুগ্রহ করে একটি বার্তা লিখুন।', 'error');
-                            return;
-                        }
-                        state.supportTickets.unshift({
-                            id: 'TKT-' + Math.floor(500 + Math.random() * 499),
-                            subject: msg,
-                            topic: topicEl ? topicEl.value : 'General',
-                            status: 'Open',
-                            updatedAt: 'Just now'
-                        });
-                        saveState();
-                        renderSupportBody(bodyEl);
-                        notify('Support ticket submitted.', 'সাপোর্ট টিকিট জমা হয়েছে।', 'success');
-                    });
-                }
+                    '<div class="space-y-3">' +
+                    '<section class="support-tg-hero rounded-3xl p-4 text-white shadow-lg"><div class="flex items-center justify-between gap-3"><div class="flex min-w-0 items-center gap-3"><span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/15"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M21.944 4.507a1.5 1.5 0 0 0-1.608-.243L3.168 11.15a1.5 1.5 0 0 0 .11 2.843l4.15 1.37 1.622 5.146a1.5 1.5 0 0 0 2.536.605l2.317-2.382 4.38 3.226a1.5 1.5 0 0 0 2.368-.915l2.845-14.225a1.5 1.5 0 0 0-.752-1.598ZM9.65 14.518l8.42-6.86-6.51 7.98-.32 3.165-1.59-4.285Z"/></svg></span><div class="min-w-0"><p class="text-sm font-extrabold">সরাসরি সাপোর্ট</p><p class="mt-1 text-[11px] text-white/80">ম্যানেজারের সাথে Telegram-এ যোগাযোগ করুন</p><p id="supportModalManagerHandle" class="mt-1 font-mono text-[11px] font-bold">@' + esc(handle) + '</p></div></div><span class="shrink-0 rounded-full border border-white/20 bg-white/15 px-2.5 py-1 text-[9px] font-extrabold">24/7</span></div><button type="button" id="btnSupportModalDirectTg" class="mt-4 w-full rounded-xl bg-white px-4 py-3 text-xs font-extrabold text-sky-800 shadow-sm">Telegram-এ যোগাযোগ করুন ↗</button></section>' +
+                    '<section class="space-y-3 rounded-2xl border border-stone-200 dark:border-[#253859] bg-white p-4 dark:bg-[#090E1A]"><div class="flex items-center justify-between gap-2"><div><h3 class="text-[13px] font-extrabold text-zinc-900 dark:text-white">সাপোর্ট টিকিট তৈরি করুন</h3><p class="mt-1 text-[10px] text-zinc-500 dark:text-[#94A3B8]">আপনার সমস্যাটি লিখে আমাদের জানান</p></div><span class="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500/10 text-lg text-orange-600">✉</span></div><div><label for="supportTopicSelect" class="mb-1.5 block text-[10px] font-bold text-zinc-600 dark:text-[#94A3B8]">সমস্যার ধরন</label><select id="supportTopicSelect" class="w-full rounded-xl border border-stone-200 bg-[#FAF8F5] px-3 py-3 text-xs font-bold dark:border-[#253859] dark:bg-[#16233A] dark:text-white"><option value="Auto-Verify">৫ মিনিটের অটো ভেরিফিকেশন</option><option value="Deposit">Player ID-তে ডিপোজিট</option><option value="Cash Out">bKash / Nagad ক্যাশ আউট</option><option value="General">অন্যান্য সমস্যা</option></select></div><div><label for="supportMsgInput" class="mb-1.5 block text-[10px] font-bold text-zinc-600 dark:text-[#94A3B8]">সমস্যার বিস্তারিত</label><textarea id="supportMsgInput" rows="3" maxlength="500" placeholder="আপনার সমস্যাটি বিস্তারিত লিখুন..." class="w-full resize-y rounded-xl border border-stone-200 bg-[#FAF8F5] px-3 py-3 text-xs dark:border-[#253859] dark:bg-[#16233A] dark:text-white"></textarea><p class="mt-1 text-right text-[9px] text-zinc-400">সর্বোচ্চ ৫০০ অক্ষর</p></div><button type="button" id="btnSubmitSupportTicket" class="w-full rounded-xl bg-zinc-950 py-3 text-xs font-extrabold text-white shadow-sm dark:bg-[#E04F2B]">টিকিট জমা দিন</button></section>' +
+                    '<section class="space-y-2"><div class="flex items-center justify-between px-1"><h3 class="text-xs font-extrabold text-zinc-900 dark:text-white">সাম্প্রতিক টিকিট</h3><span class="text-[9px] font-bold text-zinc-400">' + (state.supportTickets || []).length + ' টি</span></div>' + (tickets || '<div class="rounded-xl border border-dashed border-stone-300 p-4 text-center text-[11px] text-zinc-400">এখনো কোনো টিকিট নেই</div>') + '</section></div>';
+                var direct = document.getElementById('btnSupportModalDirectTg');
+                if (direct) direct.addEventListener('click', function () { openTelegramManagerChat(getTelegramManagerHandle()); });
+                var submit = document.getElementById('btnSubmitSupportTicket');
+                if (submit) submit.addEventListener('click', function () {
+                    var topic = document.getElementById('supportTopicSelect');
+                    var field = document.getElementById('supportMsgInput');
+                    var msg = field && field.value ? field.value.trim() : '';
+                    if (!msg) { notify('Please type a support message.', 'অনুগ্রহ করে সমস্যার বিস্তারিত লিখুন।', 'error'); return; }
+                    state.supportTickets.unshift({id:'TKT-' + Math.floor(500 + Math.random() * 499),subject:msg,topic:topic ? topic.value : 'General',status:'Open',updatedAt:'Just now'});
+                    saveState();
+                    renderSupportBody(bodyEl);
+                    notify('Support ticket submitted.', 'সাপোর্ট টিকিট জমা হয়েছে।', 'success');
+                });
             }
 
             function renderReferralBody(bodyEl) {
