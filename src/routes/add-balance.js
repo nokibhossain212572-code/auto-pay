@@ -39,6 +39,16 @@ router.post('/requests', auth, async (req, res, next) => {
   const sender = normalizePhone(req.body.sender_number);
   if (!method || !validPhone(sender)) return res.status(400).json({ error: 'Choose bKash or Nagad and enter a valid 11-digit number.' });
 
+  const configuredMethod = await pool.query(
+    "SELECT enabled,payload FROM admin_content WHERE kind='payment_methods' AND content_key=$1 LIMIT 1",
+    [method.toLowerCase()]
+  );
+  const methodConfig = configuredMethod.rows[0];
+  const receiverNumber = normalizePhone(methodConfig?.payload?.number);
+  if (!methodConfig?.enabled || !validPhone(receiverNumber)) {
+    return res.status(503).json({ error: 'This Add Balance payment method is not enabled or configured by the administrator.' });
+  }
+
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
