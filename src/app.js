@@ -133,9 +133,11 @@ app.get('/api/app-config', async (_req, res, next) => {
 
       if (!row.enabled || !['notices', 'banners'].includes(row.kind)) continue;
       const item = {
+        kind: row.kind,
         key: publicConfigText(row.content_key, 80),
         title: publicConfigText(payload.title, 120),
-        message: publicConfigText(payload.message ?? payload.body ?? payload.text, 500),
+        message: publicConfigText(payload.message ?? payload.body ?? payload.text ?? payload.subtitle, 500),
+        subtitle: publicConfigText(payload.subtitle, 300),
         button_text: publicConfigText(payload.button_text, 40),
         image_url: publicConfigUrl(payload.image_url),
         link_url: publicConfigUrl(payload.link_url)
