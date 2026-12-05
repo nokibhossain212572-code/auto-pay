@@ -2794,10 +2794,8 @@
             var retryCallback = null;
             var selectedCashOutMethod = 'Nagad';
 
-            var ADD_BALANCE_RECIPIENTS = {
-                bKash: '01708531028',
-                Nagad: '01708531028'
-            };
+            var ADD_BALANCE_RECIPIENTS = { bKash: '', Nagad: '' };
+            var ADD_BALANCE_METHODS_ENABLED = { bKash: false, Nagad: false };
             var addBalMethod = null;
             var addBalSenderNumber = '';
             var addBalVerifyTimer = null;
@@ -3468,7 +3466,8 @@
             function enterAddBalStep2() {
                 var method = addBalMethod || 'bKash';
                 var isBkash = method === 'bKash';
-                var recipientNum = ADD_BALANCE_RECIPIENTS[method] || '01708531028';
+                var recipientNum = ADD_BALANCE_RECIPIENTS[method] || '';
+                if (!ADD_BALANCE_METHODS_ENABLED[method] || !recipientNum) { notify('This payment method is currently unavailable.','এই পেমেন্ট মাধ্যমটি এখন বন্ধ আছে।','error'); return; }
                 updateAddBalHeaderChip(method);
 
                 var step1 = document.getElementById('addBalStep1');
@@ -4597,6 +4596,23 @@
                     var result = await response.json();
                     var config = result && result.config ? result.config : {};
                     var maintenance = config.maintenance || {};
+                    var paymentMethods = config.paymentMethods || {};
+                    var bkashConfig = paymentMethods.bkash || {};
+                    var nagadConfig = paymentMethods.nagad || {};
+                    ADD_BALANCE_RECIPIENTS.bKash = bkashConfig.number || '';
+                    ADD_BALANCE_RECIPIENTS.Nagad = nagadConfig.number || '';
+                    ADD_BALANCE_METHODS_ENABLED.bKash = bkashConfig.enabled === true && Boolean(ADD_BALANCE_RECIPIENTS.bKash);
+                    ADD_BALANCE_METHODS_ENABLED.Nagad = nagadConfig.enabled === true && Boolean(ADD_BALANCE_RECIPIENTS.Nagad);
+                    document.querySelectorAll('.addbal-option-card').forEach(function(card) {
+                        var method = card.getAttribute('data-addbal-method');
+                        var active = method === 'bKash' ? ADD_BALANCE_METHODS_ENABLED.bKash : ADD_BALANCE_METHODS_ENABLED.Nagad;
+                        card.classList.toggle('hidden', !active);
+                        card.setAttribute('aria-hidden', active ? 'false' : 'true');
+                    });
+                    var addBalHeader = document.getElementById('addBalHeaderSub');
+                    if (addBalHeader && !ADD_BALANCE_METHODS_ENABLED.bKash && !ADD_BALANCE_METHODS_ENABLED.Nagad) {
+                        addBalHeader.textContent = 'পেমেন্ট মাধ্যম এখনো Admin থেকে চালু করা হয়নি';
+                    }
 
                     if (maintenance.enabled === true) {
                         var overlay = document.createElement('section');
