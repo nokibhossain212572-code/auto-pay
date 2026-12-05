@@ -1752,29 +1752,13 @@
                     </div>
 
                     <div class="addbal-glass-card rounded-2xl p-3.5 space-y-3">
-                        <div class="flex items-center justify-between gap-2">
-                            <label for="addFundsAmount" class="block text-[10px] font-extrabold uppercase tracking-wider text-zinc-700 dark:text-slate-200">
-                                AMOUNT (BDT) · টাকার পরিমাণ (ঐচ্ছিক)
-                            </label>
-                            <span class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-[#E04F2B]/10 text-[#C43E1D] dark:text-amber-300 tabular-nums">
-                                ৳50 – ৳50,000
-                            </span>
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">✓</span>
+                            <p class="font-bangla text-[12px] font-extrabold text-zinc-900 dark:text-[#F8FAFC]">কোনো Amount লিখতে হবে না</p>
                         </div>
-
-                        <div class="relative flex items-center">
-                            <span class="pointer-events-none absolute left-3.5 font-mono text-sm font-extrabold text-[#E04F2B] dark:text-amber-300">৳</span>
-                            <input id="addFundsAmount" type="number" min="50" max="50000" step="1" placeholder="Enter amount (e.g. 500)" class="w-full rounded-xl bg-[#FAF8F5] dark:bg-[#0B1222] border border-stone-300 dark:border-[#2B436B] pl-8 pr-3.5 py-2.5 font-mono text-sm font-extrabold text-zinc-950 dark:text-[#F8FAFC] placeholder:font-sans placeholder:font-semibold placeholder:text-zinc-400 dark:placeholder:text-slate-500 tabular-nums focus:outline-none focus:border-[#E04F2B] focus:ring-2 focus:ring-[#E04F2B]/15 transition" />
-                        </div>
-
-                        <p class="text-[10px] leading-relaxed text-zinc-500 dark:text-slate-400 font-bangla">এই ঘরের পরিমাণ শুধু ধারণার জন্য। আপনার SMS-এ পাওয়া প্রকৃত টাকাই Wallet-এ যোগ হবে।</p>
-
-                        <div class="grid grid-cols-4 gap-1.5">
-                            <button type="button" data-preset="200" class="preset-choice addbal-preset-btn py-1.5 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE8] dark:bg-[#16233A] dark:hover:bg-[#1E2E4A] hover:border-[#E04F2B] border border-stone-200/95 dark:border-[#283E63] font-mono text-[11px] font-extrabold text-zinc-900 dark:text-[#F8FAFC] cursor-pointer tabular-nums">৳200</button>
-                            <button type="button" data-preset="500" class="preset-choice addbal-preset-btn py-1.5 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE8] dark:bg-[#16233A] dark:hover:bg-[#1E2E4A] hover:border-[#E04F2B] border border-stone-200/95 dark:border-[#283E63] font-mono text-[11px] font-extrabold text-zinc-900 dark:text-[#F8FAFC] cursor-pointer tabular-nums">৳500</button>
-                            <button type="button" data-preset="1000" class="preset-choice addbal-preset-btn py-1.5 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE8] dark:bg-[#16233A] dark:hover:bg-[#1E2E4A] hover:border-[#E04F2B] border border-stone-200/95 dark:border-[#283E63] font-mono text-[11px] font-extrabold text-zinc-900 dark:text-[#F8FAFC] cursor-pointer tabular-nums">৳1,000</button>
-                            <button type="button" data-preset="5000" class="preset-choice addbal-preset-btn py-1.5 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE8] dark:bg-[#16233A] dark:hover:bg-[#1E2E4A] hover:border-[#E04F2B] border border-stone-200/95 dark:border-[#283E63] font-mono text-[11px] font-extrabold text-zinc-900 dark:text-[#F8FAFC] cursor-pointer tabular-nums">৳5,000</button>
-                        </div>
-
+                        <p class="font-bangla text-[11px] leading-relaxed text-zinc-600 dark:text-slate-300">
+                            ৫ মিনিটের মধ্যে আপনার দেওয়া একই নম্বর থেকে এই নম্বরে যত টাকা Send Money করবেন, SMS-এ পাওয়া প্রকৃত Amount-ই Wallet-এ যোগ হবে।
+                        </p>
                         <button type="button" id="btnConfirmAddFunds" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#E04F2B] to-[#C83B19] hover:from-[#C83E1D] hover:to-[#AE3113] text-white text-xs font-extrabold tracking-wide shadow-goldGlow transition-all duration-150 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2">
                             <span>অটো ক্রেডিট চালু · SMS-এর অপেক্ষা</span>
                         </button>
@@ -3427,7 +3411,6 @@
                 var senderInput = document.getElementById('addBalSenderInput');
                 var counterEl = document.getElementById('addBalDigitCounter');
                 var statusEl = document.getElementById('addBalVerifyStatusText');
-                var amtInput = document.getElementById('addFundsAmount');
                 var headerSub = document.getElementById('addBalHeaderSub');
                 var step1BkashIcon = document.getElementById('addBalStep1BkashIcon');
                 var step1NagadIcon = document.getElementById('addBalStep1NagadIcon');
@@ -3441,7 +3424,6 @@
                     statusEl.textContent = '১১ ডিজিটের মোবাইল নম্বর দিন (01XXXXXXXXX)';
                     statusEl.className = 'text-white/90';
                 }
-                if (amtInput) amtInput.value = presetAmount ? String(presetAmount) : '';
                 if (headerSub) headerSub.textContent = 'পেমেন্ট মাধ্যম নির্বাচন করুন (Select payment option)';
                 if (step1BkashIcon) step1BkashIcon.innerHTML = getBrandBadgeHtml('bKash', 'cashout-brand-badge');
                 if (step1NagadIcon) step1NagadIcon.innerHTML = getBrandBadgeHtml('Nagad', 'cashout-brand-badge');
@@ -3450,11 +3432,6 @@
                     card.classList.remove('is-selected-bkash', 'is-selected-nagad');
                     var dot = card.querySelector('span span');
                     if (dot) dot.style.opacity = '0';
-                });
-
-                document.querySelectorAll('#modalAddFunds .preset-choice').forEach(function (b) {
-                    var isMatch = presetAmount && Number(b.getAttribute('data-preset')) === Number(presetAmount);
-                    b.classList.toggle('is-active', Boolean(isMatch));
                 });
 
                 openModal('modalAddFunds');
@@ -4355,17 +4332,6 @@
                         }
                     });
                 }
-
-                document.querySelectorAll('#modalAddFunds .preset-choice').forEach(function (btn) {
-                    btn.addEventListener('click', function () {
-                        var v = Number(btn.getAttribute('data-preset'));
-                        var inp = document.getElementById('addFundsAmount');
-                        if (inp) inp.value = String(v);
-                        document.querySelectorAll('#modalAddFunds .preset-choice').forEach(function (b) {
-                            b.classList.toggle('is-active', b === btn);
-                        });
-                    });
-                });
 
                 var btnConfirmAdd = document.getElementById('btnConfirmAddFunds');
                 if (btnConfirmAdd) {
