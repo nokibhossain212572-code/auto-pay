@@ -50,7 +50,10 @@ router.post('/requests', auth, async (req, res, next) => {
     );
     if (existing.rows[0]) {
       await client.query('ROLLBACK');
-      return res.status(409).json({ error: 'এই নম্বরের জন্য আগের ৫ মিনিটের Request এখনো চালু আছে।', request: existing.rows[0] });
+      if (String(existing.rows[0].user_id) === String(req.user.id) && existing.rows[0].payment_method === method) {
+        return res.json({ ok: true, reused: true, request: existing.rows[0] });
+      }
+      return res.status(409).json({ error: 'এই নম্বরের জন্য আগের ৫ মিনিটের Request এখনো চালু আছে।', request: { expires_at: existing.rows[0].expires_at } });
     }
     const inserted = await client.query(
       "INSERT INTO add_balance_requests(user_id,payment_method,sender_number,status,expires_at) VALUES($1,$2,$3,'pending',NOW()+INTERVAL '5 minutes') RETURNING id,payment_method,sender_number,status,created_at,expires_at",
