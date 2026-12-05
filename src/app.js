@@ -91,6 +91,7 @@ app.get('/api/app-config', async (_req, res, next) => {
     );
     const config = {
       maintenance: { enabled: false, message: '' },
+      managerContact: { enabled: true, username: 'autopay_manager', title: 'Contact Our Manager', button_text: 'Contact Our Manager' },
       notices: [],
       banners: [],
       features: {},
@@ -120,6 +121,17 @@ app.get('/api/app-config', async (_req, res, next) => {
 
       if (row.kind === 'features') {
         config.features[publicConfigText(row.content_key, 80)] = Boolean(row.enabled && payload.enabled !== false);
+        continue;
+      }
+
+      if (row.kind === 'app_settings' && row.content_key === 'manager_contact') {
+        const username = publicConfigText(payload.username, 32).replace(/^@+/, '');
+        config.managerContact = {
+          enabled: Boolean(row.enabled && payload.enabled !== false && /^[a-zA-Z0-9_]{5,32}$/.test(username)),
+          username: /^[a-zA-Z0-9_]{5,32}$/.test(username) ? username : '',
+          title: publicConfigText(payload.title, 60) || 'Contact Our Manager',
+          button_text: publicConfigText(payload.button_text, 60) || 'Contact Our Manager'
+        };
         continue;
       }
 
