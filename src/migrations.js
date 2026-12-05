@@ -5,7 +5,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code VARCHAR(32);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by UUID REFERENCES users(id) ON DELETE SET NULL;
 UPDATE users SET referral_code='AP'||upper(substr(replace(id::text,'-',''),1,10)) WHERE referral_code IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_referral_code ON users(referral_code) WHERE referral_code IS NOT NULL;
-CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users(referred_by);`;
+CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users(referred_by);\nALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;\nCREATE INDEX IF NOT EXISTS idx_users_last_login_at ON users(last_login_at DESC);`;
 
 let migrationPromise;
 
