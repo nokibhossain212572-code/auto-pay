@@ -110,8 +110,8 @@ app.get('/api/app-config', async (_req, res, next) => {
         if (!['bkash', 'nagad'].includes(method)) continue;
         const number = publicConfigText(payload.number, 20);
         config.paymentMethods[method] = {
-          enabled: Boolean(row.enabled && /^01\\d{9}$/.test(number)),
-          number: /^01\\d{9}$/.test(number) ? number : '',
+          enabled: Boolean(row.enabled && /^01\d{9}$/.test(number)),
+          number: /^01\d{9}$/.test(number) ? number : '',
           account_type: ['Personal', 'Merchant'].includes(payload.account_type) ? payload.account_type : 'Personal',
           instructions: publicConfigText(payload.instructions, 300)
         };
