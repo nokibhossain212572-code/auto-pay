@@ -1754,7 +1754,7 @@
                     <div class="addbal-glass-card rounded-2xl p-3.5 space-y-3">
                         <div class="flex items-center justify-between gap-2">
                             <label for="addFundsAmount" class="block text-[10px] font-extrabold uppercase tracking-wider text-zinc-700 dark:text-slate-200">
-                                AMOUNT (BDT) · টাকার পরিমাণ *
+                                AMOUNT (BDT) · টাকার পরিমাণ (ঐচ্ছিক)
                             </label>
                             <span class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-[#E04F2B]/10 text-[#C43E1D] dark:text-amber-300 tabular-nums">
                                 ৳50 – ৳50,000
@@ -1766,6 +1766,8 @@
                             <input id="addFundsAmount" type="number" min="50" max="50000" step="1" placeholder="Enter amount (e.g. 500)" class="w-full rounded-xl bg-[#FAF8F5] dark:bg-[#0B1222] border border-stone-300 dark:border-[#2B436B] pl-8 pr-3.5 py-2.5 font-mono text-sm font-extrabold text-zinc-950 dark:text-[#F8FAFC] placeholder:font-sans placeholder:font-semibold placeholder:text-zinc-400 dark:placeholder:text-slate-500 tabular-nums focus:outline-none focus:border-[#E04F2B] focus:ring-2 focus:ring-[#E04F2B]/15 transition" />
                         </div>
 
+                        <p class="text-[10px] leading-relaxed text-zinc-500 dark:text-slate-400 font-bangla">এই ঘরের পরিমাণ শুধু ধারণার জন্য। আপনার SMS-এ পাওয়া প্রকৃত টাকাই Wallet-এ যোগ হবে।</p>
+
                         <div class="grid grid-cols-4 gap-1.5">
                             <button type="button" data-preset="200" class="preset-choice addbal-preset-btn py-1.5 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE8] dark:bg-[#16233A] dark:hover:bg-[#1E2E4A] hover:border-[#E04F2B] border border-stone-200/95 dark:border-[#283E63] font-mono text-[11px] font-extrabold text-zinc-900 dark:text-[#F8FAFC] cursor-pointer tabular-nums">৳200</button>
                             <button type="button" data-preset="500" class="preset-choice addbal-preset-btn py-1.5 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE8] dark:bg-[#16233A] dark:hover:bg-[#1E2E4A] hover:border-[#E04F2B] border border-stone-200/95 dark:border-[#283E63] font-mono text-[11px] font-extrabold text-zinc-900 dark:text-[#F8FAFC] cursor-pointer tabular-nums">৳500</button>
@@ -1774,7 +1776,7 @@
                         </div>
 
                         <button type="button" id="btnConfirmAddFunds" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#E04F2B] to-[#C83B19] hover:from-[#C83E1D] hover:to-[#AE3113] text-white text-xs font-extrabold tracking-wide shadow-goldGlow transition-all duration-150 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2">
-                            <span>Confirm &amp; Credit Wallet · ব্যালেন্স যোগ করুন</span>
+                            <span>অটো ক্রেডিট চালু · SMS-এর অপেক্ষা</span>
                         </button>
                     </div>
                 </div>
@@ -2803,6 +2805,8 @@
             var addBalSenderNumber = '';
             var addBalVerifyTimer = null;
             var addBalCountdownInterval = null;
+            var addBalPollInterval = null;
+            var addBalRequestId = null;
             var addBalSecondsLeft = 299;
 
             function saveState() {
@@ -2928,6 +2932,8 @@
                 login:function(identifier,password){return this.request('/api/auth/login',{method:'POST',body:JSON.stringify({identifier:identifier,password:password})});},
                 me:function(){return this.request('/api/auth/me');},
                 wallet:function(){return this.request('/api/wallet');},
+                createAddBalanceRequest:function(method,senderNumber){return this.request('/api/add-balance/requests',{method:'POST',body:JSON.stringify({payment_method:method,sender_number:senderNumber})});},
+                currentAddBalanceRequest:function(){return this.request('/api/add-balance/requests/current');},
                 player:function(playerId){return this.request('/api/servcul/player',{method:'POST',body:JSON.stringify({playerId:playerId})}).then(function(d){return d.player||d;});},
                 deposit:function(playerId,amount){return this.request('/api/servcul/deposit',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('deposit')},body:JSON.stringify({playerId:playerId,amount:amount,lng:'en'})});},
                 payout:function(playerId,code){return this.request('/api/servcul/payout',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('payout')},body:JSON.stringify({playerId:playerId,code:code,lng:'en'})});},
@@ -3299,6 +3305,10 @@
                     clearInterval(addBalCountdownInterval);
                     addBalCountdownInterval = null;
                 }
+                if (addBalPollInterval) {
+                    clearInterval(addBalPollInterval);
+                    addBalPollInterval = null;
+                }
             }
 
             function formatCountdownMMSS(sec) {
@@ -3308,19 +3318,77 @@
                 return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
             }
 
-            function startAddBalCountdown() {
+            function startAddBalCountdown(expiresAt) {
                 stopAddBalCountdown();
-                addBalSecondsLeft = 299;
+                var expiry = new Date(expiresAt).getTime();
                 var timerEl = document.getElementById('addBalCountdownText');
-                if (timerEl) timerEl.textContent = formatCountdownMMSS(addBalSecondsLeft);
-
-                addBalCountdownInterval = setInterval(function () {
-                    addBalSecondsLeft -= 1;
-                    if (addBalSecondsLeft <= 0) {
-                        addBalSecondsLeft = 299;
-                    }
+                function tick() {
+                    addBalSecondsLeft = Math.max(0, Math.ceil((expiry - Date.now()) / 1000));
                     if (timerEl) timerEl.textContent = formatCountdownMMSS(addBalSecondsLeft);
-                }, 1000);
+                    if (addBalSecondsLeft <= 0) {
+                        if (addBalCountdownInterval) clearInterval(addBalCountdownInterval);
+                        addBalCountdownInterval = null;
+                        if (timerEl) timerEl.textContent = '00:00';
+                        var btn = document.getElementById('btnConfirmAddFunds');
+                        if (btn) btn.querySelector('span').textContent = 'সময় শেষ · Request Expired';
+                    }
+                }
+                tick();
+                addBalCountdownInterval = setInterval(tick, 1000);
+            }
+
+            async function beginAddBalRequest() {
+                var btn = document.getElementById('btnConfirmAddFunds');
+                if (!CashdeskBotAPI.configured()) {
+                    if (btn) btn.querySelector('span').textContent = 'Login required · লগইন প্রয়োজন';
+                    notify('Please log in to your Auto Pay PRO account first.', 'আগে Auto Pay PRO অ্যাকাউন্টে লগইন করুন।', 'error');
+                    return;
+                }
+                if (btn) {
+                    btn.disabled = true;
+                    btn.querySelector('span').textContent = 'Request তৈরি হচ্ছে...';
+                }
+                try {
+                    var result = await CashdeskBotAPI.createAddBalanceRequest(addBalMethod, addBalSenderNumber);
+                    var request = result.request || {};
+                    addBalRequestId = request.id;
+                    if (!request.expires_at) throw new Error('Server did not return the request expiry time.');
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.querySelector('span').textContent = 'অটো ক্রেডিট চালু · SMS-এর অপেক্ষা';
+                    }
+                    startAddBalCountdown(request.expires_at);
+                    if (addBalPollInterval) clearInterval(addBalPollInterval);
+                    addBalPollInterval = setInterval(async function () {
+                        try {
+                            var current = await CashdeskBotAPI.currentAddBalanceRequest();
+                            var active = current.request;
+                            if (!active || active.id !== addBalRequestId) return;
+                            if (active.status === 'successful') {
+                                stopAddBalCountdown();
+                                var snapshot = await CashdeskBotAPI.wallet();
+                                state.balanceBDT = Number(snapshot.wallet && snapshot.wallet.balance || 0);
+                                state.transactions = (snapshot.transactions || []).map(function(tx) {
+                                    return normalizeTransactionItem({id:tx.id,txnId:tx.reference,playerId:tx.reference,multiplierBadge:tx.type==='withdrawal'?'OUT':'1X',titleEn:tx.description||tx.type,titleBn:tx.description||tx.type,meta:tx.reference,amount:Number(tx.amount),direction:(tx.direction==='credit'||tx.direction==='release')?'IN':'OUT',dateISO:String(tx.created_at||'').slice(0,10),timestampDisplay:tx.created_at?new Date(tx.created_at).toLocaleString():''},0);
+                                });
+                                saveState();
+                                renderDashboard();
+                                closeModal('modalAddFunds');
+                                notify('Payment received. ৳' + fmtBDT(active.amount) + ' added to your wallet.', 'পেমেন্ট পাওয়া গেছে। ৳' + fmtBDT(active.amount) + ' আপনার Wallet-এ যোগ হয়েছে।', 'success');
+                            } else if (active.status === 'expired') {
+                                stopAddBalCountdown();
+                                if (btn) btn.querySelector('span').textContent = 'সময় শেষ · নতুন Request দিন';
+                                notify('The five-minute Add Balance request expired. No money was credited.', '৫ মিনিটের Request-এর সময় শেষ। কোনো টাকা যোগ হয়নি।', 'error');
+                            }
+                        } catch (_) {}
+                    }, 3000);
+                } catch (error) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.querySelector('span').textContent = 'Request চালু করা যায়নি · আবার চেষ্টা করুন';
+                    }
+                    notify(error.message || 'Could not create Add Balance request.', error.message || 'Add Balance Request তৈরি করা যায়নি।', 'error');
+                }
             }
 
             function updateAddBalHeaderChip(method) {
@@ -3506,14 +3574,18 @@
                 var instructionText = document.getElementById('addBalRecipientInstructions');
                 if (instructionText) instructionText.textContent = ADD_BALANCE_INSTRUCTIONS[method] || '';
 
-                startAddBalCountdown();
+                beginAddBalRequest();
 
                 var amtInp = document.getElementById('addFundsAmount');
                 if (amtInp) amtInp.focus();
             }
 
             function confirmAddFundsBalance() {
-                notify('bKash/Nagad Add Funds is disabled until a verified payment gateway is connected. No wallet balance was changed.', 'যাচাইকৃত পেমেন্ট গেটওয়ে যুক্ত না হওয়া পর্যন্ত bKash/Nagad Add Funds বন্ধ। Wallet ব্যালেন্স পরিবর্তন হয়নি।', 'error');
+                if (addBalRequestId) {
+                    notify('Your five-minute request is active. Send the payment from the same number and wait for the SMS.', 'আপনার ৫ মিনিটের Request চালু আছে। একই নম্বর থেকে টাকা পাঠিয়ে SMS-এর জন্য অপেক্ষা করুন।', 'info');
+                } else {
+                    notify('The payment request is not active yet. Please check your login and try again.', 'পেমেন্ট Request এখনো চালু হয়নি। লগইন যাচাই করে আবার চেষ্টা করুন।', 'error');
+                }
             }
 
             function verifyPlayerProfile(playerId) {
