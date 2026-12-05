@@ -4673,30 +4673,45 @@
 
                     var stack = document.createElement('div');
                     stack.id = 'adminManagedAnnouncements';
-                    stack.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9999;width:min(94vw,430px);display:grid;gap:8px';
+                    stack.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9999;width:min(94vw,430px);max-height:calc(100vh - 20px);overflow-y:auto;display:grid;gap:8px;padding:2px';
                     items.forEach(function (item) {
+                        var isBanner = item.kind === 'banners';
                         var card = document.createElement('section');
-                        card.style.cssText = 'padding:12px 14px;border:1px solid #d7e0ed;border-radius:14px;background:#fff;color:#172033;box-shadow:0 8px 28px #0002;font:13px/1.45 system-ui,sans-serif';
+                        card.style.cssText = 'overflow:hidden;border:1px solid #d7e0ed;border-radius:14px;background:#fff;color:#172033;box-shadow:0 8px 28px #0002;font:13px/1.45 system-ui,sans-serif';
+                        if (isBanner && item.image_url) {
+                            var image = document.createElement('img');
+                            image.src = item.image_url;
+                            image.alt = item.title || 'Promotion banner';
+                            image.loading = 'lazy';
+                            image.referrerPolicy = 'no-referrer';
+                            image.style.cssText = 'display:block;width:100%;height:150px;object-fit:cover;background:#eef2f7';
+                            card.appendChild(image);
+                        }
+                        var content = document.createElement('div');
+                        content.style.cssText = 'padding:12px 14px';
                         if (item.title) {
                             var title = document.createElement('strong');
                             title.textContent = item.title;
                             title.style.cssText = 'display:block;font-weight:800;margin-bottom:3px';
-                            card.appendChild(title);
+                            content.appendChild(title);
                         }
-                        if (item.message) {
+                        var bodyText = item.subtitle || item.message;
+                        if (bodyText) {
                             var body = document.createElement('div');
-                            body.textContent = item.message;
-                            card.appendChild(body);
+                            body.textContent = bodyText;
+                            body.style.cssText = 'white-space:pre-wrap;color:#475569';
+                            content.appendChild(body);
                         }
-                        if (item.link_url && item.button_text) {
+                        if (item.link_url && (item.button_text || isBanner)) {
                             var link = document.createElement('a');
                             link.href = item.link_url;
                             link.target = '_blank';
                             link.rel = 'noopener noreferrer';
-                            link.textContent = item.button_text;
-                            link.style.cssText = 'display:inline-block;margin-top:7px;color:#155eef;font-weight:700;text-decoration:underline';
-                            card.appendChild(link);
+                            link.textContent = item.button_text || 'View details';
+                            link.style.cssText = 'display:inline-block;margin-top:8px;color:#155eef;font-weight:700;text-decoration:underline';
+                            content.appendChild(link);
                         }
+                        card.appendChild(content);
                         stack.appendChild(card);
                     });
                     document.body.appendChild(stack);
