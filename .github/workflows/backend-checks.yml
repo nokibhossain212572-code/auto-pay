@@ -25,6 +25,7 @@ jobs:
           node --check src/routes/admin.js
           node --check src/services/servcul.js
           node --check src/routes/auth.js
+          node --check src/routes/add-balance.js
           node --check src/migrations.js
       - name: Parse all inline frontend JavaScript
         run: |
