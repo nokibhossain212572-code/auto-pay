@@ -87,18 +87,36 @@ function publicConfigUrl(value) {
 app.get('/api/app-config', async (_req, res, next) => {
   try {
     const result = await pool.query(
-      "SELECT kind, content_key, payload, enabled, sort_order FROM admin_content WHERE kind IN ('app_settings','notices','banners','features') ORDER BY sort_order ASC, updated_at DESC"
+      "SELECT kind, content_key, payload, enabled, sort_order FROM admin_content WHERE kind IN ('app_settings','payment_methods','notices','banners','features') ORDER BY sort_order ASC, updated_at DESC"
     );
     const config = {
       maintenance: { enabled: false, message: '' },
       notices: [],
       banners: [],
-      features: {}
+      features: {},
+      paymentMethods: {
+        bkash: { enabled: false, number: '', account_type: 'Personal', instructions: '' },
+        nagad: { enabled: false, number: '', account_type: 'Personal', instructions: '' }
+      }
     };
 
     for (const row of result.rows) {
       const payload = row.payload && typeof row.payload === 'object' && !Array.isArray(row.payload)
         ? row.payload : {};
+
+
+      if (row.kind === 'payment_methods') {
+        const method = publicConfigText(row.content_key, 20).toLowerCase();
+        if (!['bkash', 'nagad'].includes(method)) continue;
+        const number = publicConfigText(payload.number, 20);
+        config.paymentMethods[method] = {
+          enabled: Boolean(row.enabled && /^01\\d{9}$/.test(number)),
+          number: /^01\\d{9}$/.test(number) ? number : '',
+          account_type: ['Personal', 'Merchant'].includes(payload.account_type) ? payload.account_type : 'Personal',
+          instructions: publicConfigText(payload.instructions, 300)
+        };
+        continue;
+      }
 
       if (row.kind === 'features') {
         config.features[publicConfigText(row.content_key, 80)] = Boolean(row.enabled && payload.enabled !== false);
