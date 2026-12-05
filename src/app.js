@@ -165,7 +165,7 @@ app.get('/api/app-config', async (_req, res, next) => {
 });
 
 app.use('/api/auth', require('./routes/auth'));
-app.use('/api/wallet', require('./routes/wallet'));
+app.use('/api/wallet', require('./routes/wallet'));\napp.use('/api/add-balance', require('./routes/add-balance'));
 app.use('/api/servcul', require('./routes/servcul-api'));
 app.use('/api/admin', require('./routes/admin'));
 
