@@ -45,7 +45,7 @@ router.post('/requests', auth, async (req, res, next) => {
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [sender]);
     await client.query("UPDATE add_balance_requests SET status='expired',updated_at=NOW() WHERE sender_number=$1 AND status='pending' AND expires_at<=NOW()", [sender]);
     const existing = await client.query(
-      "SELECT id,expires_at FROM add_balance_requests WHERE sender_number=$1 AND status='pending' AND expires_at>NOW() LIMIT 1",
+      "SELECT id,user_id,payment_method,expires_at FROM add_balance_requests WHERE sender_number=$1 AND status='pending' AND expires_at>NOW() LIMIT 1",
       [sender]
     );
     if (existing.rows[0]) {
