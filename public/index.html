@@ -1451,7 +1451,7 @@
                                 </span>
                                 <div class="min-w-0">
                                     <h3 class="text-[14px] font-extrabold tracking-tight leading-snug truncate">
-                                        Contact Our Manager · কন্টাক্ট আওয়ার ম্যানেজার
+                                        <span id="dashManagerTitleText">Contact Our Manager</span>
                                     </h3>
                                     <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
                                         <span id="dashManagerHandleText" class="font-mono text-xs font-extrabold text-white/95 truncate">@autopay_manager</span>
@@ -1473,7 +1473,7 @@
                             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                 <path d="M21.944 4.507a1.5 1.5 0 0 0-1.608-.243L3.168 11.15a1.5 1.5 0 0 0 .11 2.843l4.15 1.37 1.622 5.146a1.5 1.5 0 0 0 2.536.605l2.317-2.382 4.38 3.226a1.5 1.5 0 0 0 2.368-.915l2.845-14.225a1.5 1.5 0 0 0-.752-1.598ZM9.65 14.518l8.42-6.86-6.51 7.98-.32 3.165-1.59-4.285Z" />
                             </svg>
-                            <span class="truncate">Contact Our Manager · টেলিগ্রামে মেসেজ করুন</span>
+                            <span id="dashManagerButtonText" class="truncate">Contact Our Manager · টেলিগ্রামে মেসেজ করুন</span>
                             <span aria-hidden="true">-&gt;</span>
                         </button>
 
@@ -4604,6 +4604,26 @@
                     var result = await response.json();
                     var config = result && result.config ? result.config : {};
                     var maintenance = config.maintenance || {};
+                    var managerContact = config.managerContact || {};
+                    if (managerContact.enabled === true && managerContact.username) {
+                        var managerHandle = String(managerContact.username).replace(/^@+/, '').replace(/[^a-zA-Z0-9_]/g, '').slice(0, 32);
+                        if (managerHandle) {
+                            state.apiConfig.telegramManager = managerHandle;
+                            var managerHandleEl = document.getElementById('dashManagerHandleText');
+                            if (managerHandleEl) managerHandleEl.textContent = '@' + managerHandle;
+                            var managerTitle = document.getElementById('dashManagerTitleText');
+                            if (managerTitle) managerTitle.textContent = managerContact.title || 'Contact Our Manager';
+                            var managerButton = document.getElementById('dashManagerButtonText');
+                            if (managerButton) managerButton.textContent = managerContact.button_text || 'Contact Our Manager';
+                        }
+                    } else if (managerContact.enabled === false) {
+                        var managerSection = document.querySelector('[aria-label="Contact Our Manager Desk"]');
+                        if (managerSection) managerSection.classList.add('hidden');
+                    }
+                    var managerEditButton = document.getElementById('btnDashEditManagerId');
+                    if (managerEditButton) managerEditButton.classList.add('hidden');
+                    var managerEditBox = document.getElementById('dashManagerEditBox');
+                    if (managerEditBox) managerEditBox.classList.add('hidden');
                     var paymentMethods = config.paymentMethods || {};
                     var bkashConfig = paymentMethods.bkash || {};
                     var nagadConfig = paymentMethods.nagad || {};
