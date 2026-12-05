@@ -90,6 +90,21 @@ router.get('/requests/current', auth, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+router.get('/requests/:id/status', auth, async (req, res, next) => {
+  try {
+    await pool.query(
+      "UPDATE add_balance_requests SET status='expired',updated_at=NOW() WHERE id=$1 AND user_id=$2 AND status='pending' AND expires_at<=NOW()",
+      [req.params.id, req.user.id]
+    );
+    const q = await pool.query(
+      "SELECT id,payment_method,sender_number,status,amount,transaction_id,created_at,expires_at,credited_at FROM add_balance_requests WHERE id=$1 AND user_id=$2 LIMIT 1",
+      [req.params.id, req.user.id]
+    );
+    if (!q.rows[0]) return res.status(404).json({ error: 'Add Balance request not found.' });
+    res.json({ ok: true, request: q.rows[0] });
+  } catch (error) { next(error); }
+});
+
 // Called only by the trusted Android SMS relay on the phone receiving the MFS SMS.
 router.post('/sms-webhook', async (req, res, next) => {
   const configured = getEnv('SMS_RELAY_SECRET');
