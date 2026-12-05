@@ -52,18 +52,41 @@ router.post('/requests', auth, async (req, res, next) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [sender]);
+    // Serialize requests per user and sender so the five-minute cooldown cannot be bypassed.
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['user:' + req.user.id]);
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['sender:' + sender]);
+    await client.query("UPDATE add_balance_requests SET status='expired',updated_at=NOW() WHERE user_id=$1 AND status='pending' AND expires_at<=NOW()", [req.user.id]);
     await client.query("UPDATE add_balance_requests SET status='expired',updated_at=NOW() WHERE sender_number=$1 AND status='pending' AND expires_at<=NOW()", [sender]);
+
+    // A successful payment does not end the five-minute window early.
+    // The user may create the next request only after the original expiry time.
+    const userWindow = await client.query(
+      "SELECT id,user_id,payment_method,sender_number,status,expires_at FROM add_balance_requests WHERE user_id=$1 AND expires_at>NOW() ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+      [req.user.id]
+    );
+    if (userWindow.rows[0]) {
+      const active = userWindow.rows[0];
+      if (active.status === 'pending' && active.payment_method === method && active.sender_number === sender) {
+        await client.query('ROLLBACK');
+        return res.json({ ok: true, reused: true, request: active });
+      }
+      const remaining = Math.max(1, Math.ceil((new Date(active.expires_at).getTime() - Date.now()) / 1000));
+      await client.query('ROLLBACK');
+      return res.status(429).json({
+        error: 'আগের Add Balance Request-এর ৫ মিনিট শেষ হলে আবার নতুন Request করতে পারবেন।',
+        retry_after_seconds: remaining,
+        retry_at: active.expires_at,
+        request: { status: active.status, expires_at: active.expires_at }
+      });
+    }
+
     const existing = await client.query(
       "SELECT id,user_id,payment_method,expires_at FROM add_balance_requests WHERE sender_number=$1 AND status='pending' AND expires_at>NOW() LIMIT 1",
       [sender]
     );
     if (existing.rows[0]) {
       await client.query('ROLLBACK');
-      if (String(existing.rows[0].user_id) === String(req.user.id) && existing.rows[0].payment_method === method) {
-        return res.json({ ok: true, reused: true, request: existing.rows[0] });
-      }
-      return res.status(409).json({ error: 'এই নম্বরের জন্য আগের ৫ মিনিটের Request এখনো চালু আছে।', request: { expires_at: existing.rows[0].expires_at } });
+      return res.status(409).json({ error: 'এই নম্বরের জন্য অন্য একটি ৫ মিনিটের Request এখনো চালু আছে।', request: { expires_at: existing.rows[0].expires_at } });
     }
     const inserted = await client.query(
       "INSERT INTO add_balance_requests(user_id,payment_method,sender_number,status,expires_at) VALUES($1,$2,$3,'pending',NOW()+INTERVAL '5 minutes') RETURNING id,payment_method,sender_number,status,created_at,expires_at",
