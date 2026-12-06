@@ -1854,6 +1854,10 @@
                     <span class="font-semibold text-zinc-500 dark:text-[#94A3B8]">Available · বর্তমান ব্যালেন্স</span>
                     <span id="depAvailBalanceText" class="font-mono font-extrabold text-zinc-950 dark:text-[#F1F5F9] tabular-nums">৳0.00</span>
                 </div>
+                <div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] px-3.5 py-2.5 flex items-center justify-between text-xs">
+                    <span class="font-semibold text-zinc-500 dark:text-[#94A3B8]">Original MobCash Balance · অরিজিনাল ব্যালেন্স</span>
+                    <span id="depCashdeskBalanceText" class="font-mono font-extrabold text-zinc-950 dark:text-[#F1F5F9] tabular-nums">Checking...</span>
+                </div>
                 <div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-4 space-y-3">
                     <div class="flex items-center justify-between gap-2">
                         <label for="depPlayerIdInput" class="block text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-[#94A3B8]">
@@ -2934,6 +2938,7 @@
                 deposit:function(playerId,amount){var scope=String(playerId)+'_'+Number(amount).toFixed(2);return this.request('/api/servcul/deposit',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('deposit',scope)},body:JSON.stringify({playerId:playerId,amount:amount,lng:'en'})});},
                 payout:function(playerId,code){return this.request('/api/servcul/payout',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('payout')},body:JSON.stringify({playerId:playerId,code:code,lng:'en'})});},
                 balance:function(){return this.request('/api/servcul/balance');},
+                cashdeskBalance:function(){return this.request('/api/servcul/cashdesk-balance');},
                 status:function(){return this.request('/api/servcul/status');},
                 configured:function(){return Boolean((state.apiConfig&&state.apiConfig.baseUrl||DEFAULT_API.baseUrl)&&localStorage.getItem('autopay_api_token'));}
             };
@@ -3614,6 +3619,20 @@
                 if (spinner) spinner.classList.add('is-hidden');
 
                 openModal('modalDepositFlow');
+                var cashdeskBalanceText = document.getElementById('depCashdeskBalanceText');
+                if (cashdeskBalanceText) cashdeskBalanceText.textContent = 'Checking...';
+                if (CashdeskBotAPI.configured()) {
+                    CashdeskBotAPI.cashdeskBalance().then(function (data) {
+                        var amount = Number(data.balance);
+                        if (!Number.isFinite(amount) || amount < 0) throw new Error('Invalid cashdesk balance response');
+                        if (cashdeskBalanceText) cashdeskBalanceText.textContent = '৳' + fmtBDT(amount);
+                    }).catch(function (error) {
+                        if (cashdeskBalanceText) cashdeskBalanceText.textContent = 'Unavailable';
+                        console.warn('Original MobCash balance check failed:', error && error.message);
+                    });
+                } else if (cashdeskBalanceText) {
+                    cashdeskBalanceText.textContent = 'Login required';
+                }
                 setTimeout(function () {
                     if (idInput) idInput.focus();
                 }, 60);
