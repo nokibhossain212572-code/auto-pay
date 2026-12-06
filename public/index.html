@@ -4419,7 +4419,9 @@
                 if (!CashdeskBotAPI.configured()) { notify('Secure server login required.', 'সার্ভারে নিরাপদ লগইন প্রয়োজন।', 'error'); return; }
                 payoutSubmitting = true;
                 if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Processing... · প্রসেস হচ্ছে'; }
-                setWithdrawStep(3);
+                // Keep Step 2 and its card/backdrop mounted while the payout request is pending.
+                // Only update the submit button so the Withdraw modal never visually disappears.
+                if (submitBtn) submitBtn.setAttribute('aria-busy', 'true');
                 try {
                     var result = await CashdeskBotAPI.payout(verifiedWithdrawPlayer.playerId, code);
                     if (result.status === 'unknown' || result.status === 'processing' || result.status === 'pending') {
@@ -4451,6 +4453,7 @@
                     notify(error.message || 'Payout not confirmed. Wallet was not credited.', 'পেআউট নিশ্চিত হয়নি। ওয়ালেটে টাকা যোগ করা হয়নি।', 'error');
                 } finally {
                     payoutSubmitting = false;
+                    if (submitBtn) submitBtn.removeAttribute('aria-busy');
                     if (submitBtn && !payoutOutcomePending && withdrawStep === 2) {
                         submitBtn.disabled = false;
                         submitBtn.textContent = 'Confirm Withdraw · উত্তোলন নিশ্চিত করুন';
