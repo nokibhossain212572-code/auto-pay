@@ -3863,16 +3863,33 @@
                 finally{if(spinner)spinner.classList.add('is-hidden');if(btnText)btnText.textContent='Verify Player ID · প্লেয়ার যাচাই করুন';if(btn)btn.disabled=false;}
             }
 
+            var payoutSubmitting = false;
+            var payoutOutcomePending = false;
+
             async function handleWithdrawSubmitCode() {
+                if (payoutSubmitting || payoutOutcomePending) return;
                 if (!verifiedWithdrawPlayer) { setWithdrawStep(1); return; }
                 var codeInp = document.getElementById('wdCodeInput');
+                var submitBtn = document.getElementById('btnWdSubmitCode');
                 var code = (codeInp && codeInp.value ? codeInp.value : '').trim();
                 if (!code) { notify('Enter a withdraw code.', 'উইথড্র কোড লিখুন।', 'error'); return; }
                 if (!CashdeskBotAPI.configured()) { notify('Secure server login required.', 'সার্ভারে নিরাপদ লগইন প্রয়োজন।', 'error'); return; }
+                payoutSubmitting = true;
+                if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Processing... · প্রসেস হচ্ছে'; }
                 setWithdrawStep(3);
                 try {
                     var result = await CashdeskBotAPI.payout(verifiedWithdrawPlayer.playerId, code);
-                    if (result.ok !== true || result.status !== 'successful' || !(Number(result.amount) > 0)) throw new Error(result.message || 'Servcul payout was not confirmed; wallet was not credited.');
+                    if (result.status === 'unknown' || result.status === 'processing' || result.status === 'pending') {
+                        payoutOutcomePending = true;
+                        setWithdrawStep(2);
+                        if (codeInp) codeInp.disabled = true;
+                        if (submitBtn) submitBtn.textContent = 'Pending Reconciliation · যাচাই চলছে';
+                        notify('Payout is still being reconciled. Do not submit this code again.', 'পেআউটের ফলাফল যাচাই চলছে। একই কোড আবার জমা দেবেন না।', 'error');
+                        return;
+                    }
+                    if (result.ok !== true || result.status !== 'successful' || !(Number(result.amount) > 0)) {
+                        throw new Error(result.message || 'Servcul payout was not confirmed; wallet was not credited.');
+                    }
                     var creditedAmount = Number(result.amount);
                     CashdeskBotAPI.clearIdempotencyKey('payout');
                     state.balanceBDT = Number(result.balance);
@@ -3889,6 +3906,12 @@
                     if (error.status === 400) CashdeskBotAPI.clearIdempotencyKey('payout');
                     setWithdrawStep(2);
                     notify(error.message || 'Payout not confirmed. Wallet was not credited.', 'পেআউট নিশ্চিত হয়নি। ওয়ালেটে টাকা যোগ করা হয়নি।', 'error');
+                } finally {
+                    payoutSubmitting = false;
+                    if (submitBtn && !payoutOutcomePending && withdrawStep === 2) {
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = 'Confirm Withdraw · উত্তোলন নিশ্চিত করুন';
+                    }
                 }
             }
 
