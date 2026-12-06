@@ -99,50 +99,12 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
     }
     operation = inserted.rows[0];
 
-    // Check the real cashdesk balance before reserving wallet funds or sending the provider deposit.
-    let cashdesk;
-    try {
-      cashdesk = await servcul.balance();
-    } catch (balanceError) {
-      const providerResponse = balanceError.providerResponse || null;
-      const providerBody = providerResponse && providerResponse.body && typeof providerResponse.body === 'object'
-        ? providerResponse.body : null;
-      const providerMessage = String((providerBody && (providerBody.message || providerBody.Message)) || balanceError.message || 'Unknown provider error').slice(0, 240);
-      const providerStatus = providerResponse && Number.isInteger(providerResponse.httpStatus) ? providerResponse.httpStatus : null;
-      await client.query(
-        "UPDATE servcul_operations SET status='failed',provider_response=$1,updated_at=NOW() WHERE id=$2",
-        [JSON.stringify({ stage: 'cashdesk_balance_check', message: balanceError.message, providerResponse }), operation.id]
-      );
-      await client.query('COMMIT');
-      client.release();
-      const detail = providerStatus ? ' (HTTP ' + providerStatus + '): ' + providerMessage : ': ' + providerMessage;
-      return res.status(503).json({ error: 'Cashdesk balance check failed' + detail, stage: 'cashdesk_balance_check', providerStatus });
-    }
-    const cashdeskBalance = Number(cashdesk.Balance ?? cashdesk.balance ?? cashdesk.balanceBDT);
-    if (!Number.isFinite(cashdeskBalance) || cashdeskBalance < 0) {
-      await client.query(
-        "UPDATE servcul_operations SET status='failed',provider_response=$1,updated_at=NOW() WHERE id=$2",
-        [JSON.stringify({ stage: 'cashdesk_balance_check', response: cashdesk }), operation.id]
-      );
-      await client.query('COMMIT');
-      client.release();
-      return res.status(503).json({ error: 'Cashdesk returned an invalid balance. Deposit was not sent.' });
-    }
-    if (cashdeskBalance < Number(amount)) {
-      await client.query(
-        "UPDATE servcul_operations SET status='failed',provider_response=$1,updated_at=NOW() WHERE id=$2",
-        [JSON.stringify({ stage: 'insufficient_cashdesk_balance', cashdeskBalance, requestedAmount: Number(amount) }), operation.id]
-      );
-      await client.query('COMMIT');
-      client.release();
-      return res.status(400).json({
-        error: 'Cashdesk balance is ৳' + cashdeskBalance.toFixed(2) + '. You requested ৳' + Number(amount).toFixed(2) + '.',
-        code: 'INSUFFICIENT_CASHDESK_BALANCE',
-        cashdeskBalance,
-        requestedAmount: Number(amount)
-      });
-    }
-
+    // The Servcul PDF documents Cashdesk Balance as a separate optional GET endpoint.
+    // It is not a prerequisite for Deposit/{userId}/Add. Some cashdesk credentials
+    // are not permitted to read the balance endpoint (HTTP 401), even though the
+    // player and deposit endpoints are available. Let Deposit/Add make the
+    // authoritative funds/permission decision; keep wallet reserve + idempotency
+    // and only credit/release funds according to the actual deposit response.
     const wallet = await client.query('SELECT balance,reserved_balance FROM wallets WHERE user_id=$1 FOR UPDATE', [req.user.id]);
     if (!wallet.rows[0] || Number(wallet.rows[0].balance) < Number(amount)) {
       await client.query('ROLLBACK');
