@@ -2155,9 +2155,9 @@
                 <div id="wdPanel2" class="hidden space-y-3">
                     <div class="space-y-2.5">
                         <div class="grid grid-cols-3 gap-1 rounded-xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-1">
-                            <button type="button" data-wd-variant="silk" onclick="selectWithdrawNamePlate('silk')" class="wd-style-tab active">Emerald Silk</button>
-                            <button type="button" data-wd-variant="noir" onclick="selectWithdrawNamePlate('noir')" class="wd-style-tab">Metal Noir</button>
-                            <button type="button" data-wd-variant="bento" onclick="selectWithdrawNamePlate('bento')" class="wd-style-tab">Wise Bento</button>
+                            <button type="button" data-wd-variant="silk" class="wd-style-tab active">Emerald Silk</button>
+                            <button type="button" data-wd-variant="noir" class="wd-style-tab">Metal Noir</button>
+                            <button type="button" data-wd-variant="bento" class="wd-style-tab">Wise Bento</button>
                         </div>
                         <div id="wd-card-silk" class="wd-nameplate wd-silk">
                             <div class="wd-card-top"><span class="wd-card-badge">✓ STEP 2 · প্লেয়ারের নাম</span><span class="wd-card-status">VERIFIED</span></div>
@@ -4911,6 +4911,7 @@
                 if (btnWdCity) btnWdCity.addEventListener('click', function () { copyTextToClipboard((state.apiConfig && state.apiConfig.city) || 'Pekua'); });
                 if (btnWdStreet) btnWdStreet.addEventListener('click', function () { copyTextToClipboard((state.apiConfig && state.apiConfig.street) || 'Saved Shop (24/7)'); });
                 if (btnWdVerify) btnWdVerify.addEventListener('click', handleWithdrawVerifyId);
+                document.querySelectorAll('[data-wd-variant]').forEach(function (tab) { tab.addEventListener('click', function () { selectWithdrawNamePlate(tab.getAttribute('data-wd-variant')); }); });
                 if (btnWdBack1) btnWdBack1.addEventListener('click', function () { setWithdrawStep(1); });
                 if (btnWdCode) btnWdCode.addEventListener('click', handleWithdrawSubmitCode);
                 if (btnWdReopen) btnWdReopen.addEventListener('click', function () { openModal('modalTxnStatus'); });
