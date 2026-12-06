@@ -36,7 +36,7 @@ function cashdeskConfirm(cashdeskId, hash) {
   return md5(`${cashdeskId}:${hash}`);
 }
 
-async function request(path, method, body, sign) {
+async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = false) {
   let response;
   try {
     response = await fetch(baseUrl() + path, {
@@ -56,10 +56,16 @@ async function request(path, method, body, sign) {
     throw new ProviderError(message, response.status >= 500);
   }
   if (!data || typeof data !== 'object') {
+    if (acceptHttpSuccessWithoutFlag) return { success: true, providerAccepted: true, httpStatus: response.status };
     throw new ProviderError('Servcul returned an unreadable response; outcome unknown', true);
   }
   if (data.success === false || data.success === 'false') {
     throw new ProviderError(data.message || 'Servcul rejected the operation', false);
+  }
+  if (acceptHttpSuccessWithoutFlag && data.success !== true && data.success !== 'true') {
+    // The supplied Servcul PDF does not define the Add endpoint response schema.
+    // A successful HTTP 2xx response without an explicit rejection is treated as accepted.
+    return { ...data, success: true, providerAccepted: true, httpStatus: response.status };
   }
   return data;
 }
@@ -99,7 +105,8 @@ async function deposit(userId, amount) {
     `/Deposit/${encodeURIComponent(userId)}/Add`,
     'POST',
     { cashdeskid: Number(c.cashdeskid), lng, summa: numericAmount, confirm },
-    sign
+    sign,
+    true
   );
 }
 
