@@ -1960,17 +1960,6 @@
                 </div>
 
                 <div id="depVerifiedBox" class="hidden space-y-4 pt-0.5">
-                          <!-- Uploaded Luxury Card Studio theme selector (scoped to the player card) -->
-      <div class="flex items-center justify-between px-2 pt-1 pb-2">
-        <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]"></span>
-          <span class="text-[11px] font-semibold tracking-wider uppercase text-gray-500 dark:text-gray-400">Luxury Card Studio</span>
-        </div>
-        <div class="inline-flex items-center bg-[#F3F1ED] dark:bg-[#0D1117] p-0.5 rounded-xl border border-black/[0.05] dark:border-white/[0.07]">
-          <button id="btnLight" type="button"  class="px-2.5 py-1 rounded-[10px] text-[11px] font-semibold transition-all duration-200 bg-gray-900 text-white shadow-2xs cursor-pointer">Light</button>
-          <button id="btnDark" type="button"  class="px-2.5 py-1 rounded-[10px] text-[11px] font-semibold transition-all duration-200 text-gray-400 hover:text-white cursor-pointer">Dark</button>
-        </div>
-      </div>
       <!-- 3 Selectable Ultra-Clean Card Style Tabs -->
       <div class="grid grid-cols-3 gap-1 bg-[#F3F1ED] dark:bg-[#0D1117] p-1 rounded-xl border border-black/[0.04] dark:border-white/[0.06]">
         <button
@@ -3820,9 +3809,6 @@
                 var card=document.getElementById('luxuryNamePlate');
                 if(!card)return;
                 card.classList.toggle('lux-theme-dark',mode==='dark');
-                var light=document.getElementById('btnLight'),dark=document.getElementById('btnDark');
-                if(light)light.className=mode==='light'?'px-2.5 py-1 rounded-[10px] text-[11px] font-semibold transition-all duration-200 bg-gray-900 text-white shadow-2xs cursor-pointer':'px-2.5 py-1 rounded-[10px] text-[11px] font-semibold transition-all duration-200 text-gray-500 hover:text-gray-900 cursor-pointer';
-                if(dark)dark.className=mode==='dark'?'px-2.5 py-1 rounded-[10px] text-[11px] font-semibold transition-all duration-200 bg-emerald-600 text-white shadow-2xs cursor-pointer':'px-2.5 py-1 rounded-[10px] text-[11px] font-semibold transition-all duration-200 text-gray-400 hover:text-white cursor-pointer';
             }
             function setDepositCardVariant(variant, remember) {
                 if(['glass','obsidian','apple'].indexOf(variant)<0)return;
@@ -4838,13 +4824,9 @@
                 });
 
                 var btnDepVerify = document.getElementById('btnDepVerifyId');
-                var btnCardLight = document.getElementById('btnLight');
-                var btnCardDark = document.getElementById('btnDark');
                 var btnCardGlass = document.getElementById('depTabGlass');
                 var btnCardObsidian = document.getElementById('depTabObsidian');
                 var btnCardApple = document.getElementById('depTabApple');
-                if (btnCardLight) btnCardLight.addEventListener('click', function () { setDepositCardTheme('light'); });
-                if (btnCardDark) btnCardDark.addEventListener('click', function () { setDepositCardTheme('dark'); });
                 if (btnCardGlass) btnCardGlass.addEventListener('click', function () { setDepositCardVariant('glass'); });
                 if (btnCardObsidian) btnCardObsidian.addEventListener('click', function () { setDepositCardVariant('obsidian'); });
                 if (btnCardApple) btnCardApple.addEventListener('click', function () { setDepositCardVariant('apple'); });
