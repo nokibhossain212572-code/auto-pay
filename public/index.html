@@ -3729,7 +3729,7 @@
                                 var availableCashdesk = Number(data.cashdeskBalance);
                                 cashdeskNoticeText.textContent = 'Original balance: ৳' + fmtBDT(Number.isFinite(availableCashdesk) ? availableCashdesk : 0) + ' · Required: ৳' + fmtBDT(Number(data.requestedAmount || amt));
                             } else {
-                                cashdeskNoticeText.textContent = 'Original balance could not be verified. Please contact admin.';
+                                cashdeskNoticeText.textContent = String(data.message || 'Original balance could not be verified. Please contact admin.').slice(0, 420);
                             }
                         }
                         if (cashdeskNotice) cashdeskNotice.classList.remove('hidden');
