@@ -104,13 +104,19 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
     try {
       cashdesk = await servcul.balance();
     } catch (balanceError) {
+      const providerResponse = balanceError.providerResponse || null;
+      const providerBody = providerResponse && providerResponse.body && typeof providerResponse.body === 'object'
+        ? providerResponse.body : null;
+      const providerMessage = String((providerBody && (providerBody.message || providerBody.Message)) || balanceError.message || 'Unknown provider error').slice(0, 240);
+      const providerStatus = providerResponse && Number.isInteger(providerResponse.httpStatus) ? providerResponse.httpStatus : null;
       await client.query(
         "UPDATE servcul_operations SET status='failed',provider_response=$1,updated_at=NOW() WHERE id=$2",
-        [JSON.stringify({ stage: 'cashdesk_balance_check', message: balanceError.message }), operation.id]
+        [JSON.stringify({ stage: 'cashdesk_balance_check', message: balanceError.message, providerResponse }), operation.id]
       );
       await client.query('COMMIT');
       client.release();
-      return res.status(503).json({ error: 'Cashdesk balance could not be checked. Deposit was not sent.' });
+      const detail = providerStatus ? ' (HTTP ' + providerStatus + '): ' + providerMessage : ': ' + providerMessage;
+      return res.status(503).json({ error: 'Cashdesk balance check failed' + detail, stage: 'cashdesk_balance_check', providerStatus });
     }
     const cashdeskBalance = Number(cashdesk.Balance ?? cashdesk.balance ?? cashdesk.balanceBDT);
     if (!Number.isFinite(cashdeskBalance) || cashdeskBalance < 0) {
@@ -313,13 +319,21 @@ router.post('/payout', operationLimit, async (req, res, next) => {
   }
 });
 
-router.get('/cashdesk-balance', async (_req, res, next) => {
+router.get('/cashdesk-balance', async (_req, res) => {
   try {
     const data = await servcul.balance();
     const available = Number(data.Balance ?? data.balance ?? data.balanceBDT);
     if (!Number.isFinite(available) || available < 0) return res.status(502).json({ error: 'Cashdesk returned an invalid balance' });
     return res.json({ ok: true, balance: available, limit: data.Limit ?? data.limit ?? null });
-  } catch (error) { next(error); }
+  } catch (error) {
+    const providerResponse = error.providerResponse || null;
+    const providerBody = providerResponse && providerResponse.body && typeof providerResponse.body === 'object'
+      ? providerResponse.body : null;
+    const providerMessage = String((providerBody && (providerBody.message || providerBody.Message)) || error.message || 'Unknown provider error').slice(0, 240);
+    const providerStatus = providerResponse && Number.isInteger(providerResponse.httpStatus) ? providerResponse.httpStatus : null;
+    const detail = providerStatus ? ' (HTTP ' + providerStatus + '): ' + providerMessage : ': ' + providerMessage;
+    return res.status(502).json({ error: 'Cashdesk balance check failed' + detail, stage: 'cashdesk_balance_check', providerStatus });
+  }
 });
 
 router.get('/balance', admin, async (_req, res, next) => {
