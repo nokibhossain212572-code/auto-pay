@@ -2,10 +2,11 @@ const { sha256, md5, servculSign } = require('../utils');
 const { getEnv } = require('../runtime');
 
 class ProviderError extends Error {
-  constructor(message, outcomeUnknown = false) {
+  constructor(message, outcomeUnknown = false, providerResponse = null) {
     super(message);
     this.name = 'ProviderError';
     this.outcomeUnknown = outcomeUnknown;
+    this.providerResponse = providerResponse;
   }
 }
 
@@ -50,24 +51,32 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
     throw new ProviderError(error.message || 'Servcul network error; outcome unknown', true);
   }
 
-  const data = await response.json().catch(() => null);
+  const rawText = await response.text();
+  let data = null;
+  try { data = rawText ? JSON.parse(rawText) : null; } catch (_) {}
+  const providerResponse = {
+    httpStatus: response.status,
+    body: data && typeof data === 'object' ? data : String(rawText || '').slice(0, 3000)
+  };
   if (!response.ok) {
     const message = data && data.message ? data.message : `Servcul API error (${response.status})`;
-    throw new ProviderError(message, response.status >= 500);
+    throw new ProviderError(message, response.status >= 500, providerResponse);
   }
   if (!data || typeof data !== 'object') {
-    if (acceptHttpSuccessWithoutFlag) return { success: true, providerAccepted: true, httpStatus: response.status };
-    throw new ProviderError('Servcul returned an unreadable response; outcome unknown', true);
+    if (acceptHttpSuccessWithoutFlag) {
+      throw new ProviderError('Servcul returned no structured confirmation; outcome unknown', true, providerResponse);
+    }
+    throw new ProviderError('Servcul returned an unreadable response; outcome unknown', true, providerResponse);
   }
   if (data.success === false || data.success === 'false') {
-    throw new ProviderError(data.message || 'Servcul rejected the operation', false);
+    throw new ProviderError(data.message || 'Servcul rejected the operation', false, providerResponse);
   }
   if (acceptHttpSuccessWithoutFlag && data.success !== true && data.success !== 'true') {
-    // The supplied Servcul PDF does not define the Add endpoint response schema.
-    // A successful HTTP 2xx response without an explicit rejection is treated as accepted.
-    return { ...data, success: true, providerAccepted: true, httpStatus: response.status };
+    // HTTP 2xx only means the request was accepted by the HTTP endpoint.
+    // It does not prove the player deposit was completed; keep funds reserved for reconciliation.
+    throw new ProviderError('Servcul HTTP response did not explicitly confirm the deposit; outcome unknown', true, providerResponse);
   }
-  return data;
+  return { ...data, httpStatus: response.status };
 }
 
 async function player(userId) {
