@@ -14,7 +14,8 @@ function config() {
   const c = {
     hash: String(getEnv('SERVCUL_HASH') || '').trim(),
     cashierpass: String(getEnv('SERVCUL_CASHIERPASS') || '').trim(),
-    cashdeskid: String(getEnv('SERVCUL_CASHDESK_ID') || '').trim()
+    // Support both the current name and the legacy MobCash environment variable.
+    cashdeskid: String(getEnv('SERVCUL_CASHDESK_ID') || getEnv('SERVCUL_CASHDESKID') || '').trim()
   };
   if (!c.hash || !c.cashierpass || !c.cashdeskid) {
     throw new Error('Servcul credentials are not configured on the server');
