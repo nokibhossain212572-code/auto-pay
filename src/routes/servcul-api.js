@@ -83,8 +83,8 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
       client.release(); return res.status(400).json({ error: 'Verify and link this Servcul player ID first' });
     }
 
-    // Return an existing idempotent operation before checking the live cashdesk
-    // balance. A retry must resolve to its original result, not a new preflight.
+    // Return an existing idempotent operation before starting a new provider request.
+    // A retry must resolve to its original result, not create a second deposit.
     const existing = await client.query(
       "SELECT id,amount,status,provider_response,created_at FROM servcul_operations WHERE user_id=$1 AND operation='deposit' AND idempotency_key=$2",
       [req.user.id, key]
