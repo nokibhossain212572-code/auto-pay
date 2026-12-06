@@ -847,6 +847,15 @@
             window.startAutoPaySplash({ durationMs: SPLASH_DURATION_MS, showToastOnEnd: false });
         })();
     </script>
+<style>
+.wd-style-tab{padding:7px 3px;border-radius:9px;font-size:10px;font-weight:800;color:#64748b;transition:all .2s}.wd-style-tab.active{background:#059669;color:#fff;box-shadow:0 3px 9px #05966930}
+.wd-nameplate{width:100%;border-radius:20px;padding:14px;box-sizing:border-box;overflow:hidden}.wd-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px}.wd-card-badge{font-size:10px;font-weight:900;letter-spacing:.04em}.wd-card-status{font-size:9px;font-weight:900;letter-spacing:.1em;opacity:.7}
+.wd-card-main{display:flex;align-items:center;gap:11px;min-width:0}.wd-avatar{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;font-size:14px;font-weight:900}.wd-player-meta{min-width:0;flex:1}.wd-player-name{margin:0;font-size:16px;font-weight:900;line-height:1.3;overflow-wrap:anywhere;white-space:normal}.wd-player-sub{margin:4px 0 0;font-size:10.5px;font-weight:700}
+.wd-card-id{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding-top:9px;border-top:1px solid #05966920;font-size:10px}.wd-card-id strong{font-family:ui-monospace,monospace;font-size:11px;overflow-wrap:anywhere}
+.wd-silk{background:radial-gradient(circle at 90% 8%,#d1fae5 0,transparent 42%),linear-gradient(135deg,#fff,#f2fbf7 60%,#e6f7f0);border:1px solid #05966935;box-shadow:0 12px 28px #05966918,inset 0 1px #fff;color:#064e3b}.wd-silk .wd-card-badge{color:#065f46}.wd-silk .wd-avatar{background:linear-gradient(135deg,#059669,#2dd4bf,#fcd34d);color:#fff;box-shadow:inset 0 0 0 3px #ffffffa8}.wd-silk .wd-player-name{color:#0f172a}.wd-silk .wd-player-sub{color:#047857}
+.wd-noir{background:radial-gradient(120% 90% at 92% 0%,#10b98138,transparent 58%),#0b1110;border:1px solid #10b98166;box-shadow:0 15px 32px #06181455,inset 0 1px #ffffff29;color:#a7f3d0}.wd-noir .wd-card-badge{color:#6ee7b7}.wd-noir .wd-avatar{background:linear-gradient(135deg,#34d399,#5eead4,#a5f3fc);color:#06251e;box-shadow:inset 0 0 0 3px #0d1615}.wd-noir .wd-player-name{color:#fff}.wd-noir .wd-player-sub{color:#a7f3d0}.wd-noir .wd-card-id{border-color:#34d39940}
+.wd-bento{padding:0;background:#fff;border:1px solid #064e591c;box-shadow:0 12px 28px #064e5918;color:#0f172a}.wd-bento-head{padding:14px 15px}.wd-bento-label{display:block;margin-bottom:11px;font-size:10px;font-weight:900;color:#047857}.wd-bento .wd-avatar{border-radius:14px;background:linear-gradient(135deg,#059669,#0f766e);color:#fff}.wd-bento .wd-player-name{color:#0f172a}.wd-bento .wd-player-sub{color:#64748b}.wd-bento-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:#f2fbf7;border-top:1px solid #064e5912;color:#065f46;font-size:9.5px;font-weight:800}.wd-bento-foot strong{font-family:ui-monospace,monospace;font-size:10px;white-space:nowrap}
+</style>
 </head>
 <body class="min-h-screen page-backdrop-light dark:page-backdrop-dark text-zinc-900 dark:text-[#F1F5F9] flex justify-center items-start sm:items-center sm:py-5 transition-colors duration-200">
 
@@ -2144,19 +2153,27 @@
                 </div>
 
                 <div id="wdPanel2" class="hidden space-y-3">
-                    <div class="player-name-card rounded-2xl p-3 space-y-1.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase bg-teal-500/15 text-teal-700 dark:text-teal-300">
-                                STEP 2 · PLAYER NAME
-                            </span>
-                            <button type="button" id="btnWdBackToStep1" class="px-2 py-0.5 rounded-lg text-[10.5px] font-bold bg-white/85 dark:bg-[#16233A] border border-stone-200 dark:border-[#253859] cursor-pointer">
-                                Change ID
-                            </button>
+                    <div class="space-y-2.5">
+                        <div class="grid grid-cols-3 gap-1 rounded-xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-1">
+                            <button type="button" data-wd-variant="silk" onclick="selectWithdrawNamePlate('silk')" class="wd-style-tab active">Emerald Silk</button>
+                            <button type="button" data-wd-variant="noir" onclick="selectWithdrawNamePlate('noir')" class="wd-style-tab">Metal Noir</button>
+                            <button type="button" data-wd-variant="bento" onclick="selectWithdrawNamePlate('bento')" class="wd-style-tab">Wise Bento</button>
                         </div>
-                        <div class="flex items-center justify-between gap-2">
-                            <p id="wdPlayerNameDisplay" class="text-sm font-extrabold text-zinc-950 dark:text-[#F1F5F9] truncate">Player #0</p>
-                            <span id="wdPlayerIdPill" class="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold bg-white/85 dark:bg-[#16233A] text-teal-700 dark:text-teal-300 shrink-0">ID: 0</span>
+                        <div id="wd-card-silk" class="wd-nameplate wd-silk">
+                            <div class="wd-card-top"><span class="wd-card-badge">✓ STEP 2 · প্লেয়ারের নাম</span><span class="wd-card-status">VERIFIED</span></div>
+                            <div class="wd-card-main"><div class="wd-avatar">PL</div><div class="wd-player-meta"><h4 class="wd-player-name" data-wd-name>Player Name</h4><p class="wd-player-sub">● ভেরিফাইড অ্যাকাউন্ট</p></div></div>
+                            <div class="wd-card-id"><span>ID</span><strong data-wd-id>0000000000</strong></div>
                         </div>
+                        <div id="wd-card-noir" class="wd-nameplate wd-noir hidden">
+                            <div class="wd-card-top"><span class="wd-card-badge">✓ VERIFIED PLAYER</span><span class="wd-card-status">SECURE</span></div>
+                            <div class="wd-card-main"><div class="wd-avatar">PL</div><div class="wd-player-meta"><h4 class="wd-player-name" data-wd-name>Player Name</h4><p class="wd-player-sub">● STEP 2 · ভেরিফাইড মেম্বার</p></div></div>
+                            <div class="wd-card-id"><span>ID</span><strong data-wd-id>0000000000</strong></div>
+                        </div>
+                        <div id="wd-card-bento" class="wd-nameplate wd-bento hidden">
+                            <div class="wd-bento-head"><span class="wd-bento-label">● STEP 2 · প্লেয়ারের নাম</span><div class="wd-card-main"><div class="wd-avatar">PL</div><div class="wd-player-meta"><h4 class="wd-player-name" data-wd-name>Player Name ✓</h4><p class="wd-player-sub">Verified Player Identity</p></div></div></div>
+                            <div class="wd-bento-foot"><span>আইডি যাচাইকৃত · Instant Payout Ready</span><strong>ID: <span data-wd-id>0000000000</span></strong></div>
+                        </div>
+                        <button type="button" id="btnWdBackToStep1" class="w-full py-2 rounded-xl text-[10.5px] font-bold bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] text-zinc-700 dark:text-[#F1F5F9] cursor-pointer">Change ID · আইডি পরিবর্তন</button>
                     </div>
 
                     <div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3 space-y-2.5">
@@ -4006,6 +4023,29 @@
                 });
             }
 
+            var withdrawNamePlateVariant = 'silk';
+            function selectWithdrawNamePlate(variant) {
+                if (!['silk', 'noir', 'bento'].includes(variant)) return;
+                withdrawNamePlateVariant = variant;
+                ['silk', 'noir', 'bento'].forEach(function (key) {
+                    var card = document.getElementById('wd-card-' + key);
+                    var tab = document.querySelector('[data-wd-variant="' + key + '"]');
+                    if (card) card.classList.toggle('hidden', key !== variant);
+                    if (tab) tab.classList.toggle('active', key === variant);
+                });
+            }
+            function renderWithdrawNamePlate() {
+                if (!verifiedWithdrawPlayer) return;
+                var name = verifiedWithdrawPlayer.playerName || 'Player';
+                var id = verifiedWithdrawPlayer.playerId || '';
+                var clean = name.trim().replace(/[^a-zA-Z0-9\\s\\u0980-\\u09FF]/g, '');
+                var parts = clean.split(/\\s+/).filter(Boolean);
+                var initials = parts.length > 1 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : (parts[0] || 'PL').slice(0, 2).toUpperCase();
+                document.querySelectorAll('[data-wd-name]').forEach(function (el) { el.textContent = name; });
+                document.querySelectorAll('[data-wd-id]').forEach(function (el) { el.textContent = id; });
+                document.querySelectorAll('.wd-avatar').forEach(function (el) { el.textContent = initials; });
+            }
+
             function openWithdrawModal() {
                 verifiedWithdrawPlayer = null;
                 var cityEl = document.getElementById('wdCityText');
@@ -4043,8 +4083,7 @@
                 try{
                     var profile=await CashdeskBotAPI.player(rawId);
                     verifiedWithdrawPlayer={playerId:String(profile.playerId||rawId),playerName:String(profile.playerName||'Player #'+rawId)};
-                    var nameEl=document.getElementById('wdPlayerNameDisplay'),pill=document.getElementById('wdPlayerIdPill');
-                    if(nameEl)nameEl.textContent=verifiedWithdrawPlayer.playerName;if(pill)pill.textContent='ID: '+verifiedWithdrawPlayer.playerId;
+                    renderWithdrawNamePlate();
                     setWithdrawStep(2);var codeInp=document.getElementById('wdCodeInput');if(codeInp)codeInp.focus();
                 }catch(error){verifiedWithdrawPlayer=null;notify(error.message||'Player verification failed.','প্লেয়ার যাচাই করা যায়নি।','error');}
                 finally{if(spinner)spinner.classList.add('is-hidden');if(btnText)btnText.textContent='Verify Player ID · প্লেয়ার যাচাই করুন';if(btn)btn.disabled=false;}
