@@ -3817,9 +3817,10 @@
                 if(light)light.className=mode==='light'?'px-2.5 py-1 rounded-[10px] text-[11px] font-semibold transition-all duration-200 bg-gray-900 text-white shadow-2xs cursor-pointer':'px-2.5 py-1 rounded-[10px] text-[11px] font-semibold transition-all duration-200 text-gray-500 hover:text-gray-900 cursor-pointer';
                 if(dark)dark.className=mode==='dark'?'px-2.5 py-1 rounded-[10px] text-[11px] font-semibold transition-all duration-200 bg-emerald-600 text-white shadow-2xs cursor-pointer':'px-2.5 py-1 rounded-[10px] text-[11px] font-semibold transition-all duration-200 text-gray-400 hover:text-white cursor-pointer';
             }
-            function setDepositCardVariant(variant) {
+            function setDepositCardVariant(variant, remember) {
                 if(['glass','obsidian','apple'].indexOf(variant)<0)return;
                 depositCardVariant=variant;
+                if (remember !== false) { try { localStorage.setItem('autoPayDepositCardVariant', variant); } catch (_) {} }
                 var card=document.getElementById('luxuryNamePlate');
                 if(!card)return;
                 card.classList.remove('card-variant-glass','card-variant-obsidian','card-variant-apple');
@@ -4840,7 +4841,7 @@
                 if (btnCardGlass) btnCardGlass.addEventListener('click', function () { setDepositCardVariant('glass'); });
                 if (btnCardObsidian) btnCardObsidian.addEventListener('click', function () { setDepositCardVariant('obsidian'); });
                 if (btnCardApple) btnCardApple.addEventListener('click', function () { setDepositCardVariant('apple'); });
-                var depCopy=document.getElementById('depPlayerIdPill');if(depCopy)depCopy.addEventListener('click',copyDepositPlayerId);setDepositCardVariant('glass');setDepositCardTheme('light');
+                var depCopy=document.getElementById('depPlayerIdPill');if(depCopy)depCopy.addEventListener('click',copyDepositPlayerId);var savedDepositVariant=null;try{savedDepositVariant=localStorage.getItem('autoPayDepositCardVariant');}catch(_){}var initialDepositVariant=['glass','obsidian','apple'].indexOf(savedDepositVariant)>=0?savedDepositVariant:(state.theme==='dark'?'obsidian':'glass');setDepositCardVariant(initialDepositVariant,false);setDepositCardTheme(state.theme==='dark'?'dark':'light');
                 var btnDepChange = document.getElementById('btnDepChangeId');
                 var btnDepExec = document.getElementById('btnDepExecute');
                 var depIdInp = document.getElementById('depPlayerIdInput');
