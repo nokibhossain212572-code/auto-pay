@@ -12,9 +12,9 @@ class ProviderError extends Error {
 
 function config() {
   const c = {
-    hash: getEnv('SERVCUL_HASH'),
-    cashierpass: getEnv('SERVCUL_CASHIERPASS'),
-    cashdeskid: getEnv('SERVCUL_CASHDESK_ID')
+    hash: String(getEnv('SERVCUL_HASH') || '').trim(),
+    cashierpass: String(getEnv('SERVCUL_CASHIERPASS') || '').trim(),
+    cashdeskid: String(getEnv('SERVCUL_CASHDESK_ID') || '').trim()
   };
   if (!c.hash || !c.cashierpass || !c.cashdeskid) {
     throw new Error('Servcul credentials are not configured on the server');
@@ -59,7 +59,12 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
     body: data && typeof data === 'object' ? data : String(rawText || '').slice(0, 3000)
   };
   if (!response.ok) {
-    const message = data && data.message ? data.message : `Servcul API error (${response.status})`;
+    // Servcul may return PascalCase or plain-text error bodies; preserve the actual
+    // provider diagnostic instead of hiding it behind a generic HTTP status.
+    const messageValue = data && typeof data === 'object'
+      ? (data.message || data.Message || data.error || data.Error || data.title)
+      : null;
+    const message = String(messageValue || rawText || `Servcul API error (${response.status})`).slice(0, 500);
     throw new ProviderError(message, response.status >= 500, providerResponse);
   }
   if (!data || typeof data !== 'object') {
