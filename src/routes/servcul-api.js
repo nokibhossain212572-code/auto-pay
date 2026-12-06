@@ -48,18 +48,11 @@ router.post('/player', playerLimit, async (req, res, next) => {
     if (String(profile.userId) !== playerId) {
       return res.status(400).json({ error: 'Servcul player verification failed' });
     }
-    try {
-      const saved = await pool.query(
-        'UPDATE users SET servcul_user_id=$1, servcul_player_name=$2, updated_at=NOW() WHERE id=$3 RETURNING servcul_user_id,servcul_player_name',
-        [playerId, String(profile.name || '').slice(0, 160), req.user.id]
-      );
-      res.json({ ok: true, player: { playerId: saved.rows[0].servcul_user_id, playerName: saved.rows[0].servcul_player_name } });
-    } catch (error) {
-      if (error.code === '23505' && (error.constraint === 'users_servcul_user_id_key' || String(error.detail || '').includes('(servcul_user_id)='))) {
-        return res.status(409).json({ error: 'This Servcul player is already linked to another account' });
-      }
-      throw error;
-    }
+    const saved = await pool.query(
+      'UPDATE users SET servcul_user_id=$1, servcul_player_name=$2, updated_at=NOW() WHERE id=$3 RETURNING servcul_user_id,servcul_player_name',
+      [playerId, String(profile.name || '').slice(0, 160), req.user.id]
+    );
+    res.json({ ok: true, player: { playerId: saved.rows[0].servcul_user_id, playerName: saved.rows[0].servcul_player_name } });
   } catch (error) { next(error); }
 });
 
