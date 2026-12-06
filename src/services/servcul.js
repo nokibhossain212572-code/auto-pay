@@ -73,16 +73,25 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
     }
     throw new ProviderError('Servcul returned an unreadable response; outcome unknown', true, providerResponse);
   }
-  if (data.success === false || data.success === 'false') {
-    throw new ProviderError(data.message || 'Servcul rejected the operation', false, providerResponse);
+  // The older Mini App handled both camelCase and PascalCase provider fields.
+  // Normalize them here so Deposit and Payout keep the same response contract.
+  const successFlag = data.success ?? data.Success;
+  if (successFlag === false || successFlag === 'false') {
+    throw new ProviderError(data.message || data.Message || 'Servcul rejected the operation', false, providerResponse);
   }
-  if (acceptHttpSuccessWithoutFlag && data.success !== true && data.success !== 'true') {
+  if (acceptHttpSuccessWithoutFlag && successFlag !== true && successFlag !== 'true') {
     // For Deposit/Add, Servcul's documented success response may be HTTP 2xx
     // without a boolean success field. An explicit false above remains a rejection.
     // Therefore a structured HTTP 2xx response without an explicit failure is accepted.
-    return { ...data, success: true, httpStatus: response.status, confirmation: 'http_2xx' };
+    return { ...data, success: true, summa: data.summa ?? data.Summa, message: data.message ?? data.Message, httpStatus: response.status, confirmation: 'http_2xx' };
   }
-  return { ...data, httpStatus: response.status };
+  return {
+    ...data,
+    ...(successFlag !== undefined ? { success: successFlag } : {}),
+    ...(data.summa === undefined && data.Summa !== undefined ? { summa: data.Summa } : {}),
+    ...(data.message === undefined && data.Message !== undefined ? { message: data.Message } : {}),
+    httpStatus: response.status
+  };
 }
 
 async function player(userId) {
