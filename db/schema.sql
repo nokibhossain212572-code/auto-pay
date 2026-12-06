@@ -13,6 +13,11 @@ CREATE TABLE IF NOT EXISTS users (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- A Servcul player ID may be linked by multiple independent Mini App users.
+-- Remove the legacy unique constraint from earlier deployments.
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_servcul_user_id_key;
+DROP INDEX IF EXISTS users_servcul_user_id_key;
+
 CREATE TABLE IF NOT EXISTS wallets (
   user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE RESTRICT,
   currency CHAR(3) NOT NULL DEFAULT 'BDT',
