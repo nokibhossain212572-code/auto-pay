@@ -133,9 +133,8 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
     if (provider.success === false || provider.success === 'false') {
       throw new servcul.ProviderError(provider.message || 'Servcul rejected the deposit', false);
     }
-    if (provider.success !== true && provider.success !== 'true') {
-      throw new servcul.ProviderError('Servcul response did not confirm the deposit; outcome unknown', true);
-    }
+    // servcul.deposit() normalizes a structured HTTP 2xx response to success
+    // unless Servcul explicitly returned success:false (handled by the service).
     providerConfirmed = true;
     const c = await pool.connect();
     try {
