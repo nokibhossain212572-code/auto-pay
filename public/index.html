@@ -4023,10 +4023,8 @@
                 });
             }
 
-            var withdrawNamePlateVariant = 'silk';
             function selectWithdrawNamePlate(variant) {
                 if (!['silk', 'noir', 'bento'].includes(variant)) return;
-                withdrawNamePlateVariant = variant;
                 ['silk', 'noir', 'bento'].forEach(function (key) {
                     var card = document.getElementById('wd-card-' + key);
                     var tab = document.querySelector('[data-wd-variant="' + key + '"]');
