@@ -307,17 +307,7 @@ router.post('/payout', operationLimit, async (req, res, next) => {
   }
 });
 
-    return res.json({ ok: true, balance: available, limit: data.Limit ?? data.limit ?? null });
-  } catch (error) {
-    const providerResponse = error.providerResponse || null;
-    const providerBody = providerResponse && providerResponse.body && typeof providerResponse.body === 'object'
-      ? providerResponse.body : null;
-    const providerMessage = String((providerBody && (providerBody.message || providerBody.Message)) || error.message || 'Unknown provider error').slice(0, 240);
-    const providerStatus = providerResponse && Number.isInteger(providerResponse.httpStatus) ? providerResponse.httpStatus : null;
-    const detail = providerStatus ? ' (HTTP ' + providerStatus + '): ' + providerMessage : ': ' + providerMessage;
-    return res.status(502).json({ error: 'Cashdesk balance check failed' + detail, stage: 'cashdesk_balance_check', providerStatus });
-  }
-});
+
 
 
 router.get('/status', (_req, res) => {
