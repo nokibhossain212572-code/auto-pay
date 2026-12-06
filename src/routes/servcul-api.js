@@ -37,7 +37,8 @@ function createRateLimiter(limit, windowMs, keySelector) {
 
 const playerLimit = createRateLimiter(20, 60000, req => req.user && req.user.id);
 const operationLimit = createRateLimiter(8, 60000, req => req.user && req.user.id);
-const playerSchema = z.string().trim().min(1).max(100);
+// Legacy MobCash cleanId accepted numeric Servcul player IDs only (1–20 digits).
+const playerSchema = z.string().trim().regex(/^\d{1,20}$/);
 const keyFrom = req => String(req.headers['idempotency-key'] || '').trim();
 const validKey = key => key.length >= 8 && key.length <= 100;
 
@@ -72,6 +73,10 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
   try {
     client = await pool.connect();
     amount = money(req.body.amount);
+    if (Number(amount) > 100000000) {
+      client.release();
+      return res.status(400).json({ error: 'Deposit amount exceeds the legacy MobCash API limit.' });
+    }
     playerId = playerSchema.parse(req.body.playerId);
     if (!validKey(key)) { client.release(); return res.status(400).json({ error: 'A unique Idempotency-Key (8–100 chars) is required' }); }
     if (String(req.user.servcul_user_id || '') !== playerId) {
