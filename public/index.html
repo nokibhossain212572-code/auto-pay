@@ -3645,35 +3645,130 @@
             }
 
             async function handleDepositExecute() {
-                if (!verifiedDepositPlayer) { notify('Verify Player ID first.', 'আগে প্লেয়ার আইডি যাচাই করুন।', 'error'); return; }
+                if (!verifiedDepositPlayer) {
+                    notify('Verify Player ID first.', 'আগে প্লেয়ার আইডি যাচাই করুন।', 'error');
+                    return;
+                }
+
                 var amtInp = document.getElementById('depAmountInput');
                 var amt = Number(amtInp && amtInp.value ? amtInp.value : 0);
-                if (!Number.isFinite(amt) || amt <= 0 || Math.round(amt * 100) !== amt * 100) { notify('Enter a valid amount.', 'সঠিক পরিমাণ লিখুন।', 'error'); return; }
-                if (amt > state.balanceBDT) { notify('Insufficient wallet balance.', 'ওয়ালেটে পর্যাপ্ত ব্যালেন্স নেই।', 'error'); return; }
-                if (!CashdeskBotAPI.configured()) { notify('Secure server login required.', 'সার্ভারে নিরাপদ লগইন প্রয়োজন।', 'error'); return; }
+
+                if (!Number.isFinite(amt) || amt <= 0 || Math.round(amt * 100) !== amt * 100) {
+                    notify('Enter a valid amount.', 'সঠিক পরিমাণ লিখুন।', 'error');
+                    return;
+                }
+                if (amt > state.balanceBDT) {
+                    notify('Insufficient wallet balance.', 'ওয়ালেটে পর্যাপ্ত ব্যালেন্স নেই।', 'error');
+                    return;
+                }
+                if (!CashdeskBotAPI.configured()) {
+                    notify('Secure server login required.', 'সার্ভারে নিরাপদ লগইন প্রয়োজন।', 'error');
+                    return;
+                }
+
+                var scope = String(verifiedDepositPlayer.playerId) + '_' + Number(amt).toFixed(2);
                 var spinner = document.getElementById('depExecuteSpinner');
                 var btnText = document.getElementById('btnDepExecuteText');
+
                 if (spinner) spinner.classList.remove('is-hidden');
                 if (btnText) btnText.textContent = 'Processing...';
+
                 try {
                     var result = await CashdeskBotAPI.deposit(verifiedDepositPlayer.playerId, amt);
-                    if (result.ok !== true || result.status !== 'successful') throw new Error(result.message || 'Servcul did not confirm this deposit.');
-                    CashdeskBotAPI.clearIdempotencyKey('deposit', String(verifiedDepositPlayer.playerId)+'_'+Number(amt).toFixed(2));
-                    state.balanceBDT = Number(result.balance);
-                    var snapshot = await CashdeskBotAPI.wallet();
-                    state.balanceBDT = Number(snapshot.wallet && snapshot.wallet.balance || state.balanceBDT);
+
+                    if (result.status === 'unknown' || result.status === 'processing' || result.status === 'pending') {
+                        showStatusPopup({
+                            tone: 'warning',
+                            titleBn: 'ডিপোজিট যাচাই চলছে',
+                            titleEn: 'DEPOSIT PROCESSING',
+                            desc: 'Servcul has not confirmed the result yet. Your funds remain reserved. Do not submit another deposit; contact support if this status does not update.'
+                        });
+                        return;
+                    }
+
+                    if (result.ok !== true || result.status !== 'successful') {
+                        throw new Error(result.message || 'Servcul did not confirm this deposit.');
+                    }
+
+                    CashdeskBotAPI.clearIdempotencyKey('deposit', scope);
+
+                    var confirmedBalance = Number(result.balance);
+                    if (Number.isFinite(confirmedBalance) && confirmedBalance >= 0) {
+                        state.balanceBDT = confirmedBalance;
+                    }
+
+                    try {
+                        var snapshot = await CashdeskBotAPI.wallet();
+                        var freshBalance = Number(snapshot && snapshot.wallet && snapshot.wallet.balance);
+                        if (Number.isFinite(freshBalance) && freshBalance >= 0) {
+                            state.balanceBDT = freshBalance;
+                        }
+                    } catch (refreshError) {
+                        console.warn('Wallet refresh after confirmed deposit failed:', refreshError);
+                    }
+
                     saveState();
                     renderDashboard();
                     closeModal('modalDepositFlow');
-                    showStatusPopup({tone:'success',titleBn:'ডিপোজিট সফল',titleEn:'DEPOSIT COMPLETED',desc:'৳' + fmtBDT(amt) + ' confirmed by Servcul.'});
+                    showStatusPopup({
+                        tone: 'success',
+                        titleBn: 'ডিপোজিট সফল',
+                        titleEn: 'DEPOSIT COMPLETED',
+                        desc: '৳' + fmtBDT(amt) + ' confirmed by Servcul.'
+                    });
+
                 } catch (error) {
-                    if (error.status === 400 || error.status === 503) CashdeskBotAPI.clearIdempotencyKey('deposit', String(verifiedDepositPlayer.playerId)+'_'+Number(amt).toFixed(2));
-                    if (error.data && error.data.code === 'INSUFFICIENT_CASHDESK_BALANCE') {
-                        var availableCashdesk = Number(error.data.cashdeskBalance || 0);
-                        var requestedCashdesk = Number(error.data.requestedAmount || amt);
-                        notify('Insufficient cashdesk balance: ৳' + fmtBDT(availableCashdesk) + ' available.', 'ক্যাশডেস্কে ৳' + fmtBDT(availableCashdesk) + ' আছে, কিন্তু আপনি ৳' + fmtBDT(requestedCashdesk) + ' দিতে চেয়েছেন।', 'error');
+                    var data = error && error.data ? error.data : {};
+                    var status = data.status || '';
+
+                    if (status === 'failed') {
+                        CashdeskBotAPI.clearIdempotencyKey('deposit', scope);
+
+                        try {
+                            var rejectedWallet = await CashdeskBotAPI.wallet();
+                            var rejectedBalance = Number(rejectedWallet && rejectedWallet.wallet && rejectedWallet.wallet.balance);
+                            if (Number.isFinite(rejectedBalance) && rejectedBalance >= 0) {
+                                state.balanceBDT = rejectedBalance;
+                                saveState();
+                                renderDashboard();
+                            }
+                        } catch (refreshError) {
+                            console.warn('Wallet refresh after rejected deposit failed:', refreshError);
+                        }
+
+                        closeModal('modalDepositFlow');
+                        showStatusPopup({
+                            tone: 'error',
+                            titleBn: 'ডিপোজিট বাতিল',
+                            titleEn: 'DEPOSIT REJECTED',
+                            desc: error.message || data.message || 'Servcul rejected the deposit. Reserved funds have been released.'
+                        });
+
+                    } else if (status === 'unknown' || status === 'processing' || status === 'pending') {
+                        showStatusPopup({
+                            tone: 'warning',
+                            titleBn: 'ডিপোজিট যাচাই চলছে',
+                            titleEn: 'DEPOSIT PROCESSING',
+                            desc: data.message || 'The provider has not confirmed the result. Funds remain reserved. Do not submit another deposit.'
+                        });
+
+                    } else if (data.code === 'INSUFFICIENT_CASHDESK_BALANCE') {
+                        CashdeskBotAPI.clearIdempotencyKey('deposit', scope);
+                        var availableCashdesk = Number(data.cashdeskBalance || 0);
+                        var requestedCashdesk = Number(data.requestedAmount || amt);
+                        notify(
+                            'Insufficient cashdesk balance: ৳' + fmtBDT(availableCashdesk) + ' available.',
+                            'ক্যাশডেস্কে ৳' + fmtBDT(availableCashdesk) + ' আছে, কিন্তু আপনি ৳' + fmtBDT(requestedCashdesk) + ' দিতে চেয়েছেন।',
+                            'error'
+                        );
+
                     } else {
-                        notify(error.message || 'Deposit was not confirmed. Do not retry until its status is checked.', 'ডিপোজিট নিশ্চিত হয়নি। অবস্থা যাচাই না করে আবার চেষ্টা করবেন না।', 'error');
+                        if (error.status === 400) CashdeskBotAPI.clearIdempotencyKey('deposit', scope);
+                        notify(
+                            error.message || 'Deposit was not confirmed. Check its status before trying again.',
+                            'ডিপোজিট নিশ্চিত হয়নি। অবস্থা যাচাই না করে আবার চেষ্টা করবেন না।',
+                            'error'
+                        );
                     }
                 } finally {
                     if (spinner) spinner.classList.add('is-hidden');

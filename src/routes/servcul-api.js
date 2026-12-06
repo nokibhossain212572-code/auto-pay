@@ -231,7 +231,7 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
       await c.query('ROLLBACK');
       return next(dbError);
     } finally { c.release(); }
-    return res.status(400).json({ error: error.message || 'Servcul deposit rejected; funds released' });
+    return res.status(400).json({ ok: false, status: 'failed', message: error.message || 'Servcul deposit rejected; funds released' });
   }
 });
 
