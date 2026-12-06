@@ -1,3 +1,5 @@
+const crypto = require('node:crypto');
+const { pool } = require('../db');
 const { sha256, md5, servculSign } = require('../utils');
 const { getEnv } = require('../runtime');
 
@@ -10,22 +12,78 @@ class ProviderError extends Error {
   }
 }
 
-function config() {
-  const c = {
+let companyApiSettingsReady = null;
+
+async function ensureCompanyApiSettingsSchema() {
+  if (!companyApiSettingsReady) {
+    companyApiSettingsReady = pool.query(`
+      CREATE TABLE IF NOT EXISTS company_api_settings (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        hash_ciphertext TEXT NOT NULL,
+        cashierpass_ciphertext TEXT NOT NULL,
+        login_ciphertext TEXT NOT NULL,
+        cashdeskid_ciphertext TEXT NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `).catch(error => {
+      companyApiSettingsReady = null;
+      throw error;
+    });
+  }
+  return companyApiSettingsReady;
+}
+
+function credentialEncryptionKey() {
+  const raw = String(getEnv('AGENT_CREDENTIAL_ENCRYPTION_KEY') || '').trim();
+  const key = /^[a-f0-9]{64}$/i.test(raw) ? Buffer.from(raw, 'hex') : Buffer.from(raw, 'base64');
+  if (key.length !== 32) {
+    throw new Error('Company API credential encryption is not configured; set AGENT_CREDENTIAL_ENCRYPTION_KEY.');
+  }
+  return key;
+}
+
+// This is intentionally compatible with the encrypted company_api_settings
+// format used by the original MobCash server.
+function decryptCompanySecret(value) {
+  const [iv, tag, encrypted] = String(value || '').split('.');
+  if (!iv || !tag || !encrypted) throw new Error('Invalid encrypted company API credential.');
+  const decipher = crypto.createDecipheriv('aes-256-gcm', credentialEncryptionKey(), Buffer.from(iv, 'base64'));
+  decipher.setAuthTag(Buffer.from(tag, 'base64'));
+  return Buffer.concat([
+    decipher.update(Buffer.from(encrypted, 'base64')),
+    decipher.final()
+  ]).toString('utf8');
+}
+
+async function config() {
+  // Prefer the same encrypted Admin Panel credentials used by the old MobCash
+  // backend. Fall back to environment variables for installations not sharing
+  // the legacy company_api_settings row.
+  await ensureCompanyApiSettingsSchema();
+  const stored = await pool.query(
+    'SELECT hash_ciphertext,cashierpass_ciphertext,login_ciphertext,cashdeskid_ciphertext FROM company_api_settings WHERE id=1'
+  );
+
+  const c = stored.rowCount ? {
+    hash: decryptCompanySecret(stored.rows[0].hash_ciphertext).trim(),
+    cashierpass: decryptCompanySecret(stored.rows[0].cashierpass_ciphertext).trim(),
+    login: decryptCompanySecret(stored.rows[0].login_ciphertext).trim(),
+    cashdeskid: decryptCompanySecret(stored.rows[0].cashdeskid_ciphertext).trim()
+  } : {
     hash: String(getEnv('SERVCUL_HASH') || '').trim(),
     cashierpass: String(getEnv('SERVCUL_CASHIERPASS') || '').trim(),
-    // Support both the current name and the legacy MobCash environment variable.
-    cashdeskid: String(getEnv('SERVCUL_CASHDESK_ID') || getEnv('SERVCUL_CASHDESKID') || '').trim()
+    login: String(getEnv('SERVCUL_LOGIN') || '').trim(),
+    cashdeskid: String(getEnv('SERVCUL_CASHDESKID') || getEnv('SERVCUL_CASHDESK_ID') || '').trim()
   };
+
   if (!c.hash || !c.cashierpass || !c.cashdeskid) {
-    throw new Error('Servcul credentials are not configured on the server');
+    throw new Error('Servcul credentials are not configured in the Admin Panel or server environment.');
   }
   if (!/^\d+$/.test(String(c.cashdeskid))) {
-    throw new Error('SERVCUL_CASHDESK_ID must be numeric');
+    throw new Error('SERVCUL_CASHDESKID must be numeric');
   }
   return c;
 }
-
 function baseUrl() {
   return (getEnv('SERVCUL_BASE_URL') || 'https://partners.servcul.com/CashdeskBotAPI').replace(/\/+$/, '');
 }
@@ -43,9 +101,9 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
   try {
     response = await fetch(baseUrl() + path, {
       method,
-      headers: { 'Content-Type': 'application/json', sign },
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', sign },
       body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(15000)
+      signal: AbortSignal.timeout(20000)
     });
   } catch (error) {
     // A network failure/timeout does not prove that a money operation was rejected.
@@ -96,7 +154,7 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
 }
 
 async function player(userId) {
-  const c = config();
+  const c = await config();
   const confirm = playerConfirm(userId, c.hash);
   const sign = servculSign(
     `hash=${c.hash}&userid=${userId}&cashdeskid=${c.cashdeskid}`,
@@ -118,7 +176,7 @@ async function player(userId) {
 }
 
 async function deposit(userId, amount) {
-  const c = config();
+  const c = await config();
   const lng = 'en';
   const numericAmount = Number(amount);
   const confirm = playerConfirm(userId, c.hash);
@@ -136,7 +194,7 @@ async function deposit(userId, amount) {
 }
 
 async function payout(userId, code) {
-  const c = config();
+  const c = await config();
   const lng = 'en';
   const confirm = playerConfirm(userId, c.hash);
   const sign = servculSign(
@@ -152,7 +210,7 @@ async function payout(userId, code) {
 }
 
 async function balance() {
-  const c = config();
+  const c = await config();
   const dt = new Date().toISOString().replace('T', ' ').slice(0, 19).replaceAll('-', '.');
   const confirm = cashdeskConfirm(c.cashdeskid, c.hash);
   const sign = servculSign(
