@@ -2910,12 +2910,18 @@
                     return data;
                 },
                 idempotencyKey:function(kind,scope){
-                    var name='autopay_idempotency_'+kind+(scope?'_'+encodeURIComponent(String(scope)):'');
+                    var legacyName='autopay_idempotency_'+kind;
+                    var name=legacyName+(scope?'_'+encodeURIComponent(String(scope)):'');
                     var key=localStorage.getItem(name);
+                    // Preserve any pre-upgrade in-flight key so an unknown old deposit cannot be resent with a fresh key.
+                    if(!key && scope) key=localStorage.getItem(legacyName);
                     if(!key){key=kind+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,12);localStorage.setItem(name,key);}
                     return key;
                 },
-                clearIdempotencyKey:function(kind,scope){localStorage.removeItem('autopay_idempotency_'+kind+(scope?'_'+encodeURIComponent(String(scope)) : ''));},
+                clearIdempotencyKey:function(kind,scope){
+                    localStorage.removeItem('autopay_idempotency_'+kind+(scope?'_'+encodeURIComponent(String(scope)) : ''));
+                    if(scope) localStorage.removeItem('autopay_idempotency_'+kind);
+                },
                 register:function(name,identifier,password){var ref=new URLSearchParams(window.location.search).get('ref')||'';return this.request('/api/auth/register',{method:'POST',body:JSON.stringify({name:name,identifier:identifier,password:password,ref:ref})});},
                 login:function(identifier,password){return this.request('/api/auth/login',{method:'POST',body:JSON.stringify({identifier:identifier,password:password})});},
                 me:function(){return this.request('/api/auth/me');},
