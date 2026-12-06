@@ -92,6 +92,12 @@ function playerConfirm(userId, hash) {
   return md5(`${userId}:${hash}`);
 }
 
+// Retain the cashdesk confirmation helper used by the existing signature tests
+// and legacy integrations.
+function cashdeskConfirm(cashdeskId, hash) {
+  return md5(`${cashdeskId}:${hash}`);
+}
+
 
 async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = false) {
   let response;
@@ -207,4 +213,4 @@ async function payout(userId, code) {
 }
 
 
-module.exports = { player, deposit, payout, ProviderError, playerConfirm };
+module.exports = { player, deposit, payout, ProviderError, playerConfirm, cashdeskConfirm };
