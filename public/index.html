@@ -2913,8 +2913,7 @@
                     var legacyName='autopay_idempotency_'+kind;
                     var name=legacyName+(scope?'_'+encodeURIComponent(String(scope)):'');
                     var key=localStorage.getItem(name);
-                    // Preserve any pre-upgrade in-flight key so an unknown old deposit cannot be resent with a fresh key.
-                    if(!key && scope) key=localStorage.getItem(legacyName);
+                    // Never reuse a legacy global key across different players or amounts.
                     if(!key){key=kind+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,12);localStorage.setItem(name,key);}
                     return key;
                 },
