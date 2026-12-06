@@ -50,6 +50,10 @@ router.post('/player', playerLimit, async (req, res, next) => {
     if (String(profile.userId) !== playerId) {
       return res.status(400).json({ error: 'Servcul player verification failed' });
     }
+    // Match the legacy Mini App: do not link a player unless Servcul returns a name.
+    if (!String(profile.name || '').trim()) {
+      return res.status(502).json({ error: 'Servcul player response did not contain a player name' });
+    }
     const saved = await pool.query(
       'UPDATE users SET servcul_user_id=$1, servcul_player_name=$2, updated_at=NOW() WHERE id=$3 RETURNING servcul_user_id,servcul_player_name',
       [playerId, String(profile.name || '').slice(0, 160), req.user.id]
@@ -237,7 +241,8 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
 // 1xBet/Servcul player -> Mini App wallet. Only a confirmed provider summa is credited.
 router.post('/payout', operationLimit, async (req, res, next) => {
   const playerId = playerSchema.safeParse(req.body.playerId);
-  const code = z.string().trim().min(1).max(120).safeParse(req.body.code);
+  // Legacy Mini App accepted payout codes up to 200 characters.
+  const code = z.string().trim().min(1).max(200).safeParse(req.body.code);
   const key = keyFrom(req);
   if (!playerId.success || !code.success) return res.status(400).json({ error: 'Valid playerId and payout code are required' });
   if (!validKey(key)) return res.status(400).json({ error: 'A unique Idempotency-Key (8–100 chars) is required' });
@@ -278,7 +283,11 @@ router.post('/payout', operationLimit, async (req, res, next) => {
     if (provider.success !== true && provider.success !== 'true') {
       throw new servcul.ProviderError('Servcul response did not confirm the payout; outcome unknown', true);
     }
-    const rawAmount = provider.summa;
+    // servcul.js normalizes the legacy Summa field to summa as well.
+    const rawAmount = provider.summa ?? provider.Summa;
+    if (rawAmount === null || rawAmount === undefined || rawAmount === '' || !Number.isFinite(Number(rawAmount)) || Number(rawAmount) <= 0) {
+      throw new servcul.ProviderError('Servcul confirmed payout without a valid Summa amount; wallet was not credited', true, provider);
+    }
     const amount = money(rawAmount);
     const c = await pool.connect();
     try {
