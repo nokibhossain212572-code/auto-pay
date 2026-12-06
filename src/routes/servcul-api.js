@@ -83,8 +83,8 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
       client.release(); return res.status(400).json({ error: 'Verify and link this Servcul player ID first' });
     }
 
-    // Return an existing idempotent operation before checking the live cashdesk
-    // balance. A retry must resolve to its original result, not a new preflight.
+    // Return an existing idempotent operation before starting a new provider request.
+    // A retry must resolve to its original result, not create a second deposit.
     const existing = await client.query(
       "SELECT id,amount,status,provider_response,created_at FROM servcul_operations WHERE user_id=$1 AND operation='deposit' AND idempotency_key=$2",
       [req.user.id, key]
@@ -100,30 +100,6 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
         return res.status(409).json({ ok: false, status: 'failed', message: 'This deposit operation was already rejected; start a new request only after checking the wallet ledger.' });
       }
       return res.status(202).json({ ok: false, status: prior.status, message: 'This operation is already processing or has an unknown provider outcome. Do not retry with a new key; contact support for reconciliation.' });
-    }
-
-    // Fail closed: never send a player deposit unless the ORIGINAL Servcul
-    // cashdesk balance is confirmed to cover the requested amount.
-    let cashdesk;
-    try {
-      cashdesk = await servcul.balance();
-    } catch (balanceError) {
-      client.release();
-      const detail = String(balanceError.message || 'Cashdesk balance unavailable').slice(0, 240);
-      return res.status(503).json({
-        ok: false, status: 'failed', code: 'CASHDESK_BALANCE_UNAVAILABLE',
-        message: 'Original MobCash cashdesk balance could not be verified. Deposit was not sent and your Personal Wallet was not charged. ' + detail
-      });
-    }
-    const cashdeskBalance = Number(cashdesk.Balance ?? cashdesk.balance ?? cashdesk.balanceBDT);
-    if (!Number.isFinite(cashdeskBalance) || cashdeskBalance < amount) {
-      client.release();
-      return res.status(400).json({
-        ok: false, status: 'failed', code: 'INSUFFICIENT_CASHDESK_BALANCE',
-        cashdeskBalance: Number.isFinite(cashdeskBalance) ? cashdeskBalance : 0,
-        requestedAmount: Number(amount),
-        message: 'Insufficient Original MobCash cashdesk balance. Deposit rejected; your Personal Wallet was not charged.'
-      });
     }
 
     await client.query('BEGIN');
@@ -151,7 +127,6 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
     }
     operation = inserted.rows[0];
 
-    // Original Servcul cashdesk balance was checked above before wallet reservation.
     const wallet = await client.query('SELECT balance,reserved_balance FROM wallets WHERE user_id=$1 FOR UPDATE', [req.user.id]);
     if (!wallet.rows[0] || Number(wallet.rows[0].balance) < Number(amount)) {
       await client.query('ROLLBACK');
@@ -332,26 +307,8 @@ router.post('/payout', operationLimit, async (req, res, next) => {
   }
 });
 
-router.get('/cashdesk-balance', async (_req, res) => {
-  try {
-    const data = await servcul.balance();
-    const available = Number(data.Balance ?? data.balance ?? data.balanceBDT);
-    if (!Number.isFinite(available) || available < 0) return res.status(502).json({ error: 'Cashdesk returned an invalid balance' });
-    return res.json({ ok: true, balance: available, limit: data.Limit ?? data.limit ?? null });
-  } catch (error) {
-    const providerResponse = error.providerResponse || null;
-    const providerBody = providerResponse && providerResponse.body && typeof providerResponse.body === 'object'
-      ? providerResponse.body : null;
-    const providerMessage = String((providerBody && (providerBody.message || providerBody.Message)) || error.message || 'Unknown provider error').slice(0, 240);
-    const providerStatus = providerResponse && Number.isInteger(providerResponse.httpStatus) ? providerResponse.httpStatus : null;
-    const detail = providerStatus ? ' (HTTP ' + providerStatus + '): ' + providerMessage : ': ' + providerMessage;
-    return res.status(502).json({ error: 'Cashdesk balance check failed' + detail, stage: 'cashdesk_balance_check', providerStatus });
-  }
-});
 
-router.get('/balance', admin, async (_req, res, next) => {
-  try { res.json(await servcul.balance()); } catch (error) { next(error); }
-});
+
 
 router.get('/status', (_req, res) => {
   res.json({ ok: true, service: 'Servcul API', configured: Boolean(getEnv('SERVCUL_HASH') && getEnv('SERVCUL_CASHIERPASS') && (getEnv('SERVCUL_CASHDESK_ID') || getEnv('SERVCUL_CASHDESKID'))) });

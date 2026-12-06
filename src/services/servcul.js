@@ -92,9 +92,6 @@ function playerConfirm(userId, hash) {
   return md5(`${userId}:${hash}`);
 }
 
-function cashdeskConfirm(cashdeskId, hash) {
-  return md5(`${cashdeskId}:${hash}`);
-}
 
 async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = false) {
   let response;
@@ -209,18 +206,5 @@ async function payout(userId, code) {
   );
 }
 
-async function balance() {
-  const c = await config();
-  const dt = new Date().toISOString().replace('T', ' ').slice(0, 19).replaceAll('-', '.');
-  const confirm = cashdeskConfirm(c.cashdeskid, c.hash);
-  const sign = servculSign(
-    `hash=${c.hash}&cashdeskid=${c.cashdeskid}&dt=${dt}`,
-    `dt=${dt}&cashierpass=${c.cashierpass}&cashdeskid=${c.cashdeskid}`
-  );
-  return request(
-    `/Cashdesk/${encodeURIComponent(c.cashdeskid)}/Balance?confirm=${encodeURIComponent(confirm)}&dt=${encodeURIComponent(dt)}`,
-    'GET', null, sign
-  );
-}
 
-module.exports = { player, deposit, payout, balance, ProviderError, playerConfirm, cashdeskConfirm };
+module.exports = { player, deposit, payout, ProviderError, playerConfirm };

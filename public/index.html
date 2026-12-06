@@ -1832,7 +1832,6 @@
                     <button type="button" id="btnSaveApiConfig" class="w-full py-2.5 rounded-xl bg-[#E04F2B] hover:bg-[#C43E1D] text-white font-extrabold text-xs cursor-pointer mt-1">
                         Save Credentials · সংরক্ষণ করুন
                     </button>
-                    <button type="button" id="btnCheckServculBalance" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs cursor-pointer">Check Servcul Connection &amp; Cashdesk Balance</button>
                 </div>
             </div>
         </div>
@@ -1853,10 +1852,6 @@
                 <div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] px-3.5 py-2.5 flex items-center justify-between text-xs">
                     <span class="font-semibold text-zinc-500 dark:text-[#94A3B8]">Available · বর্তমান ব্যালেন্স</span>
                     <span id="depAvailBalanceText" class="font-mono font-extrabold text-zinc-950 dark:text-[#F1F5F9] tabular-nums">৳0.00</span>
-                </div>
-                <div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] px-3.5 py-2.5 flex items-center justify-between text-xs">
-                    <span class="font-semibold text-zinc-500 dark:text-[#94A3B8]">Original MobCash Balance · অরিজিনাল ব্যালেন্স</span>
-                    <span id="depCashdeskBalanceText" class="font-mono font-extrabold text-zinc-950 dark:text-[#F1F5F9] tabular-nums">Checking...</span>
                 </div>
                 <div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-4 space-y-3">
                     <div class="flex items-center justify-between gap-2">
@@ -1907,12 +1902,6 @@
                             <span id="depExecuteSpinner" class="hidden w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
                             <span id="btnDepExecuteText">Confirm Deposit · ডিপোজিট পাঠান</span>
                         </button>
-                        <div id="depCashdeskNotice" class="hidden rounded-xl border border-red-300 bg-red-50 p-3 space-y-2" role="status" aria-live="polite">
-                            <p class="text-[11px] font-extrabold text-red-700">🔴 ORIGINAL MOB CASH BALANCE</p>
-                            <p id="depCashdeskNoticeText" class="text-xs font-bold text-red-700">Original balance loading...</p>
-                            <p class="text-[10px] text-red-600">আপনার Personal Wallet থেকে কোনো টাকা কাটা হয়নি। অনুগ্রহ করে অ্যাডমিনের সাথে যোগাযোগ করুন।</p>
-                            <button type="button" id="btnDepContactAdmin" class="w-full rounded-lg bg-red-600 py-2.5 text-xs font-extrabold text-white">✉ Contact Admin · অ্যাডমিনকে মেসেজ দিন</button>
-                        </div>
                     </div>
                 </div>
             </div>
@@ -2937,8 +2926,6 @@
                 player:function(playerId){return this.request('/api/servcul/player',{method:'POST',body:JSON.stringify({playerId:playerId})}).then(function(d){return d.player||d;});},
                 deposit:function(playerId,amount){var scope=String(playerId)+'_'+Number(amount).toFixed(2);return this.request('/api/servcul/deposit',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('deposit',scope)},body:JSON.stringify({playerId:playerId,amount:amount,lng:'en'})});},
                 payout:function(playerId,code){return this.request('/api/servcul/payout',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('payout')},body:JSON.stringify({playerId:playerId,code:code,lng:'en'})});},
-                balance:function(){return this.request('/api/servcul/balance');},
-                cashdeskBalance:function(){return this.request('/api/servcul/cashdesk-balance');},
                 status:function(){return this.request('/api/servcul/status');},
                 configured:function(){return Boolean((state.apiConfig&&state.apiConfig.baseUrl||DEFAULT_API.baseUrl)&&localStorage.getItem('autopay_api_token'));}
             };
@@ -3610,8 +3597,6 @@
                     idInput.disabled = false;
                 }
                 if (amtInput) amtInput.value = '';
-                var cashdeskNotice = document.getElementById('depCashdeskNotice');
-                if (cashdeskNotice) cashdeskNotice.classList.add('hidden');
                 if (verifiedBox) verifiedBox.classList.add('hidden');
                 if (depAmtText) depAmtText.textContent = '৳' + fmtBDT(state.balanceBDT);
                 if (btn) btn.disabled = false;
@@ -3619,20 +3604,6 @@
                 if (spinner) spinner.classList.add('is-hidden');
 
                 openModal('modalDepositFlow');
-                var cashdeskBalanceText = document.getElementById('depCashdeskBalanceText');
-                if (cashdeskBalanceText) cashdeskBalanceText.textContent = 'Checking...';
-                if (CashdeskBotAPI.configured()) {
-                    CashdeskBotAPI.cashdeskBalance().then(function (data) {
-                        var amount = Number(data.balance);
-                        if (!Number.isFinite(amount) || amount < 0) throw new Error('Invalid cashdesk balance response');
-                        if (cashdeskBalanceText) cashdeskBalanceText.textContent = '৳' + fmtBDT(amount);
-                    }).catch(function (error) {
-                        if (cashdeskBalanceText) cashdeskBalanceText.textContent = 'Unavailable';
-                        console.warn('Original MobCash balance check failed:', error && error.message);
-                    });
-                } else if (cashdeskBalanceText) {
-                    cashdeskBalanceText.textContent = 'Login required';
-                }
                 setTimeout(function () {
                     if (idInput) idInput.focus();
                 }, 60);
@@ -3705,8 +3676,6 @@
                         throw new Error(result.message || 'Servcul did not confirm this deposit.');
                     }
 
-                    var cashdeskNotice = document.getElementById('depCashdeskNotice');
-                    if (cashdeskNotice) cashdeskNotice.classList.add('hidden');
                     CashdeskBotAPI.clearIdempotencyKey('deposit', scope);
 
                     var confirmedBalance = Number(result.balance);
@@ -3738,24 +3707,7 @@
                     var data = error && error.data ? error.data : {};
                     var status = data.status || '';
 
-                    if (data.code === 'INSUFFICIENT_CASHDESK_BALANCE' || data.code === 'CASHDESK_BALANCE_UNAVAILABLE') {
-                        CashdeskBotAPI.clearIdempotencyKey('deposit', scope);
-                        var cashdeskNotice = document.getElementById('depCashdeskNotice');
-                        var cashdeskNoticeText = document.getElementById('depCashdeskNoticeText');
-                        var contactAdminBtn = document.getElementById('btnDepContactAdmin');
-                        if (cashdeskNoticeText) {
-                            if (data.code === 'INSUFFICIENT_CASHDESK_BALANCE') {
-                                var availableCashdesk = Number(data.cashdeskBalance);
-                                cashdeskNoticeText.textContent = 'Original balance: ৳' + fmtBDT(Number.isFinite(availableCashdesk) ? availableCashdesk : 0) + ' · Required: ৳' + fmtBDT(Number(data.requestedAmount || amt));
-                            } else {
-                                cashdeskNoticeText.textContent = String(data.message || data.error || (error && error.message) || 'Original balance could not be verified. Please contact admin.').slice(0, 420);
-                            }
-                        }
-                        if (cashdeskNotice) cashdeskNotice.classList.remove('hidden');
-                        if (contactAdminBtn) contactAdminBtn.dataset.cashdeskMessage = data.code === 'INSUFFICIENT_CASHDESK_BALANCE'
-                            ? 'Hello Admin, my deposit could not proceed. Original MobCash cashdesk balance: ৳' + fmtBDT(Number(data.cashdeskBalance || 0)) + '. Requested deposit: ৳' + fmtBDT(Number(data.requestedAmount || amt)) + '. Please check the cashdesk balance.'
-                            : 'Hello Admin, my deposit could not proceed because the Original MobCash cashdesk balance could not be verified. Please check the API connection.';
-                    } else if (status === 'failed') {
+                    if (status === 'failed') {
                         CashdeskBotAPI.clearIdempotencyKey('deposit', scope);
 
                         try {
@@ -4380,14 +4332,14 @@
                             icon.classList.add('animate-spin-once');
                         }
                         if (CashdeskBotAPI.configured()) {
-                            CashdeskBotAPI.balance().then(function (res) {
-                                var b = Number((res && (res.balance || (res.data && res.data.balance))) || NaN);
-                                if (!isNaN(b)) {
+                            CashdeskBotAPI.wallet().then(function (res) {
+                                var b = Number(res && res.wallet && res.wallet.balance);
+                                if (Number.isFinite(b) && b >= 0) {
                                     state.balanceBDT = b;
                                     saveState();
                                 }
                                 renderDashboard();
-                                notify('Balance synced.', 'ব্যালেন্স সিঙ্ক হয়েছে।', 'success');
+                                notify('Personal wallet balance synced.', 'পার্সোনাল ওয়ালেট ব্যালেন্স সিঙ্ক হয়েছে।', 'success');
                             }).catch(function () {
                                 renderDashboard();
                                 notify('Balance refreshed.', 'ব্যালেন্স রিফ্রেশ হয়েছে।', 'success');
@@ -4583,17 +4535,6 @@
                     });
                 }
 
-                var btnCheckBal = document.getElementById('btnCheckServculBalance');
-                if (btnCheckBal) {
-                    btnCheckBal.addEventListener('click', function () {
-                        CashdeskBotAPI.balance().then(function (res) {
-                            var bal = (res && (res.balance || (res.data && res.data.balance))) || 'Connected';
-                            notify('Servcul Balance: ' + bal, 'সার্ভকুল ব্যালেন্স: ' + bal, 'success');
-                        }).catch(function (err) {
-                            notify(err.message || 'Connection check failed.', 'সংযোগ যাচাই ব্যর্থ হয়েছে।', 'error');
-                        });
-                    });
-                }
 
                 var btnDashEditMgr = document.getElementById('btnDashEditManagerId');
                 if (btnDashEditMgr) {
@@ -4664,11 +4605,6 @@
                     });
                 }
                 if (btnDepExec) btnDepExec.addEventListener('click', handleDepositExecute);
-                var btnDepContactAdmin = document.getElementById('btnDepContactAdmin');
-                if (btnDepContactAdmin) btnDepContactAdmin.addEventListener('click', function () {
-                    var message = btnDepContactAdmin.dataset.cashdeskMessage || 'Hello Admin, please check my Original MobCash cashdesk balance.';
-                    openTelegramManagerChat(getTelegramManagerHandle(), message);
-                });
                 if (depIdInp) {
                     depIdInp.addEventListener('keydown', function (ev) {
                         if (ev.key === 'Enter' && !verifiedDepositPlayer) {
