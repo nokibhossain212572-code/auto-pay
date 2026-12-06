@@ -77,9 +77,10 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
     throw new ProviderError(data.message || 'Servcul rejected the operation', false, providerResponse);
   }
   if (acceptHttpSuccessWithoutFlag && data.success !== true && data.success !== 'true') {
-    // HTTP 2xx only means the request was accepted by the HTTP endpoint.
-    // It does not prove the player deposit was completed; keep funds reserved for reconciliation.
-    throw new ProviderError('Servcul HTTP response did not explicitly confirm the deposit; outcome unknown', true, providerResponse);
+    // For Deposit/Add, Servcul's documented success response may be HTTP 2xx
+    // without a boolean success field. An explicit false above remains a rejection.
+    // Therefore a structured HTTP 2xx response without an explicit failure is accepted.
+    return { ...data, success: true, httpStatus: response.status, confirmation: 'http_2xx' };
   }
   return { ...data, httpStatus: response.status };
 }
