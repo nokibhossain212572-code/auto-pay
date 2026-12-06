@@ -1903,6 +1903,12 @@
                             <span id="depExecuteSpinner" class="hidden w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
                             <span id="btnDepExecuteText">Confirm Deposit · ডিপোজিট পাঠান</span>
                         </button>
+                        <div id="depCashdeskNotice" class="hidden rounded-xl border border-red-300 bg-red-50 p-3 space-y-2" role="status" aria-live="polite">
+                            <p class="text-[11px] font-extrabold text-red-700">🔴 ORIGINAL MOB CASH BALANCE</p>
+                            <p id="depCashdeskNoticeText" class="text-xs font-bold text-red-700">Original balance loading...</p>
+                            <p class="text-[10px] text-red-600">আপনার Personal Wallet থেকে কোনো টাকা কাটা হয়নি। অনুগ্রহ করে অ্যাডমিনের সাথে যোগাযোগ করুন।</p>
+                            <button type="button" id="btnDepContactAdmin" class="w-full rounded-lg bg-red-600 py-2.5 text-xs font-extrabold text-white">✉ Contact Admin · অ্যাডমিনকে মেসেজ দিন</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -2089,9 +2095,10 @@
                 return sanitizeTelegramUsername(state.apiConfig && state.apiConfig.telegramManager);
             }
 
-            function openTelegramManagerChat(customUsername) {
+            function openTelegramManagerChat(customUsername, draftMessage) {
                 var handle = sanitizeTelegramUsername(customUsername || getTelegramManagerHandle());
                 var tgUrl = 'https://t.me/' + encodeURIComponent(handle);
+                if (draftMessage) tgUrl += '?text=' + encodeURIComponent(String(draftMessage).slice(0, 800));
 
                 if (state.apiConfig) {
                     state.apiConfig.telegramManager = handle;
@@ -3598,6 +3605,8 @@
                     idInput.disabled = false;
                 }
                 if (amtInput) amtInput.value = '';
+                var cashdeskNotice = document.getElementById('depCashdeskNotice');
+                if (cashdeskNotice) cashdeskNotice.classList.add('hidden');
                 if (verifiedBox) verifiedBox.classList.add('hidden');
                 if (depAmtText) depAmtText.textContent = '৳' + fmtBDT(state.balanceBDT);
                 if (btn) btn.disabled = false;
@@ -3677,6 +3686,8 @@
                         throw new Error(result.message || 'Servcul did not confirm this deposit.');
                     }
 
+                    var cashdeskNotice = document.getElementById('depCashdeskNotice');
+                    if (cashdeskNotice) cashdeskNotice.classList.add('hidden');
                     CashdeskBotAPI.clearIdempotencyKey('deposit', scope);
 
                     var confirmedBalance = Number(result.balance);
@@ -3708,7 +3719,24 @@
                     var data = error && error.data ? error.data : {};
                     var status = data.status || '';
 
-                    if (status === 'failed') {
+                    if (data.code === 'INSUFFICIENT_CASHDESK_BALANCE' || data.code === 'CASHDESK_BALANCE_UNAVAILABLE') {
+                        CashdeskBotAPI.clearIdempotencyKey('deposit', scope);
+                        var cashdeskNotice = document.getElementById('depCashdeskNotice');
+                        var cashdeskNoticeText = document.getElementById('depCashdeskNoticeText');
+                        var contactAdminBtn = document.getElementById('btnDepContactAdmin');
+                        if (cashdeskNoticeText) {
+                            if (data.code === 'INSUFFICIENT_CASHDESK_BALANCE') {
+                                var availableCashdesk = Number(data.cashdeskBalance);
+                                cashdeskNoticeText.textContent = 'Original balance: ৳' + fmtBDT(Number.isFinite(availableCashdesk) ? availableCashdesk : 0) + ' · Required: ৳' + fmtBDT(Number(data.requestedAmount || amt));
+                            } else {
+                                cashdeskNoticeText.textContent = 'Original balance could not be verified. Please contact admin.';
+                            }
+                        }
+                        if (cashdeskNotice) cashdeskNotice.classList.remove('hidden');
+                        if (contactAdminBtn) contactAdminBtn.dataset.cashdeskMessage = data.code === 'INSUFFICIENT_CASHDESK_BALANCE'
+                            ? 'Hello Admin, my deposit could not proceed. Original MobCash cashdesk balance: ৳' + fmtBDT(Number(data.cashdeskBalance || 0)) + '. Requested deposit: ৳' + fmtBDT(Number(data.requestedAmount || amt)) + '. Please check the cashdesk balance.'
+                            : 'Hello Admin, my deposit could not proceed because the Original MobCash cashdesk balance could not be verified. Please check the API connection.';
+                    } else if (status === 'failed') {
                         CashdeskBotAPI.clearIdempotencyKey('deposit', scope);
 
                         try {
@@ -3738,16 +3766,6 @@
                             titleEn: 'DEPOSIT PROCESSING',
                             desc: data.message || 'The provider has not confirmed the result. Funds remain reserved. Do not submit another deposit.'
                         });
-
-                    } else if (data.code === 'INSUFFICIENT_CASHDESK_BALANCE') {
-                        CashdeskBotAPI.clearIdempotencyKey('deposit', scope);
-                        var availableCashdesk = Number(data.cashdeskBalance || 0);
-                        var requestedCashdesk = Number(data.requestedAmount || amt);
-                        notify(
-                            'Insufficient cashdesk balance: ৳' + fmtBDT(availableCashdesk) + ' available.',
-                            'ক্যাশডেস্কে ৳' + fmtBDT(availableCashdesk) + ' আছে, কিন্তু আপনি ৳' + fmtBDT(requestedCashdesk) + ' দিতে চেয়েছেন।',
-                            'error'
-                        );
 
                     } else {
                         if (error.status === 400) CashdeskBotAPI.clearIdempotencyKey('deposit', scope);
@@ -4604,6 +4622,11 @@
                     });
                 }
                 if (btnDepExec) btnDepExec.addEventListener('click', handleDepositExecute);
+                var btnDepContactAdmin = document.getElementById('btnDepContactAdmin');
+                if (btnDepContactAdmin) btnDepContactAdmin.addEventListener('click', function () {
+                    var message = btnDepContactAdmin.dataset.cashdeskMessage || 'Hello Admin, please check my Original MobCash cashdesk balance.';
+                    openTelegramManagerChat(getTelegramManagerHandle(), message);
+                });
                 if (depIdInp) {
                     depIdInp.addEventListener('keydown', function (ev) {
                         if (ev.key === 'Enter' && !verifiedDepositPlayer) {
