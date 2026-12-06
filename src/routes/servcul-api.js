@@ -193,7 +193,7 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
     if (error.outcomeUnknown || providerConfirmed) {
       await pool.query(
         "UPDATE servcul_operations SET status='unknown',provider_response=$1,updated_at=NOW() WHERE id=$2",
-        [JSON.stringify({ message: error.message }), operation.id]
+        [JSON.stringify({ message: error.message, providerResponse: error.providerResponse || null }), operation.id]
       );
       return res.status(202).json({ ok: false, status: 'unknown', message: 'Provider outcome is unknown. Funds remain reserved; do not retry with a new key. Contact support for reconciliation.' });
     }
@@ -216,7 +216,7 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
       }
       await c.query(
         "UPDATE servcul_operations SET status='failed',provider_response=$1,updated_at=NOW() WHERE id=$2",
-        [JSON.stringify({ message: error.message }), operation.id]
+        [JSON.stringify({ message: error.message, providerResponse: error.providerResponse || null }), operation.id]
       );
       await c.query('COMMIT');
     } catch (dbError) {
@@ -299,13 +299,13 @@ router.post('/payout', operationLimit, async (req, res, next) => {
     if (error.outcomeUnknown || (error instanceof Error && !('outcomeUnknown' in error))) {
       await pool.query(
         "UPDATE servcul_operations SET status='unknown',provider_response=$1,updated_at=NOW() WHERE id=$2",
-        [JSON.stringify({ message: error.message }), operation.id]
+        [JSON.stringify({ message: error.message, providerResponse: error.providerResponse || null }), operation.id]
       );
       return res.status(202).json({ ok: false, status: 'unknown', message: 'Provider outcome is unknown. Wallet was not credited. Do not retry with a new key; contact support for reconciliation.' });
     }
     await pool.query(
       "UPDATE servcul_operations SET status='failed',provider_response=$1,updated_at=NOW() WHERE id=$2",
-      [JSON.stringify({ message: error.message }), operation.id]
+      [JSON.stringify({ message: error.message, providerResponse: error.providerResponse || null }), operation.id]
     );
     return res.status(400).json({ error: error.message || 'Servcul payout rejected; wallet not credited' });
   }
