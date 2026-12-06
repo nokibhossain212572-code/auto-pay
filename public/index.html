@@ -3205,6 +3205,13 @@
                             authDark.className = 'px-2.5 py-1 rounded-[10px] text-[10.5px] font-bold transition cursor-pointer text-slate-600 dark:text-slate-400';
                         }
                     }
+                    try {
+                        var savedCardChoice = localStorage.getItem('autoPayDepositCardVariant');
+                        if (!['glass','obsidian','apple'].includes(savedCardChoice)) {
+                            setDepositCardVariant(mode === 'dark' ? 'obsidian' : 'glass', false);
+                        }
+                        setDepositCardTheme(mode === 'dark' ? 'dark' : 'light');
+                    } catch (_) {}
                     saveState();
                 } catch (_) {
                     // Ignore theme error
