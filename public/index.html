@@ -2909,13 +2909,13 @@
                     if(!response.ok||data.ok===false||data.success===false){var err=new Error(data.error||data.message||('API request failed ('+response.status+').'));err.status=response.status;err.data=data;throw err;}
                     return data;
                 },
-                idempotencyKey:function(kind){
-                    var name='autopay_idempotency_'+kind;
+                idempotencyKey:function(kind,scope){
+                    var name='autopay_idempotency_'+kind+(scope?'_'+encodeURIComponent(String(scope)):'');
                     var key=localStorage.getItem(name);
                     if(!key){key=kind+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,12);localStorage.setItem(name,key);}
                     return key;
                 },
-                clearIdempotencyKey:function(kind){localStorage.removeItem('autopay_idempotency_'+kind);},
+                clearIdempotencyKey:function(kind,scope){localStorage.removeItem('autopay_idempotency_'+kind+(scope?'_'+encodeURIComponent(String(scope)) : ''));},
                 register:function(name,identifier,password){var ref=new URLSearchParams(window.location.search).get('ref')||'';return this.request('/api/auth/register',{method:'POST',body:JSON.stringify({name:name,identifier:identifier,password:password,ref:ref})});},
                 login:function(identifier,password){return this.request('/api/auth/login',{method:'POST',body:JSON.stringify({identifier:identifier,password:password})});},
                 me:function(){return this.request('/api/auth/me');},
@@ -2924,7 +2924,7 @@
                 currentAddBalanceRequest:function(){return this.request('/api/add-balance/requests/current');},
                 addBalanceRequestStatus:function(id){return this.request('/api/add-balance/requests/'+encodeURIComponent(id)+'/status');},
                 player:function(playerId){return this.request('/api/servcul/player',{method:'POST',body:JSON.stringify({playerId:playerId})}).then(function(d){return d.player||d;});},
-                deposit:function(playerId,amount){return this.request('/api/servcul/deposit',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('deposit')},body:JSON.stringify({playerId:playerId,amount:amount,lng:'en'})});},
+                deposit:function(playerId,amount){var scope=String(playerId)+'_'+Number(amount).toFixed(2);return this.request('/api/servcul/deposit',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('deposit',scope)},body:JSON.stringify({playerId:playerId,amount:amount,lng:'en'})});},
                 payout:function(playerId,code){return this.request('/api/servcul/payout',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('payout')},body:JSON.stringify({playerId:playerId,code:code,lng:'en'})});},
                 balance:function(){return this.request('/api/servcul/balance');},
                 cashdeskBalance:function(){return this.request('/api/servcul/cashdesk-balance');},
@@ -3653,7 +3653,7 @@
                 try {
                     var result = await CashdeskBotAPI.deposit(verifiedDepositPlayer.playerId, amt);
                     if (result.ok !== true || result.status !== 'successful') throw new Error(result.message || 'Servcul did not confirm this deposit.');
-                    CashdeskBotAPI.clearIdempotencyKey('deposit');
+                    CashdeskBotAPI.clearIdempotencyKey('deposit', String(verifiedDepositPlayer.playerId)+'_'+Number(amt).toFixed(2));
                     state.balanceBDT = Number(result.balance);
                     var snapshot = await CashdeskBotAPI.wallet();
                     state.balanceBDT = Number(snapshot.wallet && snapshot.wallet.balance || state.balanceBDT);
@@ -3662,7 +3662,7 @@
                     closeModal('modalDepositFlow');
                     showStatusPopup({tone:'success',titleBn:'ডিপোজিট সফল',titleEn:'DEPOSIT COMPLETED',desc:'৳' + fmtBDT(amt) + ' confirmed by Servcul.'});
                 } catch (error) {
-                    if (error.status === 400 || error.status === 503) CashdeskBotAPI.clearIdempotencyKey('deposit');
+                    if (error.status === 400 || error.status === 503) CashdeskBotAPI.clearIdempotencyKey('deposit', String(verifiedDepositPlayer.playerId)+'_'+Number(amt).toFixed(2));
                     if (error.data && error.data.code === 'INSUFFICIENT_CASHDESK_BALANCE') {
                         var availableCashdesk = Number(error.data.cashdeskBalance || 0);
                         var requestedCashdesk = Number(error.data.requestedAmount || amt);
