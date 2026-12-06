@@ -74,6 +74,49 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
       client.release(); return res.status(400).json({ error: 'Verify and link this Servcul player ID first' });
     }
 
+    // Return an existing idempotent operation before checking the live cashdesk
+    // balance. A retry must resolve to its original result, not a new preflight.
+    const existing = await client.query(
+      "SELECT id,amount,status,provider_response,created_at FROM servcul_operations WHERE user_id=$1 AND operation='deposit' AND idempotency_key=$2",
+      [req.user.id, key]
+    );
+    if (existing.rows[0]) {
+      const prior = existing.rows[0];
+      const currentWallet = await client.query('SELECT balance FROM wallets WHERE user_id=$1', [req.user.id]);
+      client.release();
+      if (prior.status === 'successful') {
+        return res.status(200).json({ ok: true, status: 'successful', amount: prior.amount, balance: currentWallet.rows[0]?.balance, duplicate: true });
+      }
+      if (prior.status === 'failed') {
+        return res.status(409).json({ ok: false, status: 'failed', message: 'This deposit operation was already rejected; start a new request only after checking the wallet ledger.' });
+      }
+      return res.status(202).json({ ok: false, status: prior.status, message: 'This operation is already processing or has an unknown provider outcome. Do not retry with a new key; contact support for reconciliation.' });
+    }
+
+    // Fail closed: never send a player deposit unless the ORIGINAL Servcul
+    // cashdesk balance is confirmed to cover the requested amount.
+    let cashdesk;
+    try {
+      cashdesk = await servcul.balance();
+    } catch (balanceError) {
+      client.release();
+      const detail = String(balanceError.message || 'Cashdesk balance unavailable').slice(0, 240);
+      return res.status(503).json({
+        ok: false, status: 'failed', code: 'CASHDESK_BALANCE_UNAVAILABLE',
+        message: 'Original MobCash cashdesk balance could not be verified. Deposit was not sent and your Personal Wallet was not charged. ' + detail
+      });
+    }
+    const cashdeskBalance = Number(cashdesk.Balance ?? cashdesk.balance ?? cashdesk.balanceBDT);
+    if (!Number.isFinite(cashdeskBalance) || cashdeskBalance < amount) {
+      client.release();
+      return res.status(400).json({
+        ok: false, status: 'failed', code: 'INSUFFICIENT_CASHDESK_BALANCE',
+        cashdeskBalance: Number.isFinite(cashdeskBalance) ? cashdeskBalance : 0,
+        requestedAmount: Number(amount),
+        message: 'Insufficient Original MobCash cashdesk balance. Deposit rejected; your Personal Wallet was not charged.'
+      });
+    }
+
     await client.query('BEGIN');
     const inserted = await client.query(
       "INSERT INTO servcul_operations(user_id,operation,idempotency_key,player_id,amount,status) VALUES($1,'deposit',$2,$3,$4,'processing') ON CONFLICT(user_id,operation,idempotency_key) DO NOTHING RETURNING *",
@@ -99,12 +142,7 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
     }
     operation = inserted.rows[0];
 
-    // The Servcul PDF documents Cashdesk Balance as a separate optional GET endpoint.
-    // It is not a prerequisite for Deposit/{userId}/Add. Some cashdesk credentials
-    // are not permitted to read the balance endpoint (HTTP 401), even though the
-    // player and deposit endpoints are available. Let Deposit/Add make the
-    // authoritative funds/permission decision; keep wallet reserve + idempotency
-    // and only credit/release funds according to the actual deposit response.
+    // Original Servcul cashdesk balance was checked above before wallet reservation.
     const wallet = await client.query('SELECT balance,reserved_balance FROM wallets WHERE user_id=$1 FOR UPDATE', [req.user.id]);
     if (!wallet.rows[0] || Number(wallet.rows[0].balance) < Number(amount)) {
       await client.query('ROLLBACK');
