@@ -4352,8 +4352,8 @@
                 if (!verifiedWithdrawPlayer) return;
                 var name = String(verifiedWithdrawPlayer.playerName || 'Player');
                 var id = String(verifiedWithdrawPlayer.playerId || '');
-                var clean = name.trim().replace(/[^a-zA-Z0-9\\s\\u0980-\\u09FF]/g, '');
-                var parts = clean.split(/\\s+/).filter(Boolean);
+                var clean = name.trim().replace(/[^a-zA-Z0-9\s\u0980-\u09FF]/g, '');
+                var parts = clean.split(/\s+/).filter(Boolean);
                 var initials = parts.length > 1
                     ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
                     : (parts[0] || 'PL').slice(0, 2).toUpperCase();
