@@ -2926,7 +2926,6 @@
                 player:function(playerId){return this.request('/api/servcul/player',{method:'POST',body:JSON.stringify({playerId:playerId})}).then(function(d){return d.player||d;});},
                 deposit:function(playerId,amount){var scope=String(playerId)+'_'+Number(amount).toFixed(2);return this.request('/api/servcul/deposit',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('deposit',scope)},body:JSON.stringify({playerId:playerId,amount:amount,lng:'en'})});},
                 payout:function(playerId,code){return this.request('/api/servcul/payout',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('payout')},body:JSON.stringify({playerId:playerId,code:code,lng:'en'})});},
-                balance:function(){return this.request('/api/servcul/balance');},
                 status:function(){return this.request('/api/servcul/status');},
                 configured:function(){return Boolean((state.apiConfig&&state.apiConfig.baseUrl||DEFAULT_API.baseUrl)&&localStorage.getItem('autopay_api_token'));}
             };
@@ -3677,8 +3676,6 @@
                         throw new Error(result.message || 'Servcul did not confirm this deposit.');
                     }
 
-                    var cashdeskNotice = document.getElementById('depCashdeskNotice');
-                    if (cashdeskNotice) cashdeskNotice.classList.add('hidden');
                     CashdeskBotAPI.clearIdempotencyKey('deposit', scope);
 
                     var confirmedBalance = Number(result.balance);
