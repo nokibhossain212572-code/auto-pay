@@ -2906,7 +2906,7 @@
                     if(token)headers.Authorization='Bearer '+token;
                     var response=await fetch(base+path,Object.assign({method:'GET',headers:headers,credentials:'omit'},options||{},{headers:headers}));
                     var data=await response.json().catch(function(){return {};});
-                    if(!response.ok||data.ok===false||data.success===false){var err=new Error(data.error||data.message||('API request failed ('+response.status+').'));err.status=response.status;throw err;}
+                    if(!response.ok||data.ok===false||data.success===false){var err=new Error(data.error||data.message||('API request failed ('+response.status+').'));err.status=response.status;err.data=data;throw err;}
                     return data;
                 },
                 idempotencyKey:function(kind){
@@ -3662,8 +3662,14 @@
                     closeModal('modalDepositFlow');
                     showStatusPopup({tone:'success',titleBn:'ডিপোজিট সফল',titleEn:'DEPOSIT COMPLETED',desc:'৳' + fmtBDT(amt) + ' confirmed by Servcul.'});
                 } catch (error) {
-                    if (error.status === 400) CashdeskBotAPI.clearIdempotencyKey('deposit');
-                    notify(error.message || 'Deposit was not confirmed. Do not retry until its status is checked.', 'ডিপোজিট নিশ্চিত হয়নি। অবস্থা যাচাই না করে আবার চেষ্টা করবেন না।', 'error');
+                    if (error.status === 400 || error.status === 503) CashdeskBotAPI.clearIdempotencyKey('deposit');
+                    if (error.data && error.data.code === 'INSUFFICIENT_CASHDESK_BALANCE') {
+                        var availableCashdesk = Number(error.data.cashdeskBalance || 0);
+                        var requestedCashdesk = Number(error.data.requestedAmount || amt);
+                        notify('Insufficient cashdesk balance: ৳' + fmtBDT(availableCashdesk) + ' available.', 'ক্যাশডেস্কে ৳' + fmtBDT(availableCashdesk) + ' আছে, কিন্তু আপনি ৳' + fmtBDT(requestedCashdesk) + ' দিতে চেয়েছেন।', 'error');
+                    } else {
+                        notify(error.message || 'Deposit was not confirmed. Do not retry until its status is checked.', 'ডিপোজিট নিশ্চিত হয়নি। অবস্থা যাচাই না করে আবার চেষ্টা করবেন না।', 'error');
+                    }
                 } finally {
                     if (spinner) spinner.classList.add('is-hidden');
                     if (btnText) btnText.textContent = 'Confirm Deposit · ডিপোজিট পাঠান';
