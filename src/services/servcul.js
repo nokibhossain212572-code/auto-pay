@@ -79,7 +79,7 @@ async function config() {
   if (!c.hash || !c.cashierpass || !c.cashdeskid) {
     throw new Error('Servcul credentials are not configured in the Admin Panel or server environment.');
   }
-  if (!/^\\d+$/.test(String(c.cashdeskid))) {
+  if (!/^\d+$/.test(String(c.cashdeskid))) {
     throw new Error('SERVCUL_CASHDESKID must be numeric');
   }
   return c;
