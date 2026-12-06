@@ -176,7 +176,7 @@ async function player(userId) {
 }
 
 async function deposit(userId, amount) {
-  const c = config();
+  const c = await config();
   const lng = 'en';
   const numericAmount = Number(amount);
   const confirm = playerConfirm(userId, c.hash);
@@ -194,7 +194,7 @@ async function deposit(userId, amount) {
 }
 
 async function payout(userId, code) {
-  const c = config();
+  const c = await config();
   const lng = 'en';
   const confirm = playerConfirm(userId, c.hash);
   const sign = servculSign(
@@ -210,7 +210,7 @@ async function payout(userId, code) {
 }
 
 async function balance() {
-  const c = config();
+  const c = await config();
   const dt = new Date().toISOString().replace('T', ' ').slice(0, 19).replaceAll('-', '.');
   const confirm = cashdeskConfirm(c.cashdeskid, c.hash);
   const sign = servculSign(
