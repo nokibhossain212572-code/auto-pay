@@ -3652,6 +3652,10 @@
                 var scope = String(verifiedDepositPlayer.playerId) + '_' + Number(amt).toFixed(2);
                 var spinner = document.getElementById('depExecuteSpinner');
                 var btnText = document.getElementById('btnDepExecuteText');
+                var executeBtn = document.getElementById('btnDepExecute');
+                // Prevent rapid/double taps from submitting the same wallet deposit twice.
+                if (executeBtn && executeBtn.disabled) return;
+                if (executeBtn) executeBtn.disabled = true;
 
                 if (spinner) spinner.classList.remove('is-hidden');
                 if (btnText) btnText.textContent = 'Processing...';
@@ -3756,6 +3760,7 @@
                 } finally {
                     if (spinner) spinner.classList.add('is-hidden');
                     if (btnText) btnText.textContent = 'Confirm Deposit · ডিপোজিট পাঠান';
+                    if (executeBtn) executeBtn.disabled = false;
                 }
             }
 
