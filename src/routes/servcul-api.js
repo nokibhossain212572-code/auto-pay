@@ -8,11 +8,13 @@ const servcul = require('../services/servcul');
 
 // Cloudflare Workers cannot start timer-based limiters at module/global scope.
 // Keep per-isolate request windows in memory and prune expired entries during traffic.
-function createRateLimiter(limit, windowMs) {
+function createRateLimiter(limit, windowMs, keySelector) {
   const buckets = new Map();
   return (req, res, next) => {
     const now = Date.now();
-    const key = String(req.ip || req.headers['cf-connecting-ip'] || 'unknown');
+    // Money/player limits are per authenticated Mini App account, not shared IP.
+    // Many legitimate users can access the app behind the same carrier/NAT IP.
+    const key = String((typeof keySelector === 'function' && keySelector(req)) || req.ip || req.headers['cf-connecting-ip'] || 'unknown');
     let bucket = buckets.get(key);
     if (!bucket || now - bucket.startedAt >= windowMs) bucket = { startedAt: now, count: 0 };
     bucket.count += 1;
@@ -33,8 +35,8 @@ function createRateLimiter(limit, windowMs) {
   };
 }
 
-const playerLimit = createRateLimiter(20, 60000);
-const operationLimit = createRateLimiter(8, 60000);
+const playerLimit = createRateLimiter(20, 60000, req => req.user && req.user.id);
+const operationLimit = createRateLimiter(8, 60000, req => req.user && req.user.id);
 const playerSchema = z.string().trim().min(1).max(100);
 const keyFrom = req => String(req.headers['idempotency-key'] || '').trim();
 const validKey = key => key.length >= 8 && key.length <= 100;
