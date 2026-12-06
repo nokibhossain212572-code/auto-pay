@@ -1967,8 +1967,8 @@
           <span class="text-[11px] font-semibold tracking-wider uppercase text-gray-500 dark:text-gray-400">Luxury Card Studio</span>
         </div>
         <div class="inline-flex items-center bg-[#F3F1ED] dark:bg-[#0D1117] p-0.5 rounded-xl border border-black/[0.05] dark:border-white/[0.07]">
-          <button id="btnLight" type="button" onclick="setDepositCardTheme('light')" class="px-2.5 py-1 rounded-[10px] text-[11px] font-semibold transition-all duration-200 bg-gray-900 text-white shadow-2xs cursor-pointer">Light</button>
-          <button id="btnDark" type="button" onclick="setDepositCardTheme('dark')" class="px-2.5 py-1 rounded-[10px] text-[11px] font-semibold transition-all duration-200 text-gray-400 hover:text-white cursor-pointer">Dark</button>
+          <button id="btnLight" type="button"  class="px-2.5 py-1 rounded-[10px] text-[11px] font-semibold transition-all duration-200 bg-gray-900 text-white shadow-2xs cursor-pointer">Light</button>
+          <button id="btnDark" type="button"  class="px-2.5 py-1 rounded-[10px] text-[11px] font-semibold transition-all duration-200 text-gray-400 hover:text-white cursor-pointer">Dark</button>
         </div>
       </div>
       <!-- 3 Selectable Ultra-Clean Card Style Tabs -->
@@ -1976,7 +1976,7 @@
         <button
           id="depTabGlass"
           type="button"
-          onclick="setDepositCardVariant('glass')"
+          
           class="py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all duration-200 bg-white dark:bg-[#21262D] text-gray-900 dark:text-white shadow-2xs cursor-pointer truncate"
         >
           1. Glass-White
@@ -1984,7 +1984,7 @@
         <button
           id="depTabObsidian"
           type="button"
-          onclick="setDepositCardVariant('obsidian')"
+          
           class="py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all duration-200 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white cursor-pointer truncate"
         >
           2. Obsidian VIP
@@ -1992,7 +1992,7 @@
         <button
           id="depTabApple"
           type="button"
-          onclick="setDepositCardVariant('apple')"
+          
           class="py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all duration-200 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white cursor-pointer truncate"
         >
           3. Apple Matte
@@ -3897,7 +3897,7 @@
                 if (executeBtn && executeBtn.disabled) return;
                 if (executeBtn) executeBtn.disabled = true;
 
-                if (spinner) spinner.classList.remove('is-hidden');
+                if (spinner) spinner.classList.remove('hidden');
                 if (btnText) btnText.textContent = 'Processing...';
 
                 try {
@@ -3988,7 +3988,7 @@
                         );
                     }
                 } finally {
-                    if (spinner) spinner.classList.add('is-hidden');
+                    if (spinner) spinner.classList.add('hidden');
                     if (btnText) btnText.textContent = 'Confirm Deposit · ডিপোজিট পাঠান';
                     if (executeBtn) executeBtn.disabled = false;
                 }
@@ -4830,6 +4830,16 @@
                 });
 
                 var btnDepVerify = document.getElementById('btnDepVerifyId');
+                var btnCardLight = document.getElementById('btnLight');
+                var btnCardDark = document.getElementById('btnDark');
+                var btnCardGlass = document.getElementById('depTabGlass');
+                var btnCardObsidian = document.getElementById('depTabObsidian');
+                var btnCardApple = document.getElementById('depTabApple');
+                if (btnCardLight) btnCardLight.addEventListener('click', function () { setDepositCardTheme('light'); });
+                if (btnCardDark) btnCardDark.addEventListener('click', function () { setDepositCardTheme('dark'); });
+                if (btnCardGlass) btnCardGlass.addEventListener('click', function () { setDepositCardVariant('glass'); });
+                if (btnCardObsidian) btnCardObsidian.addEventListener('click', function () { setDepositCardVariant('obsidian'); });
+                if (btnCardApple) btnCardApple.addEventListener('click', function () { setDepositCardVariant('apple'); });
                 var depCopy=document.getElementById('depPlayerIdPill');if(depCopy)depCopy.addEventListener('click',copyDepositPlayerId);setDepositCardVariant('glass');setDepositCardTheme('light');
                 var btnDepChange = document.getElementById('btnDepChangeId');
                 var btnDepExec = document.getElementById('btnDepExecute');
