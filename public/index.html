@@ -851,6 +851,35 @@
 .wd-style-tab{padding:7px 3px;border-radius:9px;font-size:10px;font-weight:800;color:#64748b;transition:all .2s}
 .wd-style-tab.active{background:#059669;color:#fff;box-shadow:0 3px 9px #05966930}
 #wdNamePlateStage{width:100%;display:grid;gap:12px}
+#wdNamePlateControls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:#f3f1ed;border:1px solid rgba(0,0,0,.05)}
+.dark #wdNamePlateControls{background:#0d1117;border-color:rgba(255,255,255,.07)}
+.wd-style-tab{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wd-style-tab.active{background:#fff;color:#111827;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.dark .wd-style-tab{color:#94a3b8}
+.dark .wd-style-tab.active{background:#21262d;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+/* Dark-mode palette: each of the three Withdraw styles has its own dark treatment,
+   matching the Deposit Glass / Obsidian / Apple theme behavior. */
+.dark #wd-card-silk{background:radial-gradient(120% 90% at 100% 0%,rgba(16,185,129,.18) 0%,transparent 65%),linear-gradient(180deg,#182232 0%,#111827 100%)!important;border-color:rgba(52,211,153,.25)!important;box-shadow:0 16px 36px -10px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.06)!important}
+.dark #wd-card-silk .holo-shimmer{background:rgba(52,211,153,.13)!important;border-color:rgba(52,211,153,.28)!important}
+.dark #wd-card-silk .text-emerald-900{color:#a7f3d0!important}
+.dark #wd-card-silk [data-wd-name]{color:#f8fafc!important}
+.dark #wd-card-silk [data-wd-initials]{background:#0f172a!important;color:#fff!important}
+.dark #wd-card-silk [data-wd-change-id]{background:rgba(255,255,255,.08)!important;color:#e2e8f0!important;border-color:rgba(255,255,255,.12)!important}
+.dark #wd-card-silk [data-wd-copy-id]{background:rgba(255,255,255,.07)!important;color:#a7f3d0!important;border-color:rgba(255,255,255,.12)!important}
+.dark #wd-card-silk [data-wd-id]{color:#a7f3d0!important}
+.dark #wd-card-silk .text-emerald-800,.dark #wd-card-silk .text-emerald-700{color:#6ee7b7!important}
+.dark #wd-card-bento{background:#161b22!important;border-color:rgba(255,255,255,.1)!important;box-shadow:0 16px 34px -8px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.05)!important}
+.dark #wd-card-bento>div:nth-of-type(2){background:linear-gradient(135deg,#1f2937,#161b22)!important}
+.dark #wd-card-bento>div:last-child{background:#0d1117!important;border-color:rgba(255,255,255,.08)!important}
+.dark #wd-card-bento [data-wd-name]{color:#f8fafc!important}
+.dark #wd-card-bento .text-emerald-700,.dark #wd-card-bento .text-emerald-800{color:#6ee7b7!important}
+.dark #wd-card-bento .text-slate-500{color:#94a3b8!important}
+.dark #wd-card-bento [data-wd-change-id]{background:#273449!important;color:#e2e8f0!important}
+.dark #wd-card-bento [data-wd-copy-id]{background:#1e293b!important;border-color:rgba(52,211,153,.25)!important}
+.dark #wd-card-bento [data-wd-id]{color:#f8fafc!important}
+.dark #wd-card-bento .bg-white{background:#1f2937!important}
+.dark #wd-card-bento .bg-emerald-600{background:#059669!important}
+@media(prefers-reduced-motion:reduce){#wdNamePlateStage .luxury-card{transition:none}}
 #wdNamePlateStage [data-wd-name]{overflow-wrap:anywhere;white-space:normal;word-break:break-word;max-width:100%}
 #wdNamePlateStage [data-wd-id]{overflow-wrap:anywhere;word-break:break-all}
 #wdNamePlateStage .luxury-card{transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s cubic-bezier(.22,1,.36,1)}
@@ -2164,6 +2193,11 @@
                 <div id="wdPanel2" class="hidden space-y-3">
                     <div class="space-y-2.5">
 <div id="wdNamePlateStage" class="transition-all duration-300">
+<div id="wdNamePlateControls" aria-label="Withdraw player card style">
+  <button type="button" class="wd-style-tab active" data-wd-variant="silk" onclick="selectWithdrawNamePlate('silk')">1. Glass Silk</button>
+  <button type="button" class="wd-style-tab" data-wd-variant="noir" onclick="selectWithdrawNamePlate('noir')">2. Obsidian VIP</button>
+  <button type="button" class="wd-style-tab" data-wd-variant="bento" onclick="selectWithdrawNamePlate('bento')">3. Apple Bento</button>
+</div>
 
         <!-- =============================================================== -->
         <!-- VARIANT 1: EMERALD SILK PASS (APPLE CARD + PORCELAIN MINT)      -->
@@ -4271,14 +4305,26 @@
                 });
             }
 
-            function selectWithdrawNamePlate(variant) {
+            function selectWithdrawNamePlate(variant, remember) {
                 if (!['silk', 'noir', 'bento'].includes(variant)) return;
+                if (remember !== false) {
+                    try { localStorage.setItem('autoPayWithdrawCardVariant', variant); } catch (_) {}
+                }
                 ['silk', 'noir', 'bento'].forEach(function (key) {
                     var card = document.getElementById('wd-card-' + key);
                     var tab = document.querySelector('[data-wd-variant="' + key + '"]');
                     if (card) card.classList.toggle('hidden', key !== variant);
-                    if (tab) tab.classList.toggle('active', key === variant);
+                    if (tab) {
+                        tab.classList.toggle('active', key === variant);
+                        tab.setAttribute('aria-pressed', key === variant ? 'true' : 'false');
+                    }
                 });
+            }
+            try {
+                var savedWithdrawCardVariant = localStorage.getItem('autoPayWithdrawCardVariant');
+                selectWithdrawNamePlate(['silk', 'noir', 'bento'].includes(savedWithdrawCardVariant) ? savedWithdrawCardVariant : 'silk', false);
+            } catch (_) {
+                selectWithdrawNamePlate('silk', false);
             }
             function renderWithdrawNamePlate() {
                 if (!verifiedWithdrawPlayer) return;
