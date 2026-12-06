@@ -3803,7 +3803,7 @@
 
             
             function depositPlayerInitials(name) {
-                var parts=String(name||'').trim().split(/\\s+/).filter(Boolean);
+                var parts=String(name||'').trim().split(/\s+/).filter(Boolean);
                 if(!parts.length)return 'PL';
                 return (parts.length===1?parts[0].slice(0,2):parts[0].charAt(0)+parts[1].charAt(0)).toUpperCase();
             }
