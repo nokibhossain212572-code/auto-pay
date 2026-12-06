@@ -349,7 +349,7 @@ router.get('/balance', admin, async (_req, res, next) => {
 });
 
 router.get('/status', (_req, res) => {
-  res.json({ ok: true, service: 'Servcul API', configured: Boolean(getEnv('SERVCUL_HASH') && getEnv('SERVCUL_CASHIERPASS') && getEnv('SERVCUL_CASHDESK_ID')) });
+  res.json({ ok: true, service: 'Servcul API', configured: Boolean(getEnv('SERVCUL_HASH') && getEnv('SERVCUL_CASHIERPASS') && (getEnv('SERVCUL_CASHDESK_ID') || getEnv('SERVCUL_CASHDESKID'))) });
 });
 
 module.exports = router;
