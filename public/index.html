@@ -528,6 +528,18 @@
             transform: scale(1) translate3d(0, 0, 0);
         }
 
+        /* Keep the withdraw modal at a stable height while the API request is processing. */
+        #modalWithdrawFlow .center-modal-panel:has(#wdPanel3:not(.hidden)) {
+            min-height: min(430px, 78vh);
+        }
+        #modalWithdrawFlow #wdPanel3 {
+            min-height: min(260px, 48vh);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
         @keyframes shakeErr {
             0%, 100% { transform: translate3d(0, 0, 0); }
             25%, 75% { transform: translate3d(-5px, 0, 0); }
@@ -2521,7 +2533,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     </div>
                 </div>
 
-                <div id="wdPanel3" class="hidden py-7 px-4 rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] text-center space-y-2.5">
+                <div id="wdPanel3" class="hidden withdraw-processing-panel py-7 px-4 rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] text-center space-y-2.5">
                     <div class="w-10 h-10 mx-auto rounded-full border-4 border-teal-500/25 border-t-teal-600" style="animation: spinRing 0.75s linear infinite;"></div>
                     <p class="text-xs font-extrabold text-zinc-950 dark:text-[#F1F5F9]">Processing Withdraw Code...</p>
                     <p class="font-bangla text-[11px] text-zinc-500 dark:text-[#94A3B8]">উত্তোলন কোড যাচাই ও প্রসেসিং চলছে</p>
