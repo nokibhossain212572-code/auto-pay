@@ -4474,10 +4474,9 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 if (spinner) spinner.classList.add('is-hidden');
 
                 setWithdrawStep(1);
+                // Open the modal without forcing the Android keyboard to appear.
+                // The player can tap the field when ready; this keeps the modal stable on mobile.
                 openModal('modalWithdrawFlow');
-                setTimeout(function () {
-                    if (idInp) idInp.focus();
-                }, 60);
             }
 
             async function handleWithdrawVerifyId() {
