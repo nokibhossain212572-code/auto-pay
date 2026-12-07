@@ -895,6 +895,59 @@
 @media(max-width:360px){#wdNamePlateStage .luxury-card{padding:12px}#wdNamePlateStage [data-wd-name]{font-size:15px}#wdNamePlateStage [data-wd-id]{font-size:10px}}
 @media(prefers-reduced-motion:reduce){#wdNamePlateStage .avatar-pulse-ring,#wdNamePlateStage .holo-shimmer:after{animation:none}}
 </style>
+
+<style id="ap-transaction-history-theme">
+:root{--ap-bg:#f6f7fb;--ap-card:#fff;--ap-card-border:#e8ecf4;--ap-text:#0f172a;--ap-muted:#64748b;--ap-green:#16a34a;--ap-green-bg:#dcfce7;--ap-red:#dc2626;--ap-red-bg:#fee2e2}
+html.dark{--ap-bg:#0b1120;--ap-card:#131c31;--ap-card-border:#1e293b;--ap-text:#f1f5f9;--ap-muted:#94a3b8;--ap-green:#22c55e;--ap-green-bg:rgba(34,197,94,.16);--ap-red:#f87171;--ap-red-bg:rgba(248,113,113,.16)}
+.ap-history-wrap{color:var(--ap-text);font-family:'Plus Jakarta Sans','Hind Siliguri',sans-serif}
+.ap-filter-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--ap-card);border:1.5px solid var(--ap-card-border);border-radius:999px;overflow:hidden;margin-bottom:12px}
+.ap-tab{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:10px 4px;font-size:12px;font-weight:700;color:var(--ap-text);background:transparent;border:0;border-right:1px solid var(--ap-card-border);cursor:pointer;transition:all .2s ease}
+.ap-tab:last-child{border-right:0}.ap-tab.active{background:#0f172a;color:#fff}html.dark .ap-tab.active{background:#3b82f6;color:#fff}
+.ap-date-drawer{background:var(--ap-card);border:1px solid var(--ap-card-border);border-radius:14px;padding:12px;margin-bottom:12px}
+.ap-date-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.ap-date-field label{display:block;font-size:11px;font-weight:600;color:var(--ap-muted);margin-bottom:4px}
+.ap-date-field input{width:100%;min-width:0;padding:7px 9px;border-radius:8px;border:1px solid var(--ap-card-border);background:var(--ap-bg);color:var(--ap-text);font-size:12px;font-weight:600}
+.ap-date-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}.ap-range-badge{font-size:11px;font-weight:700;color:#2563eb}
+.ap-clear-btn{background:none;border:0;color:#7c3aed;font-size:12px;font-weight:700;cursor:pointer;padding:4px}
+.ap-txn-list{display:flex;flex-direction:column;gap:10px;max-height:410px;overflow-y:auto;padding:0 1px 12px}
+.ap-txn-card{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ap-card);border:1px solid var(--ap-card-border);border-radius:16px;padding:12px 13px;box-shadow:0 2px 8px rgba(15,23,42,.03);cursor:pointer;transition:transform .15s ease,border-color .15s ease}
+.ap-txn-card:active{transform:scale(.985)}.ap-icon-wrap{position:relative;width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ap-icon-wrap.deposit{background:var(--ap-green-bg);color:var(--ap-green)}.ap-icon-wrap.withdraw{background:var(--ap-red-bg);color:var(--ap-red)}
+.ap-mini-1x{position:absolute;bottom:-4px;right:-4px;background:linear-gradient(135deg,#0b4f9f,#1d74d8);color:#fff;font-size:9px;font-weight:900;font-style:italic;padding:1px 4px;border-radius:5px;border:1.5px solid var(--ap-card);line-height:1.1}
+.ap-txn-mid{flex:1;min-width:0}.ap-id-row{display:flex;align-items:center;gap:6px;margin-bottom:4px;min-width:0}
+.ap-player-id{font-size:13px;font-weight:800;color:var(--ap-text);letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-1x-badge{display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0a4d9c,#1677ff);color:#fff;font-size:11px;font-weight:900;font-style:italic;letter-spacing:.4px;padding:2px 7px;border-radius:6px;box-shadow:0 2px 5px rgba(22,119,255,.28);flex-shrink:0;line-height:1.2}
+.ap-ref-row{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ap-muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;min-width:0}
+.ap-ref-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:145px}.ap-copy-btn{background:transparent;border:0;color:var(--ap-muted);padding:2px 4px;border-radius:5px;cursor:pointer;display:inline-flex;align-items:center;flex-shrink:0}
+.ap-copy-btn:hover{color:#2563eb;background:rgba(37,99,235,.1)}.ap-txn-right{text-align:right;flex-shrink:0;max-width:43%}
+.ap-amount{font-size:14px;font-weight:800;margin-bottom:3px;white-space:nowrap}.ap-amount.deposit{color:var(--ap-green)}.ap-amount.withdraw{color:var(--ap-red)}
+.ap-time{font-size:9.5px;color:var(--ap-muted);font-weight:500;white-space:nowrap}
+.ap-receipt-overlay{position:absolute;inset:0;background:rgba(15,23,42,.58);backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center;z-index:30;border-radius:inherit}
+.ap-receipt-card{width:100%;max-width:440px;max-height:90%;overflow-y:auto;background:var(--ap-card);color:var(--ap-text);border-radius:24px 24px 0 0;padding:14px 20px 24px;box-shadow:0 -10px 30px rgba(0,0,0,.2)}
+.ap-receipt-handle{width:40px;height:4px;background:var(--ap-card-border);border-radius:99px;margin:0 auto 12px}
+.ap-receipt-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.ap-receipt-type-pill{font-size:11px;font-weight:800;letter-spacing:.5px;padding:4px 10px;border-radius:999px;background:var(--ap-green-bg);color:var(--ap-green)}
+.ap-close-sm{background:var(--ap-bg);border:1px solid var(--ap-card-border);color:var(--ap-text);width:28px;height:28px;border-radius:50%;cursor:pointer}
+.ap-receipt-amount{font-size:28px;font-weight:900;text-align:center;margin:6px 0 2px}.ap-receipt-status{text-align:center;font-size:12px;font-weight:600;color:var(--ap-green);margin-bottom:16px}
+.ap-receipt-rows{background:var(--ap-bg);border:1px solid var(--ap-card-border);border-radius:14px;padding:10px 14px;margin-bottom:16px}
+.ap-r-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px dashed var(--ap-card-border);font-size:12px}
+.ap-r-row:last-child{border-bottom:0}.ap-r-row>span{color:var(--ap-muted);flex-shrink:0}.ap-r-row strong{text-align:right;overflow-wrap:anywhere}
+.ap-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
+.ap-copy-full-btn{width:100%;padding:12px;border:0;border-radius:12px;background:#0f172a;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
+html.dark .ap-copy-full-btn{background:#2563eb}
+.ap-toast{position:absolute;bottom:24px;left:50%;transform:translate(-50%,20px);background:#0f172a;color:#fff;padding:8px 16px;border-radius:999px;font-size:12px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s ease;z-index:40;white-space:nowrap}
+.ap-toast.show{opacity:1;transform:translate(-50%,0)}
+.ap-summary-card{background:var(--ap-card);border:1px solid var(--ap-card-border);border-radius:18px;overflow:hidden;margin-bottom:12px}
+.ap-summary-top{padding:11px 14px;background:rgba(148,163,184,.08);border-bottom:1px solid var(--ap-card-border);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ap-summary-balance{font-size:15px;font-weight:900;color:var(--ap-text);font-variant-numeric:tabular-nums}
+.ap-summary-totals{display:grid;grid-template-columns:1fr 1fr;position:relative;padding:12px 8px}
+.ap-summary-totals:after{content:"";position:absolute;left:50%;top:10px;bottom:10px;width:1px;background:var(--ap-card-border)}
+.ap-summary-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.ap-summary-cell.deposit{color:var(--ap-green)}.ap-summary-cell.withdraw{color:var(--ap-red)}
+.ap-summary-label{font-size:11px;font-weight:700}.ap-summary-value{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}
+.ap-history-count{display:flex;align-items:center;justify-content:space-between;padding:0 2px 8px;font-size:11px;font-weight:800;color:var(--ap-text)}
+@media(max-width:360px){.ap-txn-card{gap:7px;padding:10px}.ap-icon-wrap{width:36px;height:36px}.ap-amount{font-size:12.5px}.ap-time{font-size:8.5px}.ap-player-id{font-size:12px}}
+</style>
 </head>
 <body class="min-h-screen page-backdrop-light dark:page-backdrop-dark text-zinc-900 dark:text-[#F1F5F9] flex justify-center items-start sm:items-center sm:py-5 transition-colors duration-200">
 
@@ -4509,95 +4562,167 @@
                                 '<div class="min-w-0 flex-1">' +
                                     '<div class="flex items-center justify-between gap-1">' +
                                         '<p class="text-xs font-extrabold text-zinc-950 dark:text-[#F8FAFC] truncate">bKash</p>' +
-                                        '<span id="cashOutCheckBkash" class="w-4 h-4 rounded-full border border-slate-300 dark:border-slate-600 text-transparent text-[9px] font-black flex items-center justify-center shrink-0">✓</span>' +
-                                    '</div>' +
-                                    '<p class="font-bangla text-[10.5px] font-bold text-[#E2136E] dark:text-[#FF7AB8] truncate mt-0.5">বিকাশ ক্যাশ আউট</p>' +
-                                '</div>' +
-                            '</button>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3.5 space-y-3">' +
-                        '<div class="flex items-center justify-between gap-2">' +
-                            '<span id="cashOutSelectedBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F68B1E]/12 text-[#D97706] dark:text-[#FFB057] font-mono text-[10px] font-extrabold">NAGAD PERSONAL</span>' +
-                            '<span class="font-mono text-[10px] text-zinc-500 dark:text-[#94A3B8]">0% FEE</span>' +
-                        '</div>' +
-                        '<div>' +
-                            '<label id="cashOutPhoneLabel" for="cashOutPhone" class="block text-[10px] font-extrabold uppercase text-zinc-500 dark:text-[#94A3B8] mb-1">Nagad Number · নগদ নম্বর *</label>' +
-                            '<input id="cashOutPhone" type="tel" inputmode="numeric" maxlength="11" value="' + esc(defaultNum) + '" placeholder="01XXXXXXXXX" class="w-full rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-300 dark:border-[#253859] px-3 py-2.5 font-mono text-sm font-bold text-zinc-950 dark:text-[#F8FAFC] focus:outline-none focus:border-[#E04F2B]" />' +
-                        '</div>' +
-                        '<div>' +
-                            '<label for="cashOutAmount" class="block text-[10px] font-extrabold uppercase text-zinc-500 dark:text-[#94A3B8] mb-1">Cash Out Amount (BDT) · টাকার পরিমাণ *</label>' +
-                            '<input id="cashOutAmount" type="number" min="50" step="1" placeholder="Enter amount (e.g. 500)" class="w-full rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-300 dark:border-[#253859] px-3 py-2.5 font-mono text-sm font-bold text-zinc-950 dark:text-[#F8FAFC] tabular-nums focus:outline-none focus:border-[#E04F2B]" />' +
-                        '</div>' +
-                        '<button type="button" id="btnConfirmCashOut" class="w-full py-3 rounded-xl bg-[#E04F2B] hover:bg-[#C43E1D] text-white text-xs font-extrabold shadow-goldGlow cursor-pointer transition-transform duration-150 active:scale-[0.98]">' +
-                            'Confirm Cash Out · ক্যাশ আউট নিশ্চিত করুন' +
-                        '</button>' +
-                    '</div>';
-
-                selectedCashOutMethod = 'Nagad';
-                var nagadCard = document.getElementById('cashOutCardNagad');
-                var bkashCard = document.getElementById('cashOutCardBkash');
-                var nagadCheck = document.getElementById('cashOutCheckNagad');
-                var bkashCheck = document.getElementById('cashOutCheckBkash');
-                var selBadge = document.getElementById('cashOutSelectedBadge');
-                var phoneLabel = document.getElementById('cashOutPhoneLabel');
-
-                function applyCashOutSelection(method) {
-                    selectedCashOutMethod = method === 'bKash' ? 'bKash' : 'Nagad';
-                    var isBk = selectedCashOutMethod === 'bKash';
-
-                    if (nagadCard) nagadCard.className = 'cashout-method-card rounded-2xl p-3 flex items-center gap-2.5 text-left cursor-pointer' + (!isBk ? ' is-selected-nagad' : '');
-                    if (bkashCard) bkashCard.className = 'cashout-method-card rounded-2xl p-3 flex items-center gap-2.5 text-left cursor-pointer' + (isBk ? ' is-selected-bkash' : '');
-
-                    if (nagadCheck) {
-                        nagadCheck.className = !isBk
-                            ? 'w-4 h-4 rounded-full bg-[#F68B1E] text-white text-[9px] font-black flex items-center justify-center shrink-0'
-                            : 'w-4 h-4 rounded-full border border-slate-300 dark:border-slate-600 text-transparent text-[9px] font-black flex items-center justify-center shrink-0';
-                    }
-                    if (bkashCheck) {
-                        bkashCheck.className = isBk
-                            ? 'w-4 h-4 rounded-full bg-[#E2136E] text-white text-[9px] font-black flex items-center justify-center shrink-0'
-                            : 'w-4 h-4 rounded-full border border-slate-300 dark:border-slate-600 text-transparent text-[9px] font-black flex items-center justify-center shrink-0';
-                    }
-
-                    if (selBadge) {
-                        selBadge.textContent = isBk ? 'BKASH PERSONAL' : 'NAGAD PERSONAL';
-                        selBadge.className = isBk
-                            ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E2136E]/12 text-[#E2136E] dark:text-[#FF7AB8] font-mono text-[10px] font-extrabold'
-                            : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F68B1E]/12 text-[#D97706] dark:text-[#FFB057] font-mono text-[10px] font-extrabold';
-                    }
-                    if (phoneLabel) {
-                        phoneLabel.textContent = isBk ? 'bKash Number · বিকাশ নম্বর *' : 'Nagad Number · নগদ নম্বর *';
-                    }
+                                        '<span id="cashOutCheckBkash" class="w-4 h-4 rounded-full border border-slate-300 dark:border-slate-600 text-transparent text-[9px] font-black flex items-center justify-center shrink-0">✓</span            function renderHistoryBody(bodyEl) {
+                var filter = state.ledgerFilter || 'ALL';
+                var isCustom = filter === 'CUSTOM';
+                var list = getFilteredTransactions();
+                var allTransactions = state.transactions || [];
+                var totalDeposit = allTransactions.reduce(function (sum, tx) {
+                    return sum + (tx.direction === 'IN' ? Math.max(0, Number(tx.amount) || 0) : 0);
+                }, 0);
+                var totalWithdrawal = allTransactions.reduce(function (sum, tx) {
+                    return sum + (tx.direction === 'OUT' ? Math.max(0, Number(tx.amount) || 0) : 0);
+                }, 0);
+                function escText(value) { return esc(value == null ? '' : String(value)); }
+                function transactionType(tx) { return tx.direction === 'IN' ? 'deposit' : 'withdraw'; }
+                function dateLabel(value) {
+                    if (!value) return '';
+                    var parts = String(value).split('-');
+                    return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : String(value);
                 }
+                var rowsHtml = list.length ? list.map(function (tx, index) {
+                    var isDeposit = tx.direction === 'IN';
+                    var type = transactionType(tx);
+                    var player = escText(tx.playerId || '—');
+                    var reference = escText(tx.txnId || tx.id || '—');
+                    var stamp = escText(tx.timestampDisplay || tx.dateISO || '');
+                    var amount = (isDeposit ? '+' : '-') + '৳' + fmtBDT(tx.amount);
+                    var arrow = isDeposit
+                        ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>'
+                        : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>';
+                    return '<div class="ap-txn-card" data-ap-receipt-index="' + index + '" role="button" tabindex="0">' +
+                        '<div class="ap-icon-wrap ' + type + '">' + arrow + '<span class="ap-mini-1x">1X</span></div>' +
+                        '<div class="ap-txn-mid"><div class="ap-id-row"><span class="ap-player-id">' + player + '</span><span class="ap-1x-badge">1X</span></div>' +
+                        '<div class="ap-ref-row"><span class="ap-ref-text">' + reference + '</span><button type="button" class="ap-copy-btn" data-ap-copy="' + reference + '" aria-label="Copy reference">' +
+                        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div></div>' +
+                        '<div class="ap-txn-right"><div class="ap-amount ' + type + '">' + amount + '</div><div class="ap-time">' + stamp + '</div></div></div>';
+                }).join('') : '<div style="text-align:center;padding:32px 16px;color:var(--ap-muted);font-size:13px;">কোনো ট্রানজেকশন পাওয়া যায়নি · No transactions found</div>';
+                bodyEl.innerHTML =
+                    '<div class="ap-history-wrap">' +
+                    '<section class="ap-summary-card"><div class="ap-summary-top"><span style="font-size:11px;font-weight:600;color:var(--ap-muted)">Available · বর্তমান ব্যালেন্স</span><span class="ap-summary-balance">৳' + fmtBDT(state.balanceBDT) + '</span></div>' +
+                    '<div class="ap-summary-totals"><div class="ap-summary-cell deposit"><span class="ap-summary-label">↓ Deposit</span><span class="ap-summary-value" id="apTotalDeposit">+৳' + fmtBDT(totalDeposit) + '</span></div>' +
+                    '<div class="ap-summary-cell withdraw"><span class="ap-summary-label">↑ Withdrawal</span><span class="ap-summary-value" id="apTotalWithdraw">-৳' + fmtBDT(totalWithdrawal) + '</span></div></div></section>' +
+                    '<div class="ap-filter-bar" role="tablist" aria-label="Transaction filters">' +
+                    '<button type="button" id="tab-all" class="ap-tab ' + (filter === 'ALL' ? 'active' : '') + '" data-filter="all">All</button>' +
+                    '<button type="button" id="tab-deposit" class="ap-tab ' + (filter === 'IN' ? 'active' : '') + '" data-filter="deposit">Deposit</button>' +
+                    '<button type="button" id="tab-withdraw" class="ap-tab ' + (filter === 'OUT' ? 'active' : '') + '" data-filter="withdraw">Withdraw</button>' +
+                    '<button type="button" id="tab-custom" class="ap-tab ' + (isCustom ? 'active' : '') + '" data-filter="custom"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Custom</button></div>' +
+                    '<div id="apCustomDateBox" class="ap-date-drawer" style="display:' + (isCustom ? 'block' : 'none') + '">' +
+                    '<div class="ap-date-inputs"><div class="ap-date-field"><label for="apStartDate">Start Date</label><input type="date" id="apStartDate" value="' + esc(state.dateRangeFrom || '') + '"></div>' +
+                    '<div class="ap-date-field"><label for="apEndDate">End Date</label><input type="date" id="apEndDate" value="' + esc(state.dateRangeTo || '') + '"></div></div>' +
+                    '<div class="ap-date-actions"><span id="apActiveRangeText" class="ap-range-badge">' + (state.dateRangeFrom && state.dateRangeTo ? dateLabel(state.dateRangeFrom) + ' – ' + dateLabel(state.dateRangeTo) : 'Select date range') + '</span>' +
+                    '<button type="button" class="ap-clear-btn" id="apClearDateBtn">Clear</button></div></div>' +
+                    '<div class="ap-history-count"><span>Recent Transactions</span><span>' + list.length + ' RECORDS</span></div>' +
+                    '<div id="apTxnList" class="ap-txn-list">' + rowsHtml + '</div>' +
+                    '<div id="apReceiptSheet" class="ap-receipt-overlay" style="display:none" aria-hidden="true"><div class="ap-receipt-card">' +
+                    '<div class="ap-receipt-handle"></div><div class="ap-receipt-header"><div id="apReceiptBadge" class="ap-receipt-type-pill">DEPOSIT RECEIPT</div><button type="button" class="ap-close-sm" id="apReceiptClose" aria-label="Close receipt">✕</button></div>' +
+                    '<div id="apReceiptAmount" class="ap-receipt-amount"></div><div id="apReceiptStatus" class="ap-receipt-status">● Transaction recorded</div>' +
+                    '<div class="ap-receipt-rows"><div class="ap-r-row"><span>Platform</span><strong><span class="ap-1x-badge">1X</span> Auto Pay PRO</strong></div>' +
+                    '<div class="ap-r-row"><span>Player / Account ID</span><strong id="apReceiptPlayerId"></strong></div><div class="ap-r-row"><span>Reference ID</span><strong class="ap-mono" id="apReceiptRef"></strong></div>' +
+                    '<div class="ap-r-row"><span>Short TXN</span><strong class="ap-mono" id="apReceiptTxn"></strong></div><div class="ap-r-row"><span>Date &amp; Time</span><strong id="apReceiptTime"></strong></div></div>' +
+                    '<button type="button" id="apCopyFullReceiptBtn" class="ap-copy-full-btn">Copy Full Receipt · রিসিট কপি করুন</button></div></div>' +
+                    '<div id="apToast" class="ap-toast">Copied to clipboard!</div></div>';
 
-                if (nagadCard) nagadCard.addEventListener('click', function () { applyCashOutSelection('Nagad'); });
-                if (bkashCard) bkashCard.addEventListener('click', function () { applyCashOutSelection('bKash'); });
+                var filterButtons = bodyEl.querySelectorAll('[data-filter]');
+                filterButtons.forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var value = btn.getAttribute('data-filter');
+                        state.ledgerFilter = value === 'deposit' ? 'IN' : value === 'withdraw' ? 'OUT' : value === 'custom' ? 'CUSTOM' : 'ALL';
+                        saveState();
+                        renderHistoryBody(bodyEl);
+                    });
+                });
 
-                var confirmBtn = document.getElementById('btnConfirmCashOut');
-                if (confirmBtn) {
-                    confirmBtn.addEventListener('click', function () {
-                        notify('bKash/Nagad Cash Out is disabled until a real payout provider is connected. No balance was deducted.', 'বাস্তব পেআউট গেটওয়ে যুক্ত না হওয়া পর্যন্ত bKash/Nagad Cash Out বন্ধ। কোনো টাকা কাটা হয়নি।', 'error');
+                var startInput = bodyEl.querySelector('#apStartDate');
+                var endInput = bodyEl.querySelector('#apEndDate');
+                function applyDates() {
+                    state.dateRangeFrom = startInput ? startInput.value : '';
+                    state.dateRangeTo = endInput ? endInput.value : '';
+                    state.ledgerFilter = 'CUSTOM';
+                    saveState();
+                    renderHistoryBody(bodyEl);
+                }
+                if (startInput) startInput.addEventListener('change', applyDates);
+                if (endInput) endInput.addEventListener('change', applyDates);
+                var clearDate = bodyEl.querySelector('#apClearDateBtn');
+                if (clearDate) clearDate.addEventListener('click', function () {
+                    state.dateRangeFrom = '';
+                    state.dateRangeTo = '';
+                    state.ledgerFilter = 'ALL';
+                    saveState();
+                    renderHistoryBody(bodyEl);
+                });
+
+                var selectedReceipt = null;
+                function closeReceipt() {
+                    var sheet = bodyEl.querySelector('#apReceiptSheet');
+                    if (sheet) { sheet.style.display = 'none'; sheet.setAttribute('aria-hidden', 'true'); }
+                    selectedReceipt = null;
+                }
+                function openReceipt(tx) {
+                    if (!tx) return;
+                    selectedReceipt = tx;
+                    var deposit = tx.direction === 'IN';
+                    var badge = bodyEl.querySelector('#apReceiptBadge');
+                    var amount = bodyEl.querySelector('#apReceiptAmount');
+                    badge.textContent = deposit ? 'DEPOSIT RECEIPT' : 'WITHDRAWAL RECEIPT';
+                    badge.style.background = deposit ? 'var(--ap-green-bg)' : 'var(--ap-red-bg)';
+                    badge.style.color = deposit ? 'var(--ap-green)' : 'var(--ap-red)';
+                    amount.textContent = (deposit ? '+' : '-') + '৳' + fmtBDT(tx.amount);
+                    amount.style.color = deposit ? 'var(--ap-green)' : 'var(--ap-red)';
+                    bodyEl.querySelector('#apReceiptPlayerId').textContent = tx.playerId || '—';
+                    bodyEl.querySelector('#apReceiptRef').textContent = tx.referenceId || tx.txnId || tx.id || '—';
+                    bodyEl.querySelector('#apReceiptTxn').textContent = tx.txnId || tx.id || '—';
+                    bodyEl.querySelector('#apReceiptTime').textContent = tx.timestampDisplay || tx.dateISO || '—';
+                    var sheet = bodyEl.querySelector('#apReceiptSheet');
+                    sheet.style.display = 'flex';
+                    sheet.setAttribute('aria-hidden', 'false');
+                }
+                bodyEl.querySelectorAll('[data-ap-receipt-index]').forEach(function (card, idx) {
+                    card.addEventListener('click', function () { openReceipt(list[idx]); });
+                    card.addEventListener('keydown', function (ev) {
+                        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openReceipt(list[idx]); }
+                    });
+                });
+                bodyEl.querySelectorAll('[data-ap-copy]').forEach(function (btn) {
+                    btn.addEventListener('click', function (ev) {
+                        ev.stopPropagation();
+                        copyTextToClipboard(btn.getAttribute('data-ap-copy') || '');
+                    });
+                });
+                var closeReceiptBtn = bodyEl.querySelector('#apReceiptClose');
+                if (closeReceiptBtn) closeReceiptBtn.addEventListener('click', closeReceipt);
+                var sheetOverlay = bodyEl.querySelector('#apReceiptSheet');
+                if (sheetOverlay) sheetOverlay.addEventListener('click', function (ev) {
+                    if (ev.target === sheetOverlay) closeReceipt();
+                });
+                var copyReceiptBtn = bodyEl.querySelector('#apCopyFullReceiptBtn');
+                if (copyReceiptBtn) copyReceiptBtn.addEventListener('click', function () {
+                    if (!selectedReceipt) return;
+                    var tx = selectedReceipt;
+                    var receiptText = [
+                        'Auto Pay PRO - ' + (tx.direction === 'IN' ? 'DEPOSIT' : 'WITHDRAWAL') + ' RECEIPT',
+                        'Player ID: ' + (tx.playerId || '—'),
+                        'Amount: ' + (tx.direction === 'IN' ? '+' : '-') + '৳' + fmtBDT(tx.amount),
+                        'Reference ID: ' + (tx.referenceId || tx.txnId || tx.id || '—'),
+                        'TXN: ' + (tx.txnId || tx.id || '—'),
+                        'Date & Time: ' + (tx.timestampDisplay || tx.dateISO || '—')
+                    ].join('\n');
+                    copyTextToClipboard(receiptText);
+                });
+                var toast = bodyEl.querySelector('#apToast');
+                if (toast) {
+                    var originalCopy = copyTextToClipboard;
+                    bodyEl.querySelectorAll('[data-ap-copy], #apCopyFullReceiptBtn').forEach(function (el) {
+                        el.addEventListener('click', function () {
+                            toast.textContent = 'Copied to clipboard!';
+                            toast.classList.add('show');
+                            window.setTimeout(function () { toast.classList.remove('show'); }, 1800);
+                        });
                     });
                 }
             }
-
-            function getFilteredTransactions() {
-                var list = state.transactions.slice();
-                if (state.ledgerFilter === 'IN') {
-                    list = list.filter(function (t) { return t.direction === 'IN'; });
-                } else if (state.ledgerFilter === 'OUT') {
-                    list = list.filter(function (t) { return t.direction === 'OUT'; });
-                } else if (state.ledgerFilter === 'CUSTOM') {
-                    if (state.dateRangeFrom) {
-                        list = list.filter(function (t) { return t.dateISO >= state.dateRangeFrom; });
-                    }
-                    if (state.dateRangeTo) {
-                        list = list.filter(function (t) { return t.dateISO <= state.dateRangeTo; });
-                    }
-                }
-                return list;
-            }
+        }
 
             function renderLedgerRowsHtml(list) {
                 if (!list.length) {
