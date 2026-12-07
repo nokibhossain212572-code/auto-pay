@@ -4617,22 +4617,49 @@
                 var f = state.ledgerFilter;
                 var isCustom = f === 'CUSTOM';
                 var list = getFilteredTransactions();
+                var allTransactions = state.transactions || [];
+                var totalDeposit = allTransactions.reduce(function (sum, tx) {
+                    return sum + (tx.direction === 'IN' ? Math.max(0, Number(tx.amount) || 0) : 0);
+                }, 0);
+                var totalWithdrawal = allTransactions.reduce(function (sum, tx) {
+                    return sum + (tx.direction === 'OUT' ? Math.max(0, Number(tx.amount) || 0) : 0);
+                }, 0);
 
                 bodyEl.innerHTML =
-                    '<div class="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859]">' +
-                        '<button type="button" data-ledger-filter="ALL" class="py-1.5 rounded-xl text-[10px] font-extrabold cursor-pointer ' + (f === 'ALL' ? 'bg-zinc-950 dark:bg-[#E04F2B] text-white' : 'text-zinc-600 dark:text-[#94A3B8]') + '">ALL</button>' +
-                        '<button type="button" data-ledger-filter="IN" class="py-1.5 rounded-xl text-[10px] font-extrabold cursor-pointer ' + (f === 'IN' ? 'bg-emerald-600 text-white' : 'text-zinc-600 dark:text-[#94A3B8]') + '">CREDIT</button>' +
-                        '<button type="button" data-ledger-filter="OUT" class="py-1.5 rounded-xl text-[10px] font-extrabold cursor-pointer ' + (f === 'OUT' ? 'bg-[#E04F2B] text-white' : 'text-zinc-600 dark:text-[#94A3B8]') + '">DEBIT</button>' +
-                        '<button type="button" data-ledger-filter="CUSTOM" class="py-1.5 rounded-xl text-[10px] font-extrabold cursor-pointer ' + (isCustom ? 'bg-amber-600 text-white' : 'text-zinc-600 dark:text-[#94A3B8]') + '">DATE</button>' +
-                    '</div>' +
-                    '<div id="customDateFilterBox" class="' + (isCustom ? '' : 'hidden ') + 'rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3 space-y-2">' +
-                        '<div class="grid grid-cols-2 gap-2">' +
-                            '<div><label class="block text-[9.5px] font-bold uppercase text-zinc-400 mb-1">From</label><input id="histFromDate" type="date" value="' + esc(state.dateRangeFrom) + '" class="w-full rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-300 dark:border-[#253859] px-2.5 py-1.5 font-mono text-[11px] font-bold" /></div>' +
-                            '<div><label class="block text-[9.5px] font-bold uppercase text-zinc-400 mb-1">To</label><input id="histToDate" type="date" value="' + esc(state.dateRangeTo) + '" class="w-full rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-300 dark:border-[#253859] px-2.5 py-1.5 font-mono text-[11px] font-bold" /></div>' +
+                    '<div class="space-y-3">' +
+                        '<section class="rounded-[20px] bg-white dark:bg-[#1A243B] border border-slate-200/70 dark:border-slate-800 overflow-hidden shadow-sm">' +
+                            '<div class="px-4 py-2.5 bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">' +
+                                '<span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Available · বর্তমান ব্যালেন্স</span>' +
+                                '<span class="text-[15px] font-extrabold text-slate-900 dark:text-white tabular-nums">৳' + fmtBDT(state.balanceBDT) + '</span>' +
+                            '</div>' +
+                            '<div class="grid grid-cols-2 relative py-3 px-2">' +
+                                '<span class="absolute left-1/2 top-2.5 bottom-2.5 w-px bg-slate-200/80 dark:bg-slate-700/80"></span>' +
+                                '<div class="flex flex-col items-center justify-center">' +
+                                    '<span class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mb-0.5">↓ Deposit</span>' +
+                                    '<span class="text-[16px] font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">+৳' + fmtBDT(totalDeposit) + '</span>' +
+                                '</div>' +
+                                '<div class="flex flex-col items-center justify-center">' +
+                                    '<span class="text-[11px] font-bold text-rose-600 dark:text-rose-400 mb-0.5">↑ Withdrawal</span>' +
+                                    '<span class="text-[16px] font-extrabold text-rose-600 dark:text-rose-400 tabular-nums">-৳' + fmtBDT(totalWithdrawal) + '</span>' +
+                                '</div>' +
+                            '</div>' +
+                        '</section>' +
+                        '<div class="grid grid-cols-4 gap-1 bg-white dark:bg-[#1A243B] rounded-full border border-slate-300/80 dark:border-slate-700 overflow-hidden h-[38px] shadow-sm">' +
+                            '<button type="button" data-ledger-filter="ALL" class="py-1.5 text-[10px] font-extrabold cursor-pointer transition-colors ' + (f === 'ALL' ? 'bg-[#E8E7FA] dark:bg-indigo-950/90 text-slate-950 dark:text-white' : 'text-zinc-600 dark:text-[#94A3B8]') + '">ALL</button>' +
+                            '<button type="button" data-ledger-filter="IN" class="py-1.5 text-[10px] font-extrabold cursor-pointer transition-colors ' + (f === 'IN' ? 'bg-emerald-600 text-white' : 'text-zinc-600 dark:text-[#94A3B8]') + '">CREDIT</button>' +
+                            '<button type="button" data-ledger-filter="OUT" class="py-1.5 text-[10px] font-extrabold cursor-pointer transition-colors ' + (f === 'OUT' ? 'bg-[#E04F2B] text-white' : 'text-zinc-600 dark:text-[#94A3B8]') + '">DEBIT</button>' +
+                            '<button type="button" data-ledger-filter="CUSTOM" class="py-1.5 text-[10px] font-extrabold cursor-pointer transition-colors ' + (isCustom ? 'bg-amber-600 text-white' : 'text-zinc-600 dark:text-[#94A3B8]') + '">DATE</button>' +
                         '</div>' +
-                        '<button type="button" id="btnApplyDateRange" class="w-full py-2 rounded-xl bg-zinc-950 dark:bg-[#E04F2B] text-white text-xs font-extrabold cursor-pointer">Apply Date Range</button>' +
-                    '</div>' +
-                    '<div id="historyLedgerRows" class="space-y-2 max-h-60 overflow-y-auto custom-scroll">' + renderLedgerRowsHtml(list) + '</div>';
+                        '<div id="customDateFilterBox" class="' + (isCustom ? '' : 'hidden ') + 'rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3 space-y-2">' +
+                            '<div class="grid grid-cols-2 gap-2">' +
+                                '<div><label class="block text-[9.5px] font-bold uppercase text-zinc-400 mb-1">From</label><input id="histFromDate" type="date" value="' + esc(state.dateRangeFrom) + '" class="w-full rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-300 dark:border-[#253859] px-2.5 py-1.5 font-mono text-[11px] font-bold" /></div>' +
+                                '<div><label class="block text-[9.5px] font-bold uppercase text-zinc-400 mb-1">To</label><input id="histToDate" type="date" value="' + esc(state.dateRangeTo) + '" class="w-full rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-300 dark:border-[#253859] px-2.5 py-1.5 font-mono text-[11px] font-bold" /></div>' +
+                            '</div>' +
+                            '<button type="button" id="btnApplyDateRange" class="w-full py-2 rounded-xl bg-zinc-950 dark:bg-[#E04F2B] text-white text-xs font-extrabold cursor-pointer">Apply Date Range</button>' +
+                        '</div>' +
+                        '<div class="flex items-center justify-between px-1"><span class="text-[11px] font-extrabold text-slate-700 dark:text-slate-200">Recent Transactions</span><span class="text-[10px] font-bold text-slate-400">' + list.length + ' RECORDS</span></div>' +
+                        '<div id="historyLedgerRows" class="space-y-2 max-h-[42vh] overflow-y-auto custom-scroll pr-0.5">' + renderLedgerRowsHtml(list) + '</div>' +
+                    '</div>';
 
                 bindTxnCopyButtons(document.getElementById('historyLedgerRows'));
 
@@ -4654,11 +4681,7 @@
                         state.dateRangeTo = tInp ? tInp.value : '';
                         state.ledgerFilter = 'CUSTOM';
                         saveState();
-                        var rowsEl = document.getElementById('historyLedgerRows');
-                        if (rowsEl) {
-                            rowsEl.innerHTML = renderLedgerRowsHtml(getFilteredTransactions());
-                            bindTxnCopyButtons(rowsEl);
-                        }
+                        renderHistoryBody(bodyEl);
                         notify('Date filter applied.', 'তারিখ ফিল্টার প্রয়োগ হয়েছে।', 'success');
                     });
                 }
