@@ -4631,8 +4631,6 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     description.textContent = success ? 'উইথড্রল রিকোয়েস্ট সার্ভার থেকে নিশ্চিত হয়েছে' : 'সার্ভার উত্তোলনের অনুরোধ গ্রহণ করেনি';
                 }
                 if (popupButton) popupButton.classList.toggle('hidden', !success);
-                var summary = document.getElementById('wdStep4Summary');
-                if (summary && summary.textContent !== summary) summary.textContent = summary || '';
             }
 
             async function handleWithdrawSubmitCode() {
