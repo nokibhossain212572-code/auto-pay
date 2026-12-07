@@ -2564,10 +2564,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     </div>
 
                     <div id="wdPanel4" class="hidden space-y-3.5 animate-fade-slide">
-                        <div class="bg-emerald-50/80 dark:bg-emerald-950/30 rounded-2xl p-4 border border-emerald-200/80 dark:border-emerald-800/60 text-center">
-                            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-600 text-white">Successful · <span class="font-bengali">সফল</span></span>
-                            <h4 class="text-xl font-extrabold tracking-tight text-emerald-700 dark:text-emerald-400 mt-2">Withdraw Confirmed</h4>
-                            <p class="text-xs text-emerald-800/80 dark:text-emerald-300/80 font-bengali mt-0.5">উইথড্রল রিকোয়েস্ট সার্ভার থেকে নিশ্চিত হয়েছে</p>
+                        <div id="wdResultHeader" class="bg-emerald-50/80 dark:bg-emerald-950/30 rounded-2xl p-4 border border-emerald-200/80 dark:border-emerald-800/60 text-center" aria-live="polite">
+                            <span id="wdResultBadge" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-600 text-white">Successful · <span class="font-bengali">সফল</span></span>
+                            <h4 id="wdResultTitle" class="text-xl font-extrabold tracking-tight text-emerald-700 dark:text-emerald-400 mt-2">Withdraw Confirmed</h4>
+                            <p id="wdResultDescription" class="text-xs text-emerald-800/80 dark:text-emerald-300/80 font-bengali mt-0.5">উইথড্রল রিকোয়েস্ট সার্ভার থেকে নিশ্চিত হয়েছে</p>
                         </div>
                         <div class="bg-white dark:bg-zinc-950/60 rounded-2xl p-3.5 border border-slate-200/80 dark:border-zinc-800">
                             <p id="wdStep4Summary" class="text-xs font-semibold text-slate-700 dark:text-zinc-200 leading-relaxed"></p>
@@ -4603,6 +4603,36 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 await waitForWithdrawProgress(120);
             }
 
+            function setWithdrawResultState(success, summary) {
+                var header = document.getElementById('wdResultHeader');
+                var badge = document.getElementById('wdResultBadge');
+                var title = document.getElementById('wdResultTitle');
+                var description = document.getElementById('wdResultDescription');
+                var popupButton = document.getElementById('btnWdReopenPopup');
+                if (header) header.className = success
+                    ? 'bg-emerald-50/80 dark:bg-emerald-950/30 rounded-2xl p-4 border border-emerald-200/80 dark:border-emerald-800/60 text-center'
+                    : 'bg-rose-50/80 dark:bg-rose-950/30 rounded-2xl p-4 border border-rose-200/80 dark:border-rose-800/60 text-center';
+                if (badge) {
+                    badge.className = success
+                        ? 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-600 text-white'
+                        : 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-600 text-white';
+                    badge.textContent = success ? 'Successful · সফল' : 'Rejected · ব্যর্থ';
+                }
+                if (title) {
+                    title.className = success
+                        ? 'text-xl font-extrabold tracking-tight text-emerald-700 dark:text-emerald-400 mt-2'
+                        : 'text-xl font-extrabold tracking-tight text-rose-700 dark:text-rose-400 mt-2';
+                    title.textContent = success ? 'Withdraw Confirmed' : 'Withdraw Request Rejected';
+                }
+                if (description) {
+                    description.className = success
+                        ? 'text-xs text-emerald-800/80 dark:text-emerald-300/80 font-bengali mt-0.5'
+                        : 'text-xs text-rose-800/80 dark:text-rose-300/80 font-bengali mt-0.5';
+                    description.textContent = success ? 'উইথড্রল রিকোয়েস্ট সার্ভার থেকে নিশ্চিত হয়েছে' : 'সার্ভার উত্তোলনের অনুরোধ গ্রহণ করেনি';
+                }
+                if (popupButton) popupButton.classList.toggle('hidden', !success);
+            }
+
             async function handleWithdrawSubmitCode() {
                 if (payoutSubmitting || payoutOutcomePending) return;
                 if (!verifiedWithdrawPlayer) { setWithdrawStep(1); return; }
@@ -4629,6 +4659,11 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         notify('Payout is still being reconciled. Do not submit this code again.', 'পেআউটের ফলাফল যাচাই চলছে। একই কোড আবার জমা দেবেন না।', 'error');
                         return;
                     }
+                    if (result.status === 'failed' || result.status === 'rejected') {
+                        var rejectedPayout = new Error(result.message || 'The payout request was rejected by the server.');
+                        rejectedPayout.data = result;
+                        throw rejectedPayout;
+                    }
                     if (result.ok !== true || result.status !== 'successful' || !(Number(result.amount) > 0)) {
                         throw new Error(result.message || 'Servcul payout was not confirmed; wallet was not credited.');
                     }
@@ -4644,11 +4679,24 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     var sumEl = document.getElementById('wdStep4Summary');
                     var summaryText = '৳' + fmtBDT(creditedAmount) + ' confirmed by Servcul for ' + verifiedWithdrawPlayer.playerName + '.';
                     if (sumEl) sumEl.textContent = summaryText;
+                    setWithdrawResultState(true, summaryText);
                     showStatusPopup({tone:'success',titleBn:'উত্তোলন সফল',titleEn:'WITHDRAW COMPLETED',desc:summaryText});
                 } catch (error) {
                     if (error.status === 400) CashdeskBotAPI.clearIdempotencyKey('payout');
-                    setWithdrawStep(2);
-                    notify(error.message || 'Payout not confirmed. Wallet was not credited.', 'পেআউট নিশ্চিত হয়নি। ওয়ালেটে টাকা যোগ করা হয়নি।', 'error');
+                    var payoutStatus = error && error.data ? String(error.data.status || '').toLowerCase() : '';
+                    var confirmedFailure = payoutStatus === 'failed' || error.status === 400 || error.status === 422;
+                    if (confirmedFailure) {
+                        await completeWithdrawProgress();
+                        setWithdrawStep(4);
+                        var failureText = (error.message || 'The payout request was rejected by the server.') + ' · কোনো টাকা ওয়ালেটে যোগ হয়নি।';
+                        var failureSummary = document.getElementById('wdStep4Summary');
+                        if (failureSummary) failureSummary.textContent = failureText;
+                        setWithdrawResultState(false, failureText);
+                        showStatusPopup({tone:'error',titleBn:'উত্তোলন ব্যর্থ',titleEn:'WITHDRAW REJECTED',desc:failureText});
+                    } else {
+                        setWithdrawStep(2);
+                        notify(error.message || 'Payout outcome could not be confirmed. Check status before retrying.', 'পেআউটের ফলাফল নিশ্চিত হয়নি। আবার জমা দেওয়ার আগে স্ট্যাটাস যাচাই করুন।', 'error');
+                    }
                 } finally {
                     clearWithdrawProgressTimers();
                     payoutSubmitting = false;
