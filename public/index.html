@@ -546,6 +546,15 @@
             animation: spinOnce 0.45s cubic-bezier(0.22, 1, 0.36, 1);
             will-change: transform;
         }
+        .vault-pass-refresh.is-refreshing #refreshIconSvg {
+            animation: spinRing 0.8s linear infinite;
+            transform-origin: center;
+            will-change: transform;
+        }
+        .vault-pass-refresh.is-refreshing {
+            opacity: 0.8;
+            cursor: wait;
+        }
 
         /* Guaranteed Circular Loading Spinner */
         @keyframes spinRing {
@@ -5127,12 +5136,17 @@ function renderHistoryBody(bodyEl) {
                 var btnRef = document.getElementById('btnRefreshBalance');
                 if (btnRef) {
                     btnRef.addEventListener('click', function () {
+                        if (btnRef.classList.contains('is-refreshing')) return;
                         var icon = document.getElementById('refreshIconSvg');
-                        if (icon) {
-                            icon.classList.remove('animate-spin-once');
-                            void icon.offsetWidth;
-                            icon.classList.add('animate-spin-once');
+                        btnRef.classList.add('is-refreshing');
+                        btnRef.disabled = true;
+                        if (icon) icon.classList.remove('animate-spin-once');
+
+                        function finishBalanceRefresh() {
+                            btnRef.classList.remove('is-refreshing');
+                            btnRef.disabled = false;
                         }
+
                         if (CashdeskBotAPI.configured()) {
                             CashdeskBotAPI.wallet().then(function (res) {
                                 var b = Number(res && res.wallet && res.wallet.balance);
@@ -5145,10 +5159,11 @@ function renderHistoryBody(bodyEl) {
                             }).catch(function () {
                                 renderDashboard();
                                 notify('Balance refreshed.', 'ব্যালেন্স রিফ্রেশ হয়েছে।', 'success');
-                            });
+                            }).finally(finishBalanceRefresh);
                         } else {
                             renderDashboard();
                             notify('Balance refreshed.', 'ব্যালেন্স রিফ্রেশ হয়েছে।', 'success');
+                            finishBalanceRefresh();
                         }
                     });
                 }
