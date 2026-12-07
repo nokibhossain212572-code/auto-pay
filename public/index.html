@@ -593,6 +593,34 @@
             background: rgba(148, 163, 184, 0.32);
             border-radius: 9999px;
         }
+    
+        /* Uploaded Ultra-Luxury Glass-White verified player card */
+        @keyframes autoPayBadgeShimmer {
+            0% { transform: translateX(-140%) skewX(-20deg); }
+            50%, 100% { transform: translateX(220%) skewX(-20deg); }
+        }
+        .shimmer-sweep { position: relative; overflow: hidden; }
+        .shimmer-sweep::after {
+            content: ""; position: absolute; top: 0; left: 0; width: 50%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+            animation: autoPayBadgeShimmer 3.8s infinite ease-in-out;
+        }
+        .card-variant-glass {
+            background: radial-gradient(120% 90% at 100% 0%, rgba(16,185,129,.09) 0%, rgba(255,255,255,0) 65%), linear-gradient(180deg,#FFF 0%,#FAFAFA 100%);
+            border: 1px solid rgba(16,185,129,.24);
+            box-shadow: 0 1px 2px rgba(0,0,0,.03), 0 12px 28px -8px rgba(16,185,129,.12), inset 0 1px 0 rgba(255,255,255,.9);
+        }
+        html.dark .card-variant-glass {
+            background: radial-gradient(120% 90% at 100% 0%, rgba(16,185,129,.18) 0%, rgba(17,24,39,0) 65%), linear-gradient(180deg,#182232 0%,#111827 100%);
+            border: 1px solid rgba(52,211,153,.25);
+            box-shadow: 0 16px 36px -10px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.06);
+        }
+        .luxury-card-transition { transition: all .4s cubic-bezier(.22,1,.36,1); }
+        @media (prefers-reduced-motion: reduce) {
+            .shimmer-sweep::after { animation: none; }
+            .luxury-card-transition { transition: none; }
+        }
+
     </style>
 
     <!-- Immediate Non-Blocking Startup Splash Loader (~1.0s, 35ms interval, 1150ms finish, 1800ms hard safety fallback) -->
@@ -1875,20 +1903,83 @@
                 </div>
 
                 <div id="depVerifiedBox" class="hidden space-y-4 pt-0.5">
-                    <div class="player-name-card rounded-2xl p-4 space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase bg-sky-500/15 text-sky-700 dark:text-sky-300">
-                                VERIFIED PLAYER · প্লেয়ারের নাম
-                            </span>
-                            <button type="button" id="btnDepChangeId" class="px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-white/85 dark:bg-[#16233A] text-zinc-700 dark:text-zinc-200 border border-stone-200 dark:border-[#253859] cursor-pointer">
-                                Change ID
-                            </button>
-                        </div>
-                        <div class="flex items-center justify-between gap-2 pt-0.5">
-                            <p id="depPlayerNameDisplay" class="text-sm font-extrabold text-zinc-950 dark:text-[#F1F5F9] truncate">Player #0</p>
-                            <span id="depPlayerIdPill" class="px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold bg-white/85 dark:bg-[#16233A] text-sky-700 dark:text-sky-300 shrink-0">ID: 0</span>
-                        </div>
-                    </div>
+                    <div
+        id="luxuryNamePlate"
+        class="luxury-card-transition card-variant-glass relative rounded-[20px] p-4 sm:p-5 overflow-hidden select-none"
+      >
+        <!-- Top Row: Metallic/Emerald Verified Shield Pill + Minimalist Change ID Action -->
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div
+            id="verifiedBadge"
+            class="shimmer-sweep inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-semibold tracking-wider uppercase bg-emerald-500/10 dark:bg-emerald-400/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
+          >
+            <!-- Crisp Emerald Verified Shield SVG -->
+            <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+              <path fill-rule="evenodd" d="M12.516 2.17a.75.75 0 00-1.032 0 11.209 11.209 0 01-7.877 3.08.75.75 0 00-.722.515A12.74 12.74 0 002.25 9.75c0 5.942 4.064 10.933 9.563 12.348a.749.749 0 00.374 0c5.499-1.415 9.563-6.406 9.563-12.348 0-1.39-.223-2.73-.635-3.985a.75.75 0 00-.722-.516l-.143.001c-2.996 0-5.717-1.17-7.734-3.08zm3.094 8.016a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" clip-rule="evenodd" />
+            </svg>
+            <span>VERIFIED PLAYER · <span class="font-bengali font-medium tracking-normal">প্লেয়ারের নাম</span></span>
+          </div>
+
+          <button
+            id="btnDepChangeId"
+            type="button"
+            
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-all duration-200 bg-black/[0.04] hover:bg-black/[0.08] dark:bg-white/[0.08] dark:hover:bg-white/[0.14] text-gray-700 dark:text-gray-200 active:scale-95 cursor-pointer"
+          >
+            <span>Change ID</span>
+          </button>
+        </div>
+
+        <!-- Middle Identity Row: Monogram Ring + Crisp Name + Subtitle -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <!-- Monogram Avatar Ring -->
+            <div
+              id="avatarRing"
+              class="relative w-11 h-11 rounded-full p-[2px] bg-gradient-to-tr from-emerald-500 via-teal-400 to-emerald-200 shrink-0 shadow-sm"
+            >
+              <div
+                id="depPlayerInitials"
+                class="w-full h-full rounded-full bg-white dark:bg-[#0F172A] flex items-center justify-center text-[14px] font-bold tracking-tight text-gray-900 dark:text-white"
+              >
+                MR
+              </div>
+            </div>
+
+            <!-- Player Name & Verified Sub-caption -->
+            <div class="min-w-0">
+              <h2
+                id="depPlayerNameDisplay"
+                class="text-[16px] sm:text-[17px] font-bold tracking-[-0.015em] text-gray-900 dark:text-white truncate"
+              >
+                Player Name
+              </h2>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span id="depPlayerStatusSub" class="text-[11.5px] font-medium text-gray-500 dark:text-gray-400 font-bengali">
+                  ভেরিফাইড অ্যাকাউন্ট
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- One-Tap Copyable Player ID Pill -->
+          <button
+            id="depPlayerIdPill"
+            type="button"
+            onclick="copyVerifiedDepositPlayerId()"
+            title="Tap to copy Player ID"
+            class="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-mono font-semibold transition-all duration-200 bg-white/90 hover:bg-white dark:bg-white/[0.07] dark:hover:bg-white/[0.12] text-gray-800 dark:text-emerald-300 border border-black/[0.07] dark:border-white/[0.1] shadow-2xs active:scale-95 cursor-pointer shrink-0"
+          >
+            <span class="text-[10px] font-sans font-semibold uppercase tracking-wider opacity-55">ID</span>
+            <span id="depPlayerIdValue">—</span>
+            <svg class="w-3 h-3 opacity-45 group-hover:opacity-95 transition-opacity" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
 
                     <div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-4 space-y-3">
                         <div class="flex items-center justify-between gap-2">
@@ -3638,6 +3729,23 @@
                 }, 60);
             }
 
+
+            window.autoPayPlayerInitials = function(name) {
+                var words=String(name||'').trim().split(/\s+/).filter(Boolean);
+                if(!words.length)return 'PL';
+                if(words.length===1)return words[0].slice(0,2).toUpperCase();
+                return (words[0][0]+words[1][0]).toUpperCase();
+            };
+            window.copyVerifiedDepositPlayerId = async function() {
+                var id=verifiedDepositPlayer&&verifiedDepositPlayer.playerId;
+                if(!id)return;
+                try {
+                    if(navigator.clipboard&&navigator.clipboard.writeText) await navigator.clipboard.writeText(String(id));
+                    else { var t=document.createElement('textarea');t.value=String(id);t.style.position='fixed';t.style.left='-9999px';document.body.appendChild(t);t.select();document.execCommand('copy');t.remove(); }
+                    notify('Player ID copied: '+id,'Player ID কপি হয়েছে: '+id,'success');
+                } catch (_) { notify('Could not copy Player ID.','Player ID কপি করা যায়নি।','error'); }
+            };
+
             async function handleDepositVerifyId() {
                 var input=document.getElementById('depPlayerIdInput'),btn=document.getElementById('btnDepVerifyId'),btnText=document.getElementById('btnDepVerifyIdText'),spinner=document.getElementById('depVerifySpinner');
                 var rawId=(input&&input.value?input.value:'').trim();
@@ -3649,7 +3757,7 @@
                     verifiedDepositPlayer={playerId:String(profile.playerId||rawId),playerName:String(profile.playerName||'Player #'+rawId)};
                     if(input)input.disabled=true;
                     var nameEl=document.getElementById('depPlayerNameDisplay'),pillEl=document.getElementById('depPlayerIdPill'),boxEl=document.getElementById('depVerifiedBox');
-                    if(nameEl)nameEl.textContent=verifiedDepositPlayer.playerName;if(pillEl)pillEl.textContent='ID: '+verifiedDepositPlayer.playerId;if(boxEl)boxEl.classList.remove('hidden');
+                    if(nameEl)nameEl.textContent=verifiedDepositPlayer.playerName;var idValueEl=document.getElementById('depPlayerIdValue');if(idValueEl)idValueEl.textContent=verifiedDepositPlayer.playerId;if(pillEl)pillEl.setAttribute('aria-label','Copy Player ID '+verifiedDepositPlayer.playerId);var initialsEl=document.getElementById('depPlayerInitials');if(initialsEl)initialsEl.textContent=window.autoPayPlayerInitials(verifiedDepositPlayer.playerName);if(boxEl)boxEl.classList.remove('hidden');
                     notify('Player verified: '+verifiedDepositPlayer.playerName,'প্লেয়ার যাচাই সম্পন্ন: '+verifiedDepositPlayer.playerName,'success');
                 }catch(error){verifiedDepositPlayer=null;notify(error.message||'Player verification failed.','প্লেয়ার যাচাই করা যায়নি।','error');}
                 finally{if(spinner)spinner.classList.add('is-hidden');if(btnText)btnText.textContent='Verify ID';if(btn)btn.disabled=false;}
