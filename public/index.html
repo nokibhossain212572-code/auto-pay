@@ -507,12 +507,14 @@
 
         /* Centered Scale-Fade Modal System */
         .center-modal {
+            display: none !important;
             opacity: 0;
             visibility: hidden;
             pointer-events: none;
             transition: opacity 0.2s ease, visibility 0.2s ease;
         }
         .center-modal.is-open {
+            display: flex !important;
             opacity: 1;
             visibility: visible;
             pointer-events: auto;
@@ -3666,13 +3668,19 @@
 
                     // A single active modal prevents stale backdrops from blocking
                     // dashboard service cards after a modal is dismissed.
-                    document.querySelectorAll('.center-modal.is-open').forEach(function (openEl) {
+                    document.querySelectorAll('.center-modal').forEach(function (openEl) {
                         if (openEl !== el) {
                             openEl.classList.remove('is-open');
                             openEl.setAttribute('aria-hidden', 'true');
+                            openEl.style.display = 'none';
+                            openEl.style.pointerEvents = 'none';
                         }
                     });
 
+                    // Explicit display state prevents an invisible fixed backdrop
+                    // from intercepting dashboard taps in mobile Telegram WebViews.
+                    el.style.display = 'flex';
+                    el.style.pointerEvents = 'auto';
                     el.classList.add('is-open');
                     el.setAttribute('aria-hidden', 'false');
                 } catch (_) {
@@ -3686,6 +3694,8 @@
                     if (el) {
                         el.classList.remove('is-open');
                         el.setAttribute('aria-hidden', 'true');
+                        el.style.pointerEvents = 'none';
+                        el.style.display = 'none';
                     }
                     if (id === 'modalAddFunds') stopAddBalCountdown();
                 } catch (_) {
@@ -3695,9 +3705,11 @@
 
             // Clear any stale modal state restored by mobile WebView page caching.
             window.addEventListener('pageshow', function () {
-                document.querySelectorAll('.center-modal.is-open').forEach(function (el) {
+                document.querySelectorAll('.center-modal').forEach(function (el) {
                     el.classList.remove('is-open');
                     el.setAttribute('aria-hidden', 'true');
+                    el.style.pointerEvents = 'none';
+                    el.style.display = 'none';
                 });
             });
 
