@@ -3662,7 +3662,18 @@
             function openModal(id) {
                 try {
                     var el = document.getElementById(id);
-                    if (el) el.classList.add('is-open');
+                    if (!el) return;
+
+                    // Keep only one modal active so an old backdrop cannot block dashboard taps.
+                    document.querySelectorAll('.center-modal.is-open').forEach(function (openEl) {
+                        if (openEl !== el) {
+                            openEl.classList.remove('is-open');
+                            openEl.setAttribute('aria-hidden', 'true');
+                        }
+                    });
+
+                    el.classList.add('is-open');
+                    el.setAttribute('aria-hidden', 'false');
                 } catch (_) {
                     // Ignore modal open error
                 }
@@ -3671,12 +3682,23 @@
             function closeModal(id) {
                 try {
                     var el = document.getElementById(id);
-                    if (el) el.classList.remove('is-open');
+                    if (el) {
+                        el.classList.remove('is-open');
+                        el.setAttribute('aria-hidden', 'true');
+                    }
                     if (id === 'modalAddFunds') stopAddBalCountdown();
                 } catch (_) {
                     // Ignore modal close error
                 }
             }
+
+            // Clear stale modal state restored by mobile WebView page caching.
+            window.addEventListener('pageshow', function () {
+                document.querySelectorAll('.center-modal.is-open').forEach(function (el) {
+                    el.classList.remove('is-open');
+                    el.setAttribute('aria-hidden', 'true');
+                });
+            });
 
             function showStatusPopup(opts) {
                 var titleBn = document.getElementById('txnStatusTitleBn');
