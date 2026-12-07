@@ -3662,45 +3662,48 @@
             }
 
             function openModal(id) {
-                try {
-                    var el = document.getElementById(id);
-                    if (!el) return;
-
-                    // A single active modal prevents stale backdrops from blocking
-                    // dashboard service cards after a modal is dismissed.
-                    document.querySelectorAll('.center-modal').forEach(function (openEl) {
-                        if (openEl !== el) {
-                            openEl.classList.remove('is-open');
-                            openEl.setAttribute('aria-hidden', 'true');
-                            openEl.style.display = 'none';
-                            openEl.style.pointerEvents = 'none';
-                        }
-                    });
-
-                    // Explicit display state prevents an invisible fixed backdrop
-                    // from intercepting dashboard taps in mobile Telegram WebViews.
-                    el.style.display = 'flex';
-                    el.style.pointerEvents = 'auto';
-                    el.classList.add('is-open');
-                    el.setAttribute('aria-hidden', 'false');
-                } catch (_) {
-                    // Ignore modal open error
+                var el = document.getElementById(id);
+                if (!el) {
+                    console.error('Auto Pay modal not found:', id);
+                    return false;
                 }
+
+                // Hide every other modal first so an old transparent backdrop
+                // cannot sit above the dashboard and swallow taps.
+                document.querySelectorAll('.center-modal').forEach(function (other) {
+                    if (other === el) return;
+                    other.classList.remove('is-open');
+                    other.setAttribute('aria-hidden', 'true');
+                    other.style.setProperty('display', 'none', 'important');
+                    other.style.setProperty('pointer-events', 'none', 'important');
+                    other.style.removeProperty('z-index');
+                });
+
+                el.classList.add('is-open');
+                el.setAttribute('aria-hidden', 'false');
+                // Inline !important is intentional: the stylesheet uses
+                // display:none !important for closed modals and Telegram WebViews
+                // can retain stale computed styles after modal switching.
+                el.style.setProperty('display', 'flex', 'important');
+                el.style.setProperty('visibility', 'visible', 'important');
+                el.style.setProperty('opacity', '1', 'important');
+                el.style.setProperty('pointer-events', 'auto', 'important');
+                el.style.setProperty('z-index', '100001', 'important');
+                return true;
             }
 
             function closeModal(id) {
-                try {
-                    var el = document.getElementById(id);
-                    if (el) {
-                        el.classList.remove('is-open');
-                        el.setAttribute('aria-hidden', 'true');
-                        el.style.pointerEvents = 'none';
-                        el.style.display = 'none';
-                    }
-                    if (id === 'modalAddFunds') stopAddBalCountdown();
-                } catch (_) {
-                    // Ignore modal close error
+                var el = document.getElementById(id);
+                if (el) {
+                    el.classList.remove('is-open');
+                    el.setAttribute('aria-hidden', 'true');
+                    el.style.setProperty('display', 'none', 'important');
+                    el.style.setProperty('pointer-events', 'none', 'important');
+                    el.style.setProperty('visibility', 'hidden', 'important');
+                    el.style.setProperty('opacity', '0', 'important');
+                    el.style.removeProperty('z-index');
                 }
+                if (id === 'modalAddFunds') stopAddBalCountdown();
             }
 
             // Clear any stale modal state restored by mobile WebView page caching.
@@ -4793,9 +4796,8 @@
                 if (titleBnEl) titleBnEl.textContent = info.titleBn;
                 if (balEl) balEl.textContent = '৳' + fmtBDT(state.balanceBDT);
 
-                // Show the shared workflow modal before rendering its dynamic body.
-                // A renderer error must never leave the service card appearing unresponsive.
-                openModal('modalServiceWorkflow');
+                // Render content first, then explicitly reveal the shared modal.
+                // Delegated card routing calls this function from the capture phase.
                 try {
                     if (key === 'cash-out') renderCashOutBody(bodyEl);
                     else if (key === 'history') renderHistoryBody(bodyEl);
@@ -4805,6 +4807,9 @@
                 } catch (error) {
                     console.error('Auto Pay workflow render failed (' + key + '):', error);
                     bodyEl.innerHTML = '<div class="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-center"><p class="text-sm font-extrabold text-amber-700 dark:text-amber-300">এই অংশটি লোড করা যায়নি</p><p class="mt-1 text-xs text-zinc-600 dark:text-slate-300">পেজটি বন্ধ করে আবার চেষ্টা করুন।</p></div>';
+                }
+                if (!openModal('modalServiceWorkflow')) {
+                    notify('Service window could not be opened. Please reload the app.', 'সার্ভিস উইন্ডো খোলা যায়নি। অ্যাপটি রিফ্রেশ করুন।', 'error');
                 }
             }
 
@@ -5214,12 +5219,23 @@
                     });
                 }
 
-                document.querySelectorAll('[data-service]').forEach(function (card) {
-                    card.addEventListener('click', function () {
+                // Use one delegated capture listener instead of binding directly to
+                // each card. This survives dashboard DOM updates and child/icon taps.
+                if (!window.__autoPayServiceCardRoutingBound) {
+                    window.__autoPayServiceCardRoutingBound = true;
+                    document.addEventListener('click', function (ev) {
+                        var target = ev.target;
+                        var card = target && target.closest ? target.closest('[data-service]') : null;
+                        if (!card || !document.getElementById('dashboardMainView') ||
+                            document.getElementById('dashboardMainView').classList.contains('hidden')) return;
                         var key = card.getAttribute('data-service');
+                        if (!key) return;
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
                         openServiceWorkflow(key);
-                    });
-                });
+                    }, true);
+                }
 
                 var btnDepVerify = document.getElementById('btnDepVerifyId');
                 var btnCardGlass = document.getElementById('depTabGlass');
