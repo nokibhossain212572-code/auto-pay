@@ -2201,23 +2201,23 @@ html.dark .ap-copy-full-btn{background:#2563eb}
         </div>
 
         <!-- CENTERED MODAL 5: 4-STEP WITHDRAW FLOW -->
-        <div id="modalWithdrawFlow" class="center-modal fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-            <div class="center-modal-panel w-full max-w-[396px] rounded-3xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-200 dark:border-[#253859] p-4 space-y-3.5 max-h-[88vh] overflow-y-auto custom-scroll shadow-2xl">
-                <div class="flex items-center justify-between gap-2 pb-2 border-b border-stone-200 dark:border-[#253859]">
-                    <div>
-                        <h3 class="text-base font-extrabold text-zinc-950 dark:text-[#F1F5F9]">Withdraw · উইথড্র</h3>
-                        <p class="font-bangla text-[11px] font-semibold text-zinc-500 dark:text-[#94A3B8]">৪-ধাপের প্লেয়ার আইডি উত্তোলন</p>
+        <div id="modalWithdrawFlow" class="center-modal fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="center-modal-panel w-full max-w-[430px] rounded-t-[28px] sm:rounded-[28px] bg-[#fcfcfd] dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 p-4 space-y-3.5 max-h-[92vh] overflow-y-auto custom-scroll shadow-2xl">
+                <div class="w-10 h-1 rounded-full bg-slate-200 dark:bg-zinc-700 mx-auto -mt-1 mb-1"></div>
+                <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-zinc-800">
+                    <div class="min-w-0">
+                        <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/80 text-teal-700 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/60 text-[10px] font-mono font-extrabold tracking-wide">WITHDRAW FLOW</div>
+                        <h3 class="text-[17px] font-extrabold tracking-tight text-slate-900 dark:text-white mt-1">Withdraw Payout · উইথড্র</h3>
+                        <p class="font-bangla text-[11px] font-semibold text-slate-500 dark:text-zinc-400">৪-ধাপের প্লেয়ার আইডি উত্তোলন</p>
                     </div>
-                    <button type="button" data-close-modal="modalWithdrawFlow" aria-label="Close" class="w-8 h-8 rounded-xl bg-[#F3EFE8] dark:bg-[#1C2C48] flex items-center justify-center text-zinc-700 dark:text-[#F1F5F9] cursor-pointer">
-                        ✕
-                    </button>
+                    <button type="button" data-close-modal="modalWithdrawFlow" aria-label="Close Withdraw Flow" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 flex items-center justify-center text-slate-600 dark:text-zinc-300 active:scale-95 transition shrink-0">✕</button>
                 </div>
 
-                <div class="grid grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] text-center">
-                    <div id="wdPill1" class="py-1.5 px-1 rounded-xl bg-teal-600 text-white text-[10px] font-extrabold">1 · Verify</div>
-                    <div id="wdPill2" class="py-1.5 px-1 rounded-xl text-zinc-500 dark:text-[#94A3B8] text-[10px] font-bold">2 · Code</div>
-                    <div id="wdPill3" class="py-1.5 px-1 rounded-xl text-zinc-500 dark:text-[#94A3B8] text-[10px] font-bold">3 · Process</div>
-                    <div id="wdPill4" class="py-1.5 px-1 rounded-xl text-zinc-500 dark:text-[#94A3B8] text-[10px] font-bold">4 · Result</div>
+                <div class="grid grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-slate-100 dark:bg-zinc-800/90 border border-slate-200/80 dark:border-zinc-700 text-center">
+                    <div id="wdPill1" class="py-2 px-1 rounded-xl bg-teal-600 text-white text-[10px] font-extrabold flex items-center justify-center gap-1 shadow-sm">1 · Verify</div>
+                    <div id="wdPill2" class="py-2 px-1 rounded-xl text-zinc-500 dark:text-[#94A3B8] text-[10px] font-bold flex items-center justify-center gap-1">2 · Code</div>
+                    <div id="wdPill3" class="py-2 px-1 rounded-xl text-zinc-500 dark:text-[#94A3B8] text-[10px] font-bold flex items-center justify-center gap-1">3 · Process</div>
+                    <div id="wdPill4" class="py-2 px-1 rounded-xl text-zinc-500 dark:text-[#94A3B8] text-[10px] font-bold flex items-center justify-center gap-1">4 · Result</div>
                 </div>
 
                 <div id="wdPanel1" class="space-y-3">
@@ -4396,10 +4396,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     var panel = document.getElementById('wdPanel' + n);
                     if (pill) {
                         pill.className = n === stepNum
-                            ? 'py-1.5 px-1 rounded-xl bg-teal-600 text-white text-[10px] font-extrabold'
+                            ? 'py-2 px-1 rounded-xl bg-teal-600 text-white text-[10px] font-extrabold flex items-center justify-center gap-1 shadow-sm'
                             : (n < stepNum
-                                ? 'py-1.5 px-1 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 text-[10px] font-bold'
-                                : 'py-1.5 px-1 rounded-xl text-zinc-500 dark:text-[#94A3B8] text-[10px] font-bold');
+                                ? 'py-2 px-1 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 text-[10px] font-bold flex items-center justify-center gap-1'
+                                : 'py-2 px-1 rounded-xl text-zinc-500 dark:text-[#94A3B8] text-[10px] font-bold flex items-center justify-center gap-1');
                     }
                     if (panel) {
                         panel.classList.toggle('hidden', n !== stepNum);
