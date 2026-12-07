@@ -4743,6 +4743,17 @@
             }
 
             function openServiceWorkflow(serviceKey) {
+                // Cash Out is not connected to a real payout provider yet.
+                // Show the disabled notice without opening an overlay modal,
+                // so the dashboard remains immediately usable after the tap.
+                if (serviceKey === 'cash-out') {
+                    notify(
+                        'bKash/Nagad Cash Out is disabled until a real payout provider is connected. No balance was deducted.',
+                        'বাস্তব পেআউট গেটওয়ে যুক্ত না হওয়া পর্যন্ত bKash/Nagad Cash Out বন্ধ। কোনো টাকা কাটা হয়নি।',
+                        'error'
+                    );
+                    return;
+                }
                 if (serviceKey === 'add-balance') {
                     openAddFundsModal();
                     return;
