@@ -528,15 +528,14 @@
             transform: scale(1) translate3d(0, 0, 0);
         }
 
-        /* Keep the withdraw modal at a stable height while the API request is processing. */
+        /* Keep processing compact and centered without collapsing during the API request. */
         #modalWithdrawFlow .center-modal-panel:has(#wdPanel3:not(.hidden)) {
-            min-height: min(430px, 78vh);
+            min-height: 0;
+            max-height: 88dvh;
         }
         #modalWithdrawFlow #wdPanel3:not(.hidden) {
-            min-height: min(260px, 48vh);
             display: flex;
             flex-direction: column;
-            align-items: center;
             justify-content: center;
         }
 
@@ -2205,7 +2204,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
         
         <!-- WITHDRAW FLOW — uploaded preview layout, existing live API preserved -->
         <div id="modalWithdrawFlow" class="center-modal fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4">
-            <div class="center-modal-panel w-full max-w-[430px] max-h-[92dvh] min-h-[min(520px,78dvh)] rounded-[28px] bg-[#fcfcfd] dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-2xl flex flex-col overflow-hidden">
+            <div class="center-modal-panel w-full max-w-[430px] max-h-[92dvh] rounded-[28px] bg-[#fcfcfd] dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-2xl flex flex-col overflow-hidden">
                 <header class="px-4 pt-2.5 pb-3 bg-white dark:bg-zinc-900 border-b border-slate-100 dark:border-zinc-800 shrink-0">
                     <div class="w-10 h-1 rounded-full bg-slate-200 dark:bg-zinc-700 mx-auto mb-2.5"></div>
                     <div class="flex items-center justify-between gap-2">
@@ -2537,29 +2536,29 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         <button type="button" id="btnWdSubmitCode" class="w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-sm shadow-sm active:scale-[0.99] transition disabled:opacity-70">Confirm Withdraw · <span class="font-bengali">উইথড্রল নিশ্চিত করুন</span></button>
                     </div>
 
-                    <div id="wdPanel3" class="hidden space-y-3.5 py-1 animate-fade-slide">
-                        <div class="bg-white dark:bg-zinc-950/60 rounded-2xl p-4 border border-slate-200/80 dark:border-zinc-800">
-                            <div class="flex items-center justify-between mb-1.5">
+                    <div id="wdPanel3" class="hidden space-y-3 py-1 animate-fade-slide">
+                        <div class="bg-white dark:bg-zinc-950/60 rounded-2xl p-3.5 border border-slate-200/80 dark:border-zinc-800">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
                                 <span class="text-xs font-extrabold text-slate-900 dark:text-white">Verifying & Processing Payout</span>
-                                <span class="w-5 h-5 rounded-full border-[3px] border-teal-100 dark:border-teal-950 border-t-teal-600 dark:border-t-teal-400 animate-spin shrink-0"></span>
+                                <span class="text-xs font-mono font-extrabold text-teal-600 dark:text-teal-400 tabular-nums" id="wdProgressText">20%</span>
                             </div>
-                            <p class="text-[11.5px] text-slate-500 dark:text-zinc-400 font-bengali mb-3">প্লেয়ার আইডি, পেআউট কিউ এবং উইথড্রল কোড যাচাই করা হচ্ছে...</p>
+                            <p id="wdProgressMessage" class="text-[11.5px] text-slate-500 dark:text-zinc-400 font-bengali mb-3">প্লেয়ার আইডি যাচাই সম্পন্ন। পেআউট অনুরোধ পাঠানো হচ্ছে...</p>
                             <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
-                                <div class="h-full w-[42%] rounded-full bg-teal-600 animate-pulse"></div>
+                                <div id="wdProgressBar" class="h-full w-[20%] rounded-full bg-teal-600 transition-[width] duration-500 ease-out"></div>
                             </div>
                         </div>
                         <div class="space-y-2">
-                            <div class="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800">
-                                <div class="flex items-center gap-2.5"><span class="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-mono font-bold flex items-center justify-center">✓</span><div><div class="text-xs font-bold text-slate-900 dark:text-white">Player ID Verification</div><div class="text-[10.5px] text-slate-400 font-bengali">প্লেয়ার আইডি যাচাইকরণ</div></div></div>
-                                <span class="text-[10.5px] font-mono font-bold text-emerald-600 dark:text-emerald-400">Verified</span>
+                            <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-white dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800">
+                                <div class="flex items-center gap-2.5 min-w-0"><span id="wdStepIcon1" class="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-mono font-bold flex items-center justify-center shrink-0">✓</span><div class="min-w-0"><div class="text-xs font-bold text-slate-900 dark:text-white">Player ID Verification</div><div class="text-[10.5px] text-slate-400 font-bengali">প্লেয়ার আইডি যাচাইকরণ</div></div></div>
+                                <span id="wdStatus1" class="text-[10.5px] font-mono font-bold text-emerald-600 dark:text-emerald-400 shrink-0">Verified</span>
                             </div>
-                            <div class="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800">
-                                <div class="flex items-center gap-2.5"><span class="w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300 text-xs font-mono font-bold flex items-center justify-center">2</span><div><div class="text-xs font-bold text-slate-900 dark:text-white">Secure Payout Request</div><div class="text-[10.5px] text-slate-400 font-bengali">নিরাপদ পেআউট অনুরোধ</div></div></div>
-                                <span class="text-[10.5px] font-mono font-bold text-teal-600 dark:text-teal-400">Processing</span>
+                            <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-white dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800">
+                                <div class="flex items-center gap-2.5 min-w-0"><span id="wdStepIcon2" class="w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300 text-xs font-mono font-bold flex items-center justify-center shrink-0">2</span><div class="min-w-0"><div class="text-xs font-bold text-slate-900 dark:text-white">Payout Queue Check</div><div class="text-[10.5px] text-slate-400 font-bengali">নিরাপদ পেআউট অনুরোধ</div></div></div>
+                                <span id="wdStatus2" class="text-[10.5px] font-mono font-bold text-teal-600 dark:text-teal-400 shrink-0">Processing</span>
                             </div>
-                            <div class="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800">
-                                <div class="flex items-center gap-2.5"><span class="w-6 h-6 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-500 text-xs font-mono font-bold flex items-center justify-center">3</span><div><div class="text-xs font-bold text-slate-900 dark:text-white">Server Confirmation</div><div class="text-[10.5px] text-slate-400 font-bengali">সার্ভার কনফার্মেশন</div></div></div>
-                                <span class="text-[10.5px] font-mono font-bold text-slate-400">Waiting</span>
+                            <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-white dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800">
+                                <div class="flex items-center gap-2.5 min-w-0"><span id="wdStepIcon3" class="w-6 h-6 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-500 text-xs font-mono font-bold flex items-center justify-center shrink-0">3</span><div class="min-w-0"><div class="text-xs font-bold text-slate-900 dark:text-white">Server Confirmation</div><div class="text-[10.5px] text-slate-400 font-bengali">সার্ভার কনফার্মেশন</div></div></div>
+                                <span id="wdStatus3" class="text-[10.5px] font-mono font-bold text-slate-400 shrink-0">Pending</span>
                             </div>
                         </div>
                     </div>
@@ -4536,6 +4535,49 @@ html.dark .ap-copy-full-btn{background:#2563eb}
 
             var payoutSubmitting = false;
             var payoutOutcomePending = false;
+            var withdrawProgressTimers = [];
+
+            function updateWithdrawProcessing(progress, stage) {
+                var bar = document.getElementById('wdProgressBar');
+                var percent = document.getElementById('wdProgressText');
+                var message = document.getElementById('wdProgressMessage');
+                var labels = [
+                    document.getElementById('wdStatus1'),
+                    document.getElementById('wdStatus2'),
+                    document.getElementById('wdStatus3')
+                ];
+                var icons = [
+                    document.getElementById('wdStepIcon1'),
+                    document.getElementById('wdStepIcon2'),
+                    document.getElementById('wdStepIcon3')
+                ];
+                var states = stage >= 3 ? ['Verified', 'Ready', 'Checked'] : stage === 2 ? ['Verified', 'Ready', 'Validating...'] : stage === 1 ? ['Verified', 'Queuing...', 'Pending'] : ['Verified', 'Processing', 'Pending'];
+                var messages = stage >= 3
+                    ? 'সার্ভার থেকে পেআউট নিশ্চিত হয়েছে।'
+                    : stage === 2
+                        ? 'পেআউট কিউ যাচাই সম্পন্ন। সার্ভার কনফার্মেশনের অপেক্ষা...'
+                        : stage === 1
+                            ? 'পেআউট অনুরোধ কিউতে পাঠানো হচ্ছে...'
+                            : 'প্লেয়ার আইডি যাচাই সম্পন্ন। পেআউট অনুরোধ পাঠানো হচ্ছে...';
+                if (bar) bar.style.width = Math.max(0, Math.min(100, progress)) + '%';
+                if (percent) percent.textContent = Math.max(0, Math.min(100, progress)) + '%';
+                if (message) message.textContent = messages;
+                labels.forEach(function (el, index) {
+                    if (el) el.textContent = states[index];
+                });
+                icons.forEach(function (el, index) {
+                    if (!el) return;
+                    el.textContent = index === 0 || (stage >= 2 && index === 1) || (stage >= 3 && index === 2) ? '✓' : String(index + 1);
+                    el.className = index === 0 || (stage >= 2 && index === 1) || (stage >= 3 && index === 2)
+                        ? 'w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-mono font-bold flex items-center justify-center shrink-0'
+                        : 'w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300 text-xs font-mono font-bold flex items-center justify-center shrink-0';
+                });
+            }
+
+            function clearWithdrawProgressTimers() {
+                withdrawProgressTimers.forEach(function (timer) { clearTimeout(timer); });
+                withdrawProgressTimers = [];
+            }
 
             async function handleWithdrawSubmitCode() {
                 if (payoutSubmitting || payoutOutcomePending) return;
@@ -4546,8 +4588,12 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 if (!code) { notify('Enter a withdraw code.', 'উইথড্র কোড লিখুন।', 'error'); return; }
                 if (!CashdeskBotAPI.configured()) { notify('Secure server login required.', 'সার্ভারে নিরাপদ লগইন প্রয়োজন।', 'error'); return; }
                 payoutSubmitting = true;
+                clearWithdrawProgressTimers();
                 if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Processing... · প্রসেস হচ্ছে'; }
                 setWithdrawStep(3);
+                updateWithdrawProcessing(20, 0);
+                withdrawProgressTimers.push(setTimeout(function () { updateWithdrawProcessing(55, 1); }, 650));
+                withdrawProgressTimers.push(setTimeout(function () { updateWithdrawProcessing(85, 2); }, 1700));
                 try {
                     var result = await CashdeskBotAPI.payout(verifiedWithdrawPlayer.playerId, code);
                     if (result.status === 'unknown' || result.status === 'processing' || result.status === 'pending') {
@@ -4568,6 +4614,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     state.balanceBDT = Number(snapshot.wallet && snapshot.wallet.balance || state.balanceBDT);
                     saveState();
                     renderDashboard();
+                    clearWithdrawProgressTimers();
+                    updateWithdrawProcessing(100, 3);
                     setWithdrawStep(4);
                     var sumEl = document.getElementById('wdStep4Summary');
                     var summaryText = '৳' + fmtBDT(creditedAmount) + ' confirmed by Servcul for ' + verifiedWithdrawPlayer.playerName + '.';
@@ -4578,6 +4626,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     setWithdrawStep(2);
                     notify(error.message || 'Payout not confirmed. Wallet was not credited.', 'পেআউট নিশ্চিত হয়নি। ওয়ালেটে টাকা যোগ করা হয়নি।', 'error');
                 } finally {
+                    clearWithdrawProgressTimers();
                     payoutSubmitting = false;
                     if (submitBtn && !payoutOutcomePending && withdrawStep === 2) {
                         submitBtn.disabled = false;
