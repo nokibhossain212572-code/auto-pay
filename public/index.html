@@ -4759,19 +4759,7 @@
             }
 
             function openServiceWorkflow(serviceKey) {
-                if (serviceKey === 'add-balance') {
-                    openAddFundsModal();
-                    return;
-                }
-                if (serviceKey === 'deposit') {
-                    openDepositModal();
-                    return;
-                }
-                if (serviceKey === 'withdraw') {
-                    openWithdrawModal();
-                    return;
-                }
-
+                var key = String(serviceKey || '').trim().toLowerCase();
                 var metaMap = {
                     'cash-out': { badge: 'OUT', titleEn: 'Cash Out', titleBn: 'বিকাশ ও নগদ ক্যাশ আউট', subEn: 'bKash & Nagad cash-out' },
                     history: { badge: 'LOG', titleEn: 'Transaction History', titleBn: 'লেনদেনের পূর্ণাঙ্গ বিবরণ', subEn: 'Full ledger & receipts' },
@@ -4780,28 +4768,44 @@
                     analysis: { badge: 'STAT', titleEn: 'Analysis', titleBn: 'আয়-ব্যয়ের হিসাব ও বিশ্লেষণ', subEn: 'Cashflow & spending stats' }
                 };
 
-                var info = metaMap[serviceKey] || metaMap.history;
+                if (key === 'add-balance') { openAddFundsModal(); return; }
+                if (key === 'deposit') { openDepositModal(); return; }
+                if (key === 'withdraw') { openWithdrawModal(); return; }
+
+                var info = metaMap[key];
+                var modal = document.getElementById('modalServiceWorkflow');
+                var bodyEl = document.getElementById('wfDynamicBody');
+                if (!info || !modal || !bodyEl) {
+                    console.error('Auto Pay service workflow unavailable:', key);
+                    notify('This service is temporarily unavailable. Please try again.', 'এই অপশনটি এখন খোলা যাচ্ছে না। আবার চেষ্টা করুন।', 'error');
+                    return;
+                }
+
                 var badgeEl = document.getElementById('wfBadge');
                 var subEl = document.getElementById('wfSubEn');
                 var titleEnEl = document.getElementById('wfTitleEn');
                 var titleBnEl = document.getElementById('wfTitleBn');
                 var balEl = document.getElementById('wfBalanceText');
-                var bodyEl = document.getElementById('wfDynamicBody');
 
                 if (badgeEl) badgeEl.textContent = info.badge;
                 if (subEl) subEl.textContent = info.subEn;
                 if (titleEnEl) titleEnEl.textContent = info.titleEn;
                 if (titleBnEl) titleBnEl.textContent = info.titleBn;
                 if (balEl) balEl.textContent = '৳' + fmtBDT(state.balanceBDT);
-                if (!bodyEl) return;
 
-                if (serviceKey === 'cash-out') renderCashOutBody(bodyEl);
-                else if (serviceKey === 'history') renderHistoryBody(bodyEl);
-                else if (serviceKey === 'support') renderSupportBody(bodyEl);
-                else if (serviceKey === 'referral') renderReferralBody(bodyEl);
-                else if (serviceKey === 'analysis') renderAnalysisBody(bodyEl);
-
+                // Show the shared workflow modal before rendering its dynamic body.
+                // A renderer error must never leave the service card appearing unresponsive.
                 openModal('modalServiceWorkflow');
+                try {
+                    if (key === 'cash-out') renderCashOutBody(bodyEl);
+                    else if (key === 'history') renderHistoryBody(bodyEl);
+                    else if (key === 'support') renderSupportBody(bodyEl);
+                    else if (key === 'referral') renderReferralBody(bodyEl);
+                    else if (key === 'analysis') renderAnalysisBody(bodyEl);
+                } catch (error) {
+                    console.error('Auto Pay workflow render failed (' + key + '):', error);
+                    bodyEl.innerHTML = '<div class="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-center"><p class="text-sm font-extrabold text-amber-700 dark:text-amber-300">এই অংশটি লোড করা যায়নি</p><p class="mt-1 text-xs text-zinc-600 dark:text-slate-300">পেজটি বন্ধ করে আবার চেষ্টা করুন।</p></div>';
+                }
             }
 
             function bindEvents() {
