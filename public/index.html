@@ -694,6 +694,25 @@
     }
 
 
+
+        /* Uploaded Withdraw preview: sheet motion and stable mobile layout */
+        @keyframes withdrawSheetRise {
+            from { opacity: 0; transform: translateY(18px) scale(0.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .withdraw-preview-sheet { animation: withdrawSheetRise .24s cubic-bezier(.16,1,.3,1) both; min-height: min(560px, 78dvh); }
+        .withdraw-progress-indeterminate { animation: withdrawProgressSweep 1.25s ease-in-out infinite; }
+        @keyframes withdrawProgressSweep {
+            0% { transform: translateX(-115%); }
+            100% { transform: translateX(255%); }
+        }
+        @media (max-width: 639px) {
+            #modalWithdrawFlow { align-items: flex-end; padding: 0; }
+            #modalWithdrawFlow .withdraw-preview-sheet { width: 100%; max-height: 92dvh; min-height: min(560px, 78dvh); border-radius: 28px 28px 0 0; }
+        }
+        @media (min-width: 640px) {
+            #modalWithdrawFlow .withdraw-preview-sheet { max-height: min(820px, 92dvh); }
+        }
 </style>
 
     <!-- Immediate Non-Blocking Startup Splash Loader (~1.0s, 35ms interval, 1150ms finish, 1800ms hard safety fallback) -->
@@ -2200,63 +2219,62 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             </div>
         </div>
 
-        <!-- CENTERED MODAL 5: 4-STEP WITHDRAW FLOW -->
+        
+        <!-- WITHDRAW FLOW — layout matched to the uploaded four-step preview -->
         <div id="modalWithdrawFlow" class="center-modal fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div class="center-modal-panel w-full max-w-[430px] rounded-t-[28px] sm:rounded-[28px] bg-[#fcfcfd] dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 p-4 space-y-3.5 max-h-[92vh] overflow-y-auto custom-scroll shadow-2xl">
-                <div class="w-10 h-1 rounded-full bg-slate-200 dark:bg-zinc-700 mx-auto -mt-1 mb-1"></div>
-                <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-zinc-800">
-                    <div class="min-w-0">
-                        <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/80 text-teal-700 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/60 text-[10px] font-mono font-extrabold tracking-wide">WITHDRAW FLOW</div>
-                        <h3 class="text-[17px] font-extrabold tracking-tight text-slate-900 dark:text-white mt-1">Withdraw Payout · উইথড্র</h3>
-                        <p class="font-bangla text-[11px] font-semibold text-slate-500 dark:text-zinc-400">৪-ধাপের প্লেয়ার আইডি উত্তোলন</p>
-                    </div>
-                    <button type="button" data-close-modal="modalWithdrawFlow" aria-label="Close Withdraw Flow" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 flex items-center justify-center text-slate-600 dark:text-zinc-300 active:scale-95 transition shrink-0">✕</button>
-                </div>
-
-                <div class="grid grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-slate-100 dark:bg-zinc-800/90 border border-slate-200/80 dark:border-zinc-700 text-center">
-                    <div id="wdPill1" class="py-2 px-1 rounded-xl bg-teal-600 text-white text-[10px] font-extrabold flex items-center justify-center gap-1 shadow-sm">1 · Verify</div>
-                    <div id="wdPill2" class="py-2 px-1 rounded-xl text-zinc-500 dark:text-[#94A3B8] text-[10px] font-bold flex items-center justify-center gap-1">2 · Code</div>
-                    <div id="wdPill3" class="py-2 px-1 rounded-xl text-zinc-500 dark:text-[#94A3B8] text-[10px] font-bold flex items-center justify-center gap-1">3 · Process</div>
-                    <div id="wdPill4" class="py-2 px-1 rounded-xl text-zinc-500 dark:text-[#94A3B8] text-[10px] font-bold flex items-center justify-center gap-1">4 · Result</div>
-                </div>
-
-                <div id="wdPanel1" class="space-y-3">
-                    <div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3 space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="min-w-0">
-                                <span class="text-[9.5px] font-bold uppercase text-zinc-400">CITY · শহর</span>
-                                <p id="wdCityText" class="text-xs font-extrabold text-zinc-950 dark:text-[#F1F5F9] truncate">Pekua</p>
+            <div class="withdraw-preview-sheet center-modal-panel w-full max-w-[430px] max-h-[92dvh] rounded-t-[28px] sm:rounded-[28px] bg-[#fcfcfd] dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-2xl flex flex-col overflow-hidden">
+                <header class="px-4 pt-2.5 pb-3 bg-white dark:bg-zinc-900 border-b border-slate-100 dark:border-zinc-800 shrink-0">
+                    <div class="w-10 h-1 rounded-full bg-slate-200 dark:bg-zinc-700 mx-auto mb-2.5"></div>
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/80 text-teal-700 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/60">WITHDRAW FLOW</span>
+                                <span class="text-[11px] text-slate-500 dark:text-zinc-400 font-bengali">উইথড্রল ভেরিফিকেশন ফ্লো</span>
                             </div>
-                            <button type="button" id="btnWdCopyCity" class="px-2.5 py-1 rounded-lg bg-teal-500/12 text-teal-700 dark:text-teal-300 text-[10.5px] font-extrabold cursor-pointer shrink-0">
-                                Copy City
-                            </button>
+                            <h3 class="text-[17px] font-extrabold tracking-tight text-slate-900 dark:text-white mt-1">Withdraw Payout <span class="font-bengali font-bold text-slate-500 dark:text-zinc-400 text-[15px]">· উইথড্র</span></h3>
                         </div>
-                        <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-stone-100 dark:border-[#1E2E4A]">
-                            <div class="min-w-0">
-                                <span class="text-[9.5px] font-bold uppercase text-zinc-400">STREET · ঠিকানা</span>
-                                <p id="wdStreetText" class="text-xs font-extrabold text-zinc-950 dark:text-[#F1F5F9] truncate">Saved Shop (24/7)</p>
-                            </div>
-                            <button type="button" id="btnWdCopyStreet" class="px-2.5 py-1 rounded-lg bg-teal-500/12 text-teal-700 dark:text-teal-300 text-[10.5px] font-extrabold cursor-pointer shrink-0">
-                                Copy Street
-                            </button>
-                        </div>
+                        <button type="button" data-close-modal="modalWithdrawFlow" aria-label="Close Withdraw Flow" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 flex items-center justify-center active:scale-95 transition shrink-0">✕</button>
                     </div>
+                    <div class="mt-3 grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-zinc-800/90 border border-slate-200/80 dark:border-zinc-700">
+                        <div id="wdPill1" class="py-1.5 px-1 rounded-xl bg-teal-600 text-white text-[10.5px] font-extrabold flex items-center justify-center gap-1 shadow-sm"><span class="font-mono">1.</span><span>Verify</span></div>
+                        <div id="wdPill2" class="py-1.5 px-1 rounded-xl text-zinc-500 dark:text-zinc-400 text-[10.5px] font-bold flex items-center justify-center gap-1"><span class="font-mono">2.</span><span>Code</span></div>
+                        <div id="wdPill3" class="py-1.5 px-1 rounded-xl text-zinc-500 dark:text-zinc-400 text-[10.5px] font-bold flex items-center justify-center gap-1"><span class="font-mono">3.</span><span>Process</span></div>
+                        <div id="wdPill4" class="py-1.5 px-1 rounded-xl text-zinc-500 dark:text-zinc-400 text-[10.5px] font-bold flex items-center justify-center gap-1"><span class="font-mono">4.</span><span>Result</span></div>
+                    </div>
+                </header>
 
-                    <div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3 space-y-2.5">
-                        <label for="wdPlayerIdInput" class="block text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-[#94A3B8]">
-                            PLAYER ID · প্লেয়ার আইডি *
-                        </label>
-                        <input id="wdPlayerIdInput" type="text" inputmode="numeric" value="" autocomplete="off" placeholder="Enter Player ID" class="w-full rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-300 dark:border-[#253859] px-3 py-2 font-mono text-xs font-bold text-zinc-950 dark:text-[#F1F5F9] focus:outline-none focus:border-teal-500" />
-                        <button type="button" id="btnWdVerifyId" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold cursor-pointer inline-flex items-center justify-center gap-2 transition-transform duration-150 active:scale-[0.98] disabled:opacity-80">
+                <div class="p-4 overflow-y-auto flex-1 min-h-0 custom-scroll">
+                    <div id="wdPanel1" class="space-y-3.5 animate-fade-slide">
+                        <div class="bg-white dark:bg-zinc-950/60 rounded-2xl p-3.5 border border-slate-200/80 dark:border-zinc-800 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-zinc-800">
+                                <div class="min-w-0">
+                                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">CITY · <span class="font-bengali">শহর</span></div>
+                                    <div id="wdCityText" class="text-[13.5px] font-extrabold text-slate-900 dark:text-white">Pekua</div>
+                                </div>
+                                <button type="button" id="btnWdCopyCity" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 active:scale-95 transition shrink-0">Copy City</button>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">STREET · <span class="font-bengali">ঠিকানা</span></div>
+                                    <div id="wdStreetText" class="text-[13.5px] font-extrabold text-slate-900 dark:text-white truncate">Saved Shop (24/7)</div>
+                                </div>
+                                <button type="button" id="btnWdCopyStreet" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 active:scale-95 transition shrink-0">Copy Street</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-zinc-950/60 rounded-2xl p-3.5 border border-slate-200/80 dark:border-zinc-800 space-y-2">
+                            <label for="wdPlayerIdInput" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-zinc-300">PLAYER ID · <span class="font-bengali">প্লেয়ার আইডি *</span></label>
+                            <input id="wdPlayerIdInput" type="text" inputmode="numeric" value="" autocomplete="off" placeholder="Enter Player ID" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white font-mono text-sm font-bold tracking-wide focus:outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 transition" />
+                        </div>
+                        <button type="button" id="btnWdVerifyId" class="w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-sm shadow-sm active:scale-[0.99] transition flex items-center justify-center gap-2 disabled:opacity-70">
                             <span id="wdVerifySpinner" class="verify-circle-spinner is-hidden" aria-hidden="true"></span>
-                            <span id="btnWdVerifyIdText">Verify Player ID · প্লেয়ার যাচাই করুন</span>
+                            <span id="btnWdVerifyIdText">Verify Player ID · <span class="font-bengali">প্লেয়ার যাচাই করুন</span></span>
                         </button>
                     </div>
-                </div>
 
-                <div id="wdPanel2" class="hidden space-y-3">
-                    <div class="space-y-2.5">
-<div id="wdNamePlateStage" class="transition-all duration-300">
+                    <div id="wdPanel2" class="hidden space-y-3.5 animate-fade-slide">
+                        <div class="space-y-2.5">
+                            <div id="wdNamePlateStage" class="transition-all duration-300">
 <div id="wdNamePlateControls" aria-label="Withdraw player card style">
   <button type="button" class="wd-style-tab active" data-wd-variant="silk">1. Glass Silk</button>
   <button type="button" class="wd-style-tab" data-wd-variant="noir">2. Obsidian VIP</button>
@@ -2521,41 +2539,61 @@ html.dark .ap-copy-full-btn{background:#2563eb}
         <!-- =============================================================== -->
         
                     </div>
-
-                    <div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3 space-y-2.5">
-                        <label for="wdCodeInput" class="block text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-[#94A3B8]">
-                            WITHDRAW CODE · উত্তোলন কোড *
-                        </label>
-                        <input id="wdCodeInput" type="text" value="" autocomplete="off" placeholder="Enter withdraw code" class="w-full rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-300 dark:border-[#253859] px-3 py-2 font-mono text-xs font-bold text-zinc-950 dark:text-[#F1F5F9] focus:outline-none focus:border-teal-500" />
-                        <button type="button" id="btnWdSubmitCode" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold cursor-pointer">
-                            Confirm Withdraw · উত্তোলন নিশ্চিত করুন
-                        </button>
+                        </div>
+                        <div class="bg-white dark:bg-zinc-950/60 rounded-2xl p-3.5 border border-slate-200/80 dark:border-zinc-800 space-y-2.5">
+                            <label for="wdCodeInput" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-zinc-300">WITHDRAW CODE · <span class="font-bengali">উইথড্রল কোড *</span></label>
+                            <input id="wdCodeInput" type="text" value="" autocomplete="off" placeholder="Enter withdraw code" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white font-mono text-sm font-bold uppercase tracking-wider focus:outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 transition" />
+                            <p class="text-[11px] text-slate-400 dark:text-zinc-500 font-bengali">আপনার আসল উইথড্রল কোড লিখুন</p>
+                        </div>
+                        <button type="button" id="btnWdSubmitCode" class="w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-sm shadow-sm active:scale-[0.99] transition disabled:opacity-70">Confirm Withdraw · <span class="font-bengali">উইথড্রল নিশ্চিত করুন</span></button>
                     </div>
-                </div>
 
-                <div id="wdPanel3" class="hidden withdraw-processing-panel py-7 px-4 rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] text-center space-y-2.5">
-                    <div class="w-10 h-10 mx-auto rounded-full border-4 border-teal-500/25 border-t-teal-600" style="animation: spinRing 0.75s linear infinite;"></div>
-                    <p class="text-xs font-extrabold text-zinc-950 dark:text-[#F1F5F9]">Processing Withdraw Code...</p>
-                    <p class="font-bangla text-[11px] text-zinc-500 dark:text-[#94A3B8]">উত্তোলন কোড যাচাই ও প্রসেসিং চলছে</p>
-                </div>
+                    <div id="wdPanel3" class="hidden space-y-3.5 py-1 animate-fade-slide">
+                        <div class="bg-white dark:bg-zinc-950/60 rounded-2xl p-4 border border-slate-200/80 dark:border-zinc-800">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-extrabold text-slate-900 dark:text-white">Verifying & Processing Payout</span>
+                                <span class="text-xs font-mono font-extrabold text-teal-600 dark:text-teal-400">...</span>
+                            </div>
+                            <p class="text-[11.5px] text-slate-500 dark:text-zinc-400 font-bengali mb-3">প্লেয়ার আইডি, পেআউট কিউ এবং উইথড্রল কোড যাচাই করা হচ্ছে...</p>
+                            <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
+                                <div class="withdraw-progress-indeterminate h-full w-[42%] rounded-full bg-teal-600"></div>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800">
+                                <div class="flex items-center gap-2.5"><span class="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-mono font-bold flex items-center justify-center">✓</span><div><div class="text-xs font-bold text-slate-900 dark:text-white">Player ID Verification</div><div class="text-[10.5px] text-slate-400 font-bengali">প্লেয়ার আইডি যাচাইকরণ</div></div></div>
+                                <span class="text-[10.5px] font-mono font-bold text-emerald-600 dark:text-emerald-400">Verified</span>
+                            </div>
+                            <div class="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800">
+                                <div class="flex items-center gap-2.5"><span class="w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300 text-xs font-mono font-bold flex items-center justify-center">2</span><div><div class="text-xs font-bold text-slate-900 dark:text-white">Secure Payout Request</div><div class="text-[10.5px] text-slate-400 font-bengali">নিরাপদ পেআউট অনুরোধ</div></div></div>
+                                <span class="text-[10.5px] font-mono font-bold text-teal-600 dark:text-teal-400">Processing</span>
+                            </div>
+                            <div class="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800">
+                                <div class="flex items-center gap-2.5"><span class="w-6 h-6 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-500 text-xs font-mono font-bold flex items-center justify-center">3</span><div><div class="text-xs font-bold text-slate-900 dark:text-white">Server Confirmation</div><div class="text-[10.5px] text-slate-400 font-bengali">সার্ভার কনফার্মেশন</div></div></div>
+                                <span class="text-[10.5px] font-mono font-bold text-slate-400">Waiting</span>
+                            </div>
+                        </div>
+                    </div>
 
-                <div id="wdPanel4" class="hidden rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3 space-y-2.5">
-                    <p id="wdStep4Summary" class="text-xs font-semibold text-zinc-700 dark:text-[#F1F5F9]"></p>
-                    <div class="flex items-center gap-2">
-                        <button type="button" id="btnWdReopenPopup" class="flex-1 py-2 rounded-xl bg-zinc-950 dark:bg-teal-600 text-white text-xs font-extrabold cursor-pointer">
-                            View Result Pop-Up
-                        </button>
-                        <button type="button" id="btnWdRestart" class="px-3 py-2 rounded-xl bg-[#F3EFE8] dark:bg-[#1C2C48] text-xs font-bold cursor-pointer">
-                            New Withdraw
-                        </button>
+                    <div id="wdPanel4" class="hidden space-y-3.5 animate-fade-slide">
+                        <div class="bg-emerald-50/80 dark:bg-emerald-950/30 rounded-2xl p-4 border border-emerald-200/80 dark:border-emerald-800/60 text-center">
+                            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-600 text-white">Successful · <span class="font-bengali">সফল</span></span>
+                            <h4 class="text-xl font-extrabold tracking-tight text-emerald-700 dark:text-emerald-400 mt-2">Withdraw Confirmed</h4>
+                            <p class="text-xs text-emerald-800/80 dark:text-emerald-300/80 font-bengali mt-0.5">উইথড্রল রিকোয়েস্ট সার্ভার থেকে নিশ্চিত হয়েছে</p>
+                        </div>
+                        <div class="bg-white dark:bg-zinc-950/60 rounded-2xl p-3.5 border border-slate-200/80 dark:border-zinc-800">
+                            <p id="wdStep4Summary" class="text-xs font-semibold text-slate-700 dark:text-zinc-200 leading-relaxed"></p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" id="btnWdReopenPopup" class="py-2.5 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shadow-sm active:scale-[0.99] transition">View Result Pop-Up</button>
+                            <button type="button" id="btnWdRestart" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-800 dark:text-zinc-200 text-xs font-extrabold active:scale-[0.99] transition">New Withdraw</button>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        </div>
-
-        <!-- CENTERED MODAL 6: TRANSACTION STATUS POP-UP -->
+<!-- CENTERED MODAL 6: TRANSACTION STATUS POP-UP -->
         <div id="modalTxnStatus" class="center-modal fixed inset-0 z-[60] bg-black/75 flex items-center justify-center p-4">
             <div class="center-modal-panel w-full max-w-[356px] rounded-3xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-200 dark:border-[#253859] p-5 text-center space-y-3.5 shadow-2xl">
                 <div id="txnStatusIcon" class="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl font-black">✓</div>
