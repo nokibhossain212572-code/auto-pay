@@ -695,24 +695,6 @@
 
 
 
-        /* Uploaded Withdraw preview: sheet motion and stable mobile layout */
-        @keyframes withdrawSheetRise {
-            from { opacity: 0; transform: translateY(18px) scale(0.985); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        .withdraw-preview-sheet { animation: withdrawSheetRise .24s cubic-bezier(.16,1,.3,1) both; min-height: min(560px, 78dvh); }
-        .withdraw-progress-indeterminate { animation: withdrawProgressSweep 1.25s ease-in-out infinite; }
-        @keyframes withdrawProgressSweep {
-            0% { transform: translateX(-115%); }
-            100% { transform: translateX(255%); }
-        }
-        @media (max-width: 639px) {
-            #modalWithdrawFlow { align-items: flex-end; padding: 0; }
-            #modalWithdrawFlow .withdraw-preview-sheet { width: 100%; max-height: 92dvh; min-height: min(560px, 78dvh); border-radius: 28px 28px 0 0; }
-        }
-        @media (min-width: 640px) {
-            #modalWithdrawFlow .withdraw-preview-sheet { max-height: min(820px, 92dvh); }
-        }
 </style>
 
     <!-- Immediate Non-Blocking Startup Splash Loader (~1.0s, 35ms interval, 1150ms finish, 1800ms hard safety fallback) -->
@@ -2220,9 +2202,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
         </div>
 
         
-        <!-- WITHDRAW FLOW — layout matched to the uploaded four-step preview -->
-        <div id="modalWithdrawFlow" class="center-modal fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div class="withdraw-preview-sheet center-modal-panel w-full max-w-[430px] max-h-[92dvh] rounded-t-[28px] sm:rounded-[28px] bg-[#fcfcfd] dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-2xl flex flex-col overflow-hidden">
+        
+        <!-- WITHDRAW FLOW — uploaded preview layout, existing live API preserved -->
+        <div id="modalWithdrawFlow" class="center-modal fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4">
+            <div class="center-modal-panel w-full max-w-[430px] max-h-[92dvh] min-h-[min(520px,78dvh)] rounded-[28px] bg-[#fcfcfd] dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-2xl flex flex-col overflow-hidden">
                 <header class="px-4 pt-2.5 pb-3 bg-white dark:bg-zinc-900 border-b border-slate-100 dark:border-zinc-800 shrink-0">
                     <div class="w-10 h-1 rounded-full bg-slate-200 dark:bg-zinc-700 mx-auto mb-2.5"></div>
                     <div class="flex items-center justify-between gap-2">
@@ -2236,10 +2219,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         <button type="button" data-close-modal="modalWithdrawFlow" aria-label="Close Withdraw Flow" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 flex items-center justify-center active:scale-95 transition shrink-0">✕</button>
                     </div>
                     <div class="mt-3 grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-zinc-800/90 border border-slate-200/80 dark:border-zinc-700">
-                        <div id="wdPill1" class="py-1.5 px-1 rounded-xl bg-teal-600 text-white text-[10.5px] font-extrabold flex items-center justify-center gap-1 shadow-sm"><span class="font-mono">1.</span><span>Verify</span></div>
-                        <div id="wdPill2" class="py-1.5 px-1 rounded-xl text-zinc-500 dark:text-zinc-400 text-[10.5px] font-bold flex items-center justify-center gap-1"><span class="font-mono">2.</span><span>Code</span></div>
-                        <div id="wdPill3" class="py-1.5 px-1 rounded-xl text-zinc-500 dark:text-zinc-400 text-[10.5px] font-bold flex items-center justify-center gap-1"><span class="font-mono">3.</span><span>Process</span></div>
-                        <div id="wdPill4" class="py-1.5 px-1 rounded-xl text-zinc-500 dark:text-zinc-400 text-[10.5px] font-bold flex items-center justify-center gap-1"><span class="font-mono">4.</span><span>Result</span></div>
+                        <div id="wdPill1" class="py-1.5 px-1 rounded-xl bg-teal-600 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-sm"><span class="font-mono">1.</span><span>Verify</span></div>
+                        <div id="wdPill2" class="py-1.5 px-1 rounded-xl text-zinc-500 dark:text-zinc-400 text-[11px] font-bold flex items-center justify-center gap-1"><span class="font-mono">2.</span><span>Code</span></div>
+                        <div id="wdPill3" class="py-1.5 px-1 rounded-xl text-zinc-500 dark:text-zinc-400 text-[11px] font-bold flex items-center justify-center gap-1"><span class="font-mono">3.</span><span>Process</span></div>
+                        <div id="wdPill4" class="py-1.5 px-1 rounded-xl text-zinc-500 dark:text-zinc-400 text-[11px] font-bold flex items-center justify-center gap-1"><span class="font-mono">4.</span><span>Result</span></div>
                     </div>
                 </header>
 
@@ -2273,6 +2256,12 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     </div>
 
                     <div id="wdPanel2" class="hidden space-y-3.5 animate-fade-slide">
+                        <div class="bg-emerald-50/75 dark:bg-emerald-950/25 rounded-2xl p-3.5 border border-emerald-200/80 dark:border-emerald-800/60">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="inline-flex items-center gap-1 text-[10.5px] font-extrabold text-emerald-700 dark:text-emerald-400 bg-white dark:bg-zinc-900 px-2.5 py-0.5 rounded-full border border-emerald-200/80 dark:border-emerald-800/60">✓ Verified Account · <span class="font-bengali">যাচাইকৃত অ্যাকাউন্ট</span></span>
+                                <button type="button" id="btnWdBackToStep1" class="text-[11px] font-extrabold text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white underline underline-offset-2 shrink-0">Change ID</button>
+                            </div>
+                        </div>
                         <div class="space-y-2.5">
                             <div id="wdNamePlateStage" class="transition-all duration-300">
 <div id="wdNamePlateControls" aria-label="Withdraw player card style">
@@ -2552,11 +2541,11 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         <div class="bg-white dark:bg-zinc-950/60 rounded-2xl p-4 border border-slate-200/80 dark:border-zinc-800">
                             <div class="flex items-center justify-between mb-1.5">
                                 <span class="text-xs font-extrabold text-slate-900 dark:text-white">Verifying & Processing Payout</span>
-                                <span class="text-xs font-mono font-extrabold text-teal-600 dark:text-teal-400">...</span>
+                                <span class="w-5 h-5 rounded-full border-[3px] border-teal-100 dark:border-teal-950 border-t-teal-600 dark:border-t-teal-400 animate-spin shrink-0"></span>
                             </div>
                             <p class="text-[11.5px] text-slate-500 dark:text-zinc-400 font-bengali mb-3">প্লেয়ার আইডি, পেআউট কিউ এবং উইথড্রল কোড যাচাই করা হচ্ছে...</p>
                             <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
-                                <div class="withdraw-progress-indeterminate h-full w-[42%] rounded-full bg-teal-600"></div>
+                                <div class="h-full w-[42%] rounded-full bg-teal-600" style="animation: withdrawProcessSweep 1.25s ease-in-out infinite;"></div>
                             </div>
                         </div>
                         <div class="space-y-2">
@@ -4435,10 +4424,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     var panel = document.getElementById('wdPanel' + n);
                     if (pill) {
                         pill.className = n === stepNum
-                            ? 'py-2 px-1 rounded-xl bg-teal-600 text-white text-[10px] font-extrabold flex items-center justify-center gap-1 shadow-sm'
+                            ? 'py-1.5 px-1 rounded-xl bg-teal-600 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-sm'
                             : (n < stepNum
-                                ? 'py-2 px-1 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 text-[10px] font-bold flex items-center justify-center gap-1'
-                                : 'py-2 px-1 rounded-xl text-zinc-500 dark:text-[#94A3B8] text-[10px] font-bold flex items-center justify-center gap-1');
+                                ? 'py-1.5 px-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 text-[11px] font-extrabold flex items-center justify-center gap-1 border border-emerald-200/70 dark:border-emerald-800/60'
+                                : 'py-1.5 px-1 rounded-xl text-zinc-500 dark:text-zinc-400 text-[11px] font-bold flex items-center justify-center gap-1');
                     }
                     if (panel) {
                         panel.classList.toggle('hidden', n !== stepNum);
