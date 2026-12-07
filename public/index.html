@@ -3656,23 +3656,48 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 var opts = options || {};
                 var compact = Boolean(opts.compact);
                 var isCredit = tx.direction === 'IN';
-                var pid = esc(tx.playerId || '1252431719');
-                var txnCode = esc(tx.txnId || tx.id || 'D6BABPQ');
+                var pid = esc(tx.playerId || '—');
+                var txnCode = esc(tx.txnId || tx.id || '—');
+                var reference = esc(tx.referenceId || tx.txnId || tx.id || '—');
                 var badgeLabel = esc(tx.multiplierBadge || '1X');
-                var stampText = esc(tx.timestampDisplay || '21.11.2026 / 17:07:00');
+                var stampText = esc(tx.timestampDisplay || tx.dateISO || '');
                 var amountFormatted = (isCredit ? '+' : '-') + '৳' + fmtBDT(tx.amount);
-
                 var statusWord = isCredit ? 'Deposit' : 'Cash Out';
                 var statusColorClass = isCredit
                     ? 'text-emerald-600 dark:text-emerald-400'
                     : 'text-[#E04F2B] dark:text-[#FF7AB8]';
-
                 var amountColorClass = isCredit
                     ? 'text-emerald-600 dark:text-emerald-400'
                     : 'text-zinc-950 dark:text-[#F8FAFC]';
 
+                if (compact) {
+                    var activityBadge = isCredit ? badgeLabel : 'OUT';
+                    var activityBadgeClass = isCredit
+                        ? 'bg-[#0B4F9F] text-white'
+                        : 'bg-rose-600 text-white';
+                    return (
+                        '<article class="ap-activity-card rounded-xl bg-white dark:bg-[#0B1222] border border-stone-200/90 dark:border-[#24395C] px-2.5 py-2 shadow-sm">' +
+                            '<div class="flex items-center justify-between gap-2 min-w-0">' +
+                                '<div class="flex items-center gap-1.5 min-w-0">' +
+                                    '<span class="shrink-0 px-1.5 py-0.5 rounded-md font-mono text-[9px] font-black tracking-wide ' + activityBadgeClass + '">' + activityBadge + '</span>' +
+                                    '<span class="min-w-0 truncate font-mono text-[10.5px] font-bold text-slate-600 dark:text-slate-300" title="' + reference + '">' + reference + '</span>' +
+                                    '<button type="button" data-copy-value="' + reference + '" title="Copy Reference ID" aria-label="Copy reference ID" class="inline-flex shrink-0 items-center justify-center w-5 h-5 rounded-md text-slate-400 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-[#16233A] cursor-pointer">' +
+                                        '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
+                                    '</button>' +
+                                '</div>' +
+                                '<span class="shrink-0 font-mono text-[12px] font-extrabold tabular-nums ' + amountColorClass + '">' + amountFormatted + '</span>' +
+                            '</div>' +
+                            '<div class="mt-1.5 pt-1.5 border-t border-stone-100 dark:border-[#1B2C47] flex items-center justify-between gap-2">' +
+                                '<span class="shrink-0 text-[10px] font-bold ' + statusColorClass + '">' + statusWord + '</span>' +
+                                '<span class="min-w-0 truncate font-mono text-[9.5px] text-slate-400 dark:text-slate-400" title="' + reference + '">' + reference + '</span>' +
+                                '<span class="shrink-0 font-mono text-[9px] font-medium text-slate-400 dark:text-slate-400 tabular-nums">' + stampText + '</span>' +
+                            '</div>' +
+                        '</article>'
+                    );
+                }
+
                 return (
-                    '<div class="rounded-2xl bg-white dark:bg-[#0B1222] border border-stone-200/90 dark:border-[#24395C] ' + (compact ? 'p-2.5' : 'p-3') + ' space-y-2 shadow-2xs">' +
+                    '<div class="rounded-2xl bg-white dark:bg-[#0B1222] border border-stone-200/90 dark:border-[#24395C] p-3 space-y-2 shadow-2xs">' +
                         '<div class="flex items-start justify-between gap-2">' +
                             '<div class="flex items-center gap-2 min-w-0">' +
                                 '<span class="px-1.5 py-0.5 rounded-md font-mono text-[10px] font-extrabold bg-[#E04F2B] text-white shrink-0">' + badgeLabel + '</span>' +
@@ -3681,21 +3706,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                                     '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>' +
                                 '</button>' +
                             '</div>' +
-
-                            '<div class="text-right shrink-0 tabular-nums">' +
-                                '<p class="font-mono text-[13px] font-extrabold leading-none ' + amountColorClass + '">' + amountFormatted + '</p>' +
-                                '<p class="font-mono text-[10.5px] font-bold leading-tight mt-1 ' + statusColorClass + '">' + statusWord + '</p>' +
-                            '</div>' +
+                            '<div class="text-right shrink-0 tabular-nums"><p class="font-mono text-[13px] font-extrabold leading-none ' + amountColorClass + '">' + amountFormatted + '</p><p class="font-mono text-[10.5px] font-bold leading-tight mt-1 ' + statusColorClass + '">' + statusWord + '</p></div>' +
                         '</div>' +
-
                         '<div class="flex items-center justify-between gap-2 pt-1.5 border-t border-stone-100 dark:border-[#1B2C47]">' +
-                            '<div class="flex items-center gap-1.5 min-w-0">' +
-                                '<span class="font-mono text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">' + txnCode + '</span>' +
-                                '<button type="button" data-copy-value="' + txnCode + '" title="Copy Transaction ID" class="inline-flex items-center justify-center w-5 h-5 rounded-md hover:bg-slate-100 dark:hover:bg-[#16233A] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer shrink-0 transition active:scale-95">' +
-                                    '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>' +
-                                '</button>' +
-                            '</div>' +
-
+                            '<div class="flex items-center gap-1.5 min-w-0"><span class="font-mono text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">' + txnCode + '</span><button type="button" data-copy-value="' + txnCode + '" title="Copy Transaction ID" class="inline-flex items-center justify-center w-5 h-5 rounded-md hover:bg-slate-100 dark:hover:bg-[#16233A] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer shrink-0 transition active:scale-95"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg></button></div>' +
                             '<span class="font-mono text-[10.5px] font-semibold text-slate-400 dark:text-slate-400 tabular-nums shrink-0">' + stampText + '</span>' +
                         '</div>' +
                     '</div>'
