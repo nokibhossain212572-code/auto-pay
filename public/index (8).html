@@ -2195,9 +2195,9 @@
                     <div class="space-y-2.5">
 <div id="wdNamePlateStage" class="transition-all duration-300">
 <div id="wdNamePlateControls" aria-label="Withdraw player card style">
-  <button type="button" class="wd-style-tab active" data-wd-variant="silk" onclick="selectWithdrawNamePlate('silk')">1. Glass Silk</button>
-  <button type="button" class="wd-style-tab" data-wd-variant="noir" onclick="selectWithdrawNamePlate('noir')">2. Obsidian VIP</button>
-  <button type="button" class="wd-style-tab" data-wd-variant="bento" onclick="selectWithdrawNamePlate('bento')">3. Apple Bento</button>
+  <button type="button" class="wd-style-tab active" data-wd-variant="silk" >1. Glass Silk</button>
+  <button type="button" class="wd-style-tab" data-wd-variant="noir" >2. Obsidian VIP</button>
+  <button type="button" class="wd-style-tab" data-wd-variant="bento" >3. Apple Bento</button>
 </div>
 
         <!-- =============================================================== -->
@@ -2488,6 +2488,7 @@
                     </div>
                 </div>
             </div>
+        </div>
         </div>
 
         <!-- CENTERED MODAL 6: TRANSACTION STATUS POP-UP -->
@@ -4213,7 +4214,7 @@
                 if (executeBtn && executeBtn.disabled) return;
                 if (executeBtn) executeBtn.disabled = true;
 
-                if (spinner) spinner.classList.remove('hidden');
+                if (spinner) spinner.classList.remove('is-hidden');
                 if (btnText) btnText.textContent = 'Processing...';
 
                 try {
@@ -4304,7 +4305,7 @@
                         );
                     }
                 } finally {
-                    if (spinner) spinner.classList.add('hidden');
+                    if (spinner) spinner.classList.add('is-hidden');
                     if (btnText) btnText.textContent = 'Confirm Deposit · ডিপোজিট পাঠান';
                     if (executeBtn) executeBtn.disabled = false;
                 }
