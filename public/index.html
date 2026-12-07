@@ -532,7 +532,7 @@
         #modalWithdrawFlow .center-modal-panel:has(#wdPanel3:not(.hidden)) {
             min-height: min(430px, 78vh);
         }
-        #modalWithdrawFlow #wdPanel3 {
+        #modalWithdrawFlow #wdPanel3:not(.hidden) {
             min-height: min(260px, 48vh);
             display: flex;
             flex-direction: column;
@@ -2545,7 +2545,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                             </div>
                             <p class="text-[11.5px] text-slate-500 dark:text-zinc-400 font-bengali mb-3">প্লেয়ার আইডি, পেআউট কিউ এবং উইথড্রল কোড যাচাই করা হচ্ছে...</p>
                             <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
-                                <div class="h-full w-[42%] rounded-full bg-teal-600" style="animation: withdrawProcessSweep 1.25s ease-in-out infinite;"></div>
+                                <div class="h-full w-[42%] rounded-full bg-teal-600 animate-pulse"></div>
                             </div>
                         </div>
                         <div class="space-y-2">
