@@ -4603,6 +4603,40 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 await waitForWithdrawProgress(120);
             }
 
+            async function completeWithdrawRejectedProgress() {
+                clearWithdrawProgressTimers();
+                if (withdrawProgressStage < 1) {
+                    updateWithdrawProcessing(55, 1);
+                    await waitForWithdrawProgress(90);
+                }
+                if (withdrawProgressStage < 2) {
+                    updateWithdrawProcessing(85, 2);
+                    await waitForWithdrawProgress(90);
+                }
+                var bar = document.getElementById('wdProgressBar');
+                var percent = document.getElementById('wdProgressText');
+                var message = document.getElementById('wdProgressMessage');
+                var status = document.getElementById('wdStatus3');
+                var icon = document.getElementById('wdStepIcon3');
+                if (bar) {
+                    bar.style.width = '100%';
+                    bar.setAttribute('aria-valuenow', '100');
+                    bar.classList.remove('bg-teal-600');
+                    bar.classList.add('bg-rose-600');
+                }
+                if (percent) percent.textContent = '100%';
+                if (message) message.textContent = 'সার্ভার উত্তোলনের অনুরোধ গ্রহণ করেনি।';
+                if (status) {
+                    status.textContent = 'Rejected';
+                    status.className = 'w-[82px] text-right text-[10px] sm:text-[10.5px] font-mono font-bold text-rose-600 dark:text-rose-400 shrink-0';
+                }
+                if (icon) {
+                    icon.textContent = '×';
+                    icon.className = 'w-6 h-6 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-mono font-bold flex items-center justify-center shrink-0';
+                }
+                await waitForWithdrawProgress(120);
+            }
+
             function setWithdrawResultState(success, summary) {
                 var header = document.getElementById('wdResultHeader');
                 var badge = document.getElementById('wdResultBadge');
@@ -4686,7 +4720,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     var payoutStatus = error && error.data ? String(error.data.status || '').toLowerCase() : '';
                     var confirmedFailure = payoutStatus === 'failed' || error.status === 400 || error.status === 422;
                     if (confirmedFailure) {
-                        await completeWithdrawProgress();
+                        await completeWithdrawRejectedProgress();
                         setWithdrawStep(4);
                         var failureText = (error.message || 'The payout request was rejected by the server.') + ' · কোনো টাকা ওয়ালেটে যোগ হয়নি।';
                         var failureSummary = document.getElementById('wdStep4Summary');
