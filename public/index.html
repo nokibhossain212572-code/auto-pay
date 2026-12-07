@@ -4659,6 +4659,11 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         notify('Payout is still being reconciled. Do not submit this code again.', 'পেআউটের ফলাফল যাচাই চলছে। একই কোড আবার জমা দেবেন না।', 'error');
                         return;
                     }
+                    if (result.status === 'failed' || result.status === 'rejected') {
+                        var rejectedPayout = new Error(result.message || 'The payout request was rejected by the server.');
+                        rejectedPayout.data = result;
+                        throw rejectedPayout;
+                    }
                     if (result.ok !== true || result.status !== 'successful' || !(Number(result.amount) > 0)) {
                         throw new Error(result.message || 'Servcul payout was not confirmed; wallet was not credited.');
                     }
