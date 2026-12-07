@@ -593,7 +593,30 @@
             background: rgba(148, 163, 184, 0.32);
             border-radius: 9999px;
         }
-    </style>
+        /* Deposit verified-player name plate: visual-only styling. */
+    .player-name-card {
+      background: radial-gradient(120% 90% at 100% 0%, rgba(16,185,129,.09) 0%, rgba(255,255,255,0) 65%), linear-gradient(180deg,#fff 0%,#fafafa 100%);
+      border: 1px solid rgba(16,185,129,.24);
+      box-shadow: 0 1px 2px rgba(0,0,0,.03), 0 12px 28px -8px rgba(16,185,129,.12), inset 0 1px 0 rgba(255,255,255,.9);
+    }
+    .dark .player-name-card {
+      background: radial-gradient(120% 90% at 100% 0%, rgba(16,185,129,.18) 0%, rgba(17,24,39,0) 65%), linear-gradient(180deg,#182232 0%,#111827 100%);
+      border: 1px solid rgba(52,211,153,.25);
+      box-shadow: 0 16px 36px -10px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .luxury-card-transition { transition: transform .35s cubic-bezier(.22,1,.36,1), box-shadow .35s ease; }
+    .luxury-card-transition:hover { transform: translateY(-1px); }
+    .shimmer-sweep { position: relative; overflow: hidden; }
+    .shimmer-sweep::after {
+      content: ""; position: absolute; top: 0; left: 0; width: 50%; height: 100%;
+      background: linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
+      animation: badgeShimmer 3.8s infinite ease-in-out;
+    }
+    @keyframes badgeShimmer {
+      0% { transform: translateX(-140%) skewX(-20deg); }
+      50%,100% { transform: translateX(220%) skewX(-20deg); }
+    }
+</style>
 
     <!-- Immediate Non-Blocking Startup Splash Loader (~1.0s, 35ms interval, 1150ms finish, 1800ms hard safety fallback) -->
     <script>
@@ -1875,18 +1898,25 @@
                 </div>
 
                 <div id="depVerifiedBox" class="hidden space-y-4 pt-0.5">
-                    <div class="player-name-card rounded-2xl p-4 space-y-2.5">
+                    <div class="player-name-card luxury-card-transition relative overflow-hidden rounded-[20px] p-4 sm:p-5 space-y-4">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase bg-sky-500/15 text-sky-700 dark:text-sky-300">
-                                VERIFIED PLAYER · প্লেয়ারের নাম
+                            <span class="shimmer-sweep inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase bg-emerald-500/10 dark:bg-emerald-400/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.516 2.17a.75.75 0 00-1.032 0 11.209 11.209 0 01-7.877 3.08.75.75 0 00-.722.515A12.74 12.74 0 002.25 9.75c0 5.942 4.064 10.933 9.563 12.348a.749.749 0 00.374 0c5.499-1.415 9.563-6.406 9.563-12.348 0-1.39-.223-2.73-.635-3.985a.75.75 0 00-.722-.516l-.143.001c-2.996 0-5.717-1.17-7.734-3.08zm3.094 8.016a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" clip-rule="evenodd"/></svg>
+                                VERIFIED PLAYER · <span class="font-medium tracking-normal">প্লেয়ারের নাম</span>
                             </span>
-                            <button type="button" id="btnDepChangeId" class="px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-white/85 dark:bg-[#16233A] text-zinc-700 dark:text-zinc-200 border border-stone-200 dark:border-[#253859] cursor-pointer">
+                            <button type="button" id="btnDepChangeId" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-black/[0.04] hover:bg-black/[0.08] dark:bg-white/[0.08] dark:hover:bg-white/[0.14] text-gray-700 dark:text-gray-200 border border-black/[0.05] dark:border-white/[0.08] transition-all active:scale-95 cursor-pointer shrink-0">
                                 Change ID
                             </button>
                         </div>
-                        <div class="flex items-center justify-between gap-2 pt-0.5">
-                            <p id="depPlayerNameDisplay" class="text-sm font-extrabold text-zinc-950 dark:text-[#F1F5F9] truncate">Player #0</p>
-                            <span id="depPlayerIdPill" class="px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold bg-white/85 dark:bg-[#16233A] text-sky-700 dark:text-sky-300 shrink-0">ID: 0</span>
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="min-w-0 flex-1">
+                                <p id="depPlayerNameDisplay" class="text-[16px] sm:text-[17px] font-bold tracking-tight text-gray-900 dark:text-white truncate">Player #0</p>
+                                <div class="flex items-center gap-1.5 mt-1">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                                    <span class="text-[11px] font-medium text-gray-500 dark:text-gray-400">ভেরিফাইড অ্যাকাউন্ট</span>
+                                </div>
+                            </div>
+                            <span id="depPlayerIdPill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-mono font-semibold bg-white/90 dark:bg-white/[0.07] text-gray-800 dark:text-emerald-300 border border-black/[0.07] dark:border-white/[0.1] shadow-sm shrink-0">ID: 0</span>
                         </div>
                     </div>
 
