@@ -4664,7 +4664,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         : 'text-xs text-rose-800/80 dark:text-rose-300/80 font-bengali mt-0.5';
                     description.textContent = success ? 'উইথড্রল রিকোয়েস্ট সার্ভার থেকে নিশ্চিত হয়েছে' : 'সার্ভার উত্তোলনের অনুরোধ গ্রহণ করেনি';
                 }
-                if (popupButton) popupButton.classList.toggle('hidden', !success);
+                if (popupButton) {
+                    popupButton.classList.remove('hidden');
+                    popupButton.textContent = 'View Result Pop-Up · ফলাফল দেখুন';
+                }
             }
 
             async function handleWithdrawSubmitCode() {
@@ -4714,7 +4717,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     var summaryText = '৳' + fmtBDT(creditedAmount) + ' confirmed by Servcul for ' + verifiedWithdrawPlayer.playerName + '.';
                     if (sumEl) sumEl.textContent = summaryText;
                     setWithdrawResultState(true, summaryText);
-                    showStatusPopup({tone:'success',titleBn:'উত্তোলন সফল',titleEn:'WITHDRAW COMPLETED',desc:summaryText});
+                    // Keep Step 4 visible; the user can open the detailed popup with its button.
                 } catch (error) {
                     if (error.status === 400) CashdeskBotAPI.clearIdempotencyKey('payout');
                     var payoutStatus = error && error.data ? String(error.data.status || '').toLowerCase() : '';
@@ -4726,7 +4729,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         var failureSummary = document.getElementById('wdStep4Summary');
                         if (failureSummary) failureSummary.textContent = failureText;
                         setWithdrawResultState(false, failureText);
-                        showStatusPopup({tone:'error',titleBn:'উত্তোলন ব্যর্থ',titleEn:'WITHDRAW REJECTED',desc:failureText});
+                        // Keep the rejected Step 4 result visible; popup is user-triggered.
                     } else {
                         setWithdrawStep(2);
                         notify(error.message || 'Payout outcome could not be confirmed. Check status before retrying.', 'পেআউটের ফলাফল নিশ্চিত হয়নি। আবার জমা দেওয়ার আগে স্ট্যাটাস যাচাই করুন।', 'error');
