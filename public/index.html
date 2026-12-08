@@ -3918,6 +3918,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         }
                         setDepositCardTheme(mode === 'dark' ? 'dark' : 'light');
                         var withdrawChoice = localStorage.getItem('autoPayWithdrawCardVariant') || 'glass';
+                        if (withdrawChoice === 'champagne') withdrawChoice = 'glass';
+                        if (withdrawChoice === 'vault') withdrawChoice = 'apple';
                         if (typeof selectWithdrawNamePlate === 'function') selectWithdrawNamePlate(withdrawChoice, false);
                     } catch (_) {}
                     saveState();
@@ -4762,7 +4764,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             }
 
             function selectWithdrawNamePlate(variant, remember) {
-                if (!['champagne','obsidian','vault'].includes(variant)) return;
+                // Keep the withdraw selector in sync with the three shared Deposit card themes.
+                var legacyVariants = { champagne: 'glass', vault: 'apple' };
+                variant = legacyVariants[variant] || variant;
+                if (!['glass','obsidian','apple'].includes(variant)) variant = 'glass';
                 if (remember !== false) { try { localStorage.setItem('autoPayWithdrawCardVariant',variant); } catch (_) {} }
                 var card=document.getElementById('playerPlateCard');
                 if(card){
@@ -4770,11 +4775,24 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     card.classList.add('card-variant-'+variant);
                     if(document.documentElement.classList.contains('dark')) card.classList.add('lux-theme-dark');
                 }
-                ['glass','obsidian','apple'].forEach(function(key){var tab=document.querySelector('[data-wd-variant="'+key+'"]');if(tab){tab.classList.toggle('bg-white',key===variant);tab.classList.toggle('text-[#E04F2B]',key===variant);tab.setAttribute('aria-pressed',key===variant?'true':'false');}});
+                ['glass','obsidian','apple'].forEach(function(key){
+                    var tab=document.querySelector('[data-wd-variant="'+key+'"]');
+                    if(tab){
+                        var active=key===variant;
+                        tab.classList.toggle('bg-white',active);
+                        tab.classList.toggle('text-[#E04F2B]',active);
+                        tab.classList.toggle('font-bold',active);
+                        tab.classList.toggle('shadow-xs',active);
+                        tab.classList.toggle('font-semibold',!active);
+                        tab.setAttribute('aria-pressed',active?'true':'false');
+                    }
+                });
                 requestAnimationFrame(fitWithdrawPlayerNames);
             }
-            try { var savedWithdrawCardVariant=localStorage.getItem('autoPayWithdrawCardVariant'); selectWithdrawNamePlate(['glass','obsidian','apple'].includes(savedWithdrawCardVariant)?savedWithdrawCardVariant:'glass',false); }
-            catch(_){selectWithdrawNamePlate('champagne',false);}
+            try {
+                var savedWithdrawCardVariant=localStorage.getItem('autoPayWithdrawCardVariant');
+                selectWithdrawNamePlate(savedWithdrawCardVariant || 'glass',false);
+            } catch(_){ selectWithdrawNamePlate('glass',false); }
             function fitWithdrawPlayerNames() {
                 document.querySelectorAll('#wdNamePlateStage [data-wd-name]').forEach(function (el) {
                     if (!el) return;
