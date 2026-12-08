@@ -2492,7 +2492,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
         <!-- Player ID Input Card -->
         <div class="rounded-2xl bg-[#FAF8F5] dark:bg-[#0F172A] border border-[#E4DDD2] dark:border-[#253550] p-3.5 space-y-2">
           <div class="flex items-center justify-between">
-            <label for="playerIdInput" class="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+            <label for="wdPlayerIdInput" class="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
               PLAYER ID &middot; <span class="font-bn">প্লেয়ার আইডি</span> <span class="text-[#E04F2B]">*</span>
             </label>
             <span class="text-[11px] font-medium text-slate-400 dark:text-slate-400">8–12 Digits</span>
@@ -2503,7 +2503,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
               id="wdPlayerIdInput"
               type="text"
               inputmode="numeric"
-              maxlength="14"
+              maxlength="20"
               placeholder="Enter your player id"
               class="w-full px-4 py-3.5 pr-11 rounded-2xl font-mono text-base font-bold tracking-wider bg-white dark:bg-[#16233A] text-slate-900 dark:text-white placeholder:normal-case placeholder:tracking-normal placeholder:font-sans placeholder:font-medium placeholder:text-slate-400 dark:placeholder:text-slate-500 border-2 border-[#E2D9CB] dark:border-[#2A3B59] focus:border-[#E04F2B] dark:focus:border-[#E04F2B] focus:outline-none transition-colors"
             />
@@ -3916,6 +3916,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                             setDepositCardVariant(mode === 'dark' ? 'obsidian' : 'glass', false);
                         }
                         setDepositCardTheme(mode === 'dark' ? 'dark' : 'light');
+                        var withdrawChoice = localStorage.getItem('autoPayWithdrawCardVariant') || 'champagne';
+                        if (typeof selectWithdrawNamePlate === 'function') selectWithdrawNamePlate(withdrawChoice, false);
                     } catch (_) {}
                     saveState();
                 } catch (_) {
@@ -5905,6 +5907,8 @@ function renderHistoryBody(bodyEl) {
                     });
                 });
                 if (btnWdCode) btnWdCode.addEventListener('click', handleWithdrawSubmitCode);
+                var wdCodeInput=document.getElementById('wdCodeInput');
+                if(wdCodeInput)wdCodeInput.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();handleWithdrawSubmitCode();}});
                 if (btnWdReopen) btnWdReopen.addEventListener('click', function () { openModal('modalTxnStatus'); });
                 if (btnWdRestart) btnWdRestart.addEventListener('click', openWithdrawModal);
                 var btnWdClearId=document.getElementById('btnWdClearId'),btnWdClearCode=document.getElementById('btnWdClearCode');
