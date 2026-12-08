@@ -4863,7 +4863,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 var messages=['প্লেয়ার আইডি যাচাই সম্পন্ন। সার্ভার অনুরোধ প্রস্তুত হচ্ছে...','উইথড্র কোড সার্ভারে যাচাইয়ের জন্য পাঠানো হয়েছে...','Servcul-এর নিশ্চিত ফলাফলের অপেক্ষা চলছে...','সার্ভার নিশ্চিতকরণ পাওয়া গেছে।'];
                 var safe=Math.max(0,Math.min(100,progress));
                 if(bar)bar.style.width=safe+'%'; if(percent)percent.textContent=safe+'%'; if(message)message.textContent=messages[Math.min(stage,3)];
-                for(var i=1;i<=4;i++){var item=document.getElementById('chkItem'+i),icon=document.getElementById('chkIcon'+i);if(!item||!icon)continue;var done=i<=stage,active=i===Math.min(stage+1,4);item.classList.toggle('opacity-60',!done&&!active);icon.textContent=done?'✓':String(i);icon.className=done?'w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold shrink-0':(active?'w-6 h-6 rounded-full bg-[#E04F2B] text-white flex items-center justify-center text-xs font-bold shrink-0 active-check-ring':'w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500 flex items-center justify-center text-xs font-bold shrink-0');}
+                for(var i=1;i<=4;i++){var item=document.getElementById('chkItem'+i),icon=document.getElementById('chkIcon'+i);if(!item||!icon)continue;var done=stage>=3||i<=stage,active=!done&&i===Math.min(stage+1,4);item.classList.toggle('opacity-60',!done&&!active);icon.textContent=done?'✓':String(i);icon.className=done?'w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold shrink-0':(active?'w-6 h-6 rounded-full bg-[#E04F2B] text-white flex items-center justify-center text-xs font-bold shrink-0 active-check-ring':'w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500 flex items-center justify-center text-xs font-bold shrink-0');}
             }
             function clearWithdrawProgressTimers() {
                 withdrawProgressTimers.forEach(function (timer) { clearTimeout(timer); });
@@ -4915,6 +4915,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 var code = (codeInp && codeInp.value ? codeInp.value : '').trim();
                 if (!code) { notify('Enter a withdraw code.', 'উইথড্র কোড লিখুন।', 'error'); return; }
                 if (!CashdeskBotAPI.configured()) { notify('Secure server login required.', 'সার্ভারে নিরাপদ লগইন প্রয়োজন।', 'error'); return; }
+                var codeBadge=document.getElementById('wdProcessCodeBadge'); if(codeBadge)codeBadge.textContent=code;
                 payoutSubmitting = true;
                 clearWithdrawProgressTimers();
                 withdrawProgressStage = 0;
@@ -4948,8 +4949,12 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     var cashdeskEl=document.getElementById('wdReceiptCashdesk'); if(cashdeskEl)cashdeskEl.textContent=((state.apiConfig&&state.apiConfig.city)||'Cashdesk')+' · '+((state.apiConfig&&state.apiConfig.street)||'');
                     CashdeskBotAPI.clearIdempotencyKey('payout');
                     state.balanceBDT = Number(result.balance);
-                    var snapshot = await CashdeskBotAPI.wallet();
-                    state.balanceBDT = Number(snapshot.wallet && snapshot.wallet.balance || state.balanceBDT);
+                    try {
+                        var snapshot = await CashdeskBotAPI.wallet();
+                        state.balanceBDT = Number(snapshot.wallet && snapshot.wallet.balance || state.balanceBDT);
+                    } catch (balanceRefreshError) {
+                        notify('Withdraw confirmed. Wallet balance refresh will retry later.', 'উইথড্র সফল হয়েছে। ব্যালেন্স আপডেট পরে আবার চেষ্টা হবে।', 'info');
+                    }
                     saveState();
                     renderDashboard();
                     await completeWithdrawProgress();
@@ -4963,7 +4968,14 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     if (error.status === 400) CashdeskBotAPI.clearIdempotencyKey('payout');
                     var payoutStatus = error && error.data ? String(error.data.status || '').toLowerCase() : '';
                     var confirmedFailure = payoutStatus === 'failed' || error.status === 400 || error.status === 422;
-                    if (confirmedFailure) {
+                    var outcomeUnknown = ['unknown','processing','pending'].includes(payoutStatus) || error.status === 202 || error.status >= 500 || !Number.isInteger(error.status);
+                    if (outcomeUnknown && !confirmedFailure) {
+                        payoutOutcomePending = true;
+                        setWithdrawStep(2);
+                        if (codeInp) codeInp.disabled = true;
+                        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Pending Reconciliation · যাচাই চলছে'; }
+                        notify('Payout result is not confirmed yet. Do not submit this code again.', 'পেআউটের ফলাফল এখনো নিশ্চিত নয়। একই কোড আবার দেবেন না।', 'error');
+                    } else if (confirmedFailure) {
                         await completeWithdrawRejectedProgress();
                         setWithdrawStep(4);
                         var failureText = (error.message || 'The payout request was rejected by the server.') + ' · কোনো টাকা ওয়ালেটে যোগ হয়নি।';
