@@ -4770,11 +4770,58 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 if (!['glass','obsidian','apple'].includes(variant)) variant = 'glass';
                 if (remember !== false) { try { localStorage.setItem('autoPayWithdrawCardVariant',variant); } catch (_) {} }
                 var card=document.getElementById('playerPlateCard');
+                var isDark=document.documentElement.classList.contains('dark');
                 if(card){
                     card.classList.remove('card-variant-glass','card-variant-obsidian','card-variant-apple','lux-theme-dark');
                     card.classList.add('card-variant-'+variant);
-                    if(document.documentElement.classList.contains('dark')) card.classList.add('lux-theme-dark');
+                    if(isDark) card.classList.add('lux-theme-dark');
                 }
+                // Recolor every inner element as well as the outer plate. The old
+                // fixed slate/amber text utilities made Obsidian unreadable.
+                var innerStyles={
+                    glass:{
+                        avatar:'bg-white dark:bg-[#0F172A] text-gray-900 dark:text-white',
+                        name:'text-gray-900 dark:text-white',
+                        tier:'text-gray-500 dark:text-gray-400',
+                        change:'bg-black/[0.04] hover:bg-black/[0.08] text-gray-700 dark:bg-white/[0.08] dark:hover:bg-white/[0.14] dark:text-gray-200',
+                        footer:'bg-black/[0.035] dark:bg-black/25 border-t border-emerald-500/15 dark:border-white/[0.1]',
+                        copy:'bg-white/90 hover:bg-[#E04F2B] text-slate-900 dark:bg-[#1A2944] dark:text-emerald-200 border border-black/[0.07] dark:border-white/[0.12]',
+                        payout:'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border border-emerald-500/20 dark:border-emerald-400/25',
+                        verified:'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border border-emerald-500/20'
+                    },
+                    obsidian:{
+                        avatar:'bg-[#0F172A] text-white',
+                        name:'text-white',
+                        tier:'text-slate-300',
+                        change:'bg-white/10 hover:bg-white/15 text-slate-100',
+                        footer:'bg-black/25 border-t border-white/10',
+                        copy:'bg-white/10 hover:bg-[#E04F2B] text-white border border-white/15',
+                        payout:'bg-emerald-400/15 text-emerald-300 border border-emerald-400/25',
+                        verified:'bg-emerald-400/15 text-emerald-300 border border-emerald-400/25'
+                    },
+                    apple:{
+                        avatar:'bg-[#FAF9F6] dark:bg-[#1F2937] text-gray-900 dark:text-white',
+                        name:'text-gray-900 dark:text-white',
+                        tier:'text-gray-500 dark:text-gray-400',
+                        change:'bg-white hover:bg-gray-50 text-gray-700 dark:bg-white/[0.08] dark:text-gray-200',
+                        footer:'bg-black/[0.035] dark:bg-black/25 border-t border-black/[0.07] dark:border-white/[0.1]',
+                        copy:'bg-white text-gray-800 dark:bg-white/[0.08] dark:text-gray-200 border border-black/[0.07] dark:border-white/[0.1]',
+                        payout:'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border border-emerald-500/20',
+                        verified:'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border border-emerald-500/20'
+                    }
+                }[variant];
+                function setWdInnerClass(id, base, colors) {
+                    var el=document.getElementById(id);
+                    if(el) el.className=base+' '+colors;
+                }
+                setWdInnerClass('plateAvatarInner','w-full h-full rounded-[14px] flex items-center justify-center font-extrabold text-sm tracking-tight',innerStyles.avatar);
+                setWdInnerClass('platePlayerName','text-[15px] font-extrabold tracking-tight whitespace-normal break-words leading-snug',innerStyles.name);
+                setWdInnerClass('platePlayerTier','text-[11px] font-semibold mt-0.5',innerStyles.tier);
+                setWdInnerClass('plateChangeIdBtn','px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-colors shrink-0',innerStyles.change);
+                setWdInnerClass('plateFooterRow','px-4 py-2.5 flex items-center justify-between gap-2',innerStyles.footer);
+                setWdInnerClass('plateCopyIdBtn','inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl font-mono text-xs font-bold transition-colors shadow-2xs',innerStyles.copy);
+                setWdInnerClass('platePayoutBadge','inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold',innerStyles.payout);
+                setWdInnerClass('plateVerifiedPill','inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider shrink-0',innerStyles.verified);
                 ['glass','obsidian','apple'].forEach(function(key){
                     var tab=document.querySelector('[data-wd-variant="'+key+'"]');
                     if(tab){
