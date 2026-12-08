@@ -6003,7 +6003,14 @@ function renderHistoryBody(bodyEl) {
                 if(btnWdClearId)btnWdClearId.addEventListener('click',function(){if(wdIdInp){wdIdInp.value='';wdIdInp.focus();}verifiedWithdrawPlayer=null;});
                 if(btnWdClearCode)btnWdClearCode.addEventListener('click',function(){var el=document.getElementById('wdCodeInput');if(el){el.value='';el.disabled=false;el.focus();}});
                 if(btnWdCopyReceipt)btnWdCopyReceipt.addEventListener('click',function(){var txt=['Auto Pay PRO Withdraw Receipt','Player: '+(verifiedWithdrawPlayer?verifiedWithdrawPlayer.playerName:''),'Player ID: '+(verifiedWithdrawPlayer?verifiedWithdrawPlayer.playerId:''),'Amount: '+((document.getElementById('wdResultAmount')||{}).textContent||''),'Code: '+((document.getElementById('wdReceiptCode')||{}).textContent||'')].join('\n');copyTextToClipboard(txt);});
-                if(btnWdRetry)btnWdRetry.addEventListener('click',function(){if(payoutOutcomePending){notify('Payout is still being reconciled. Do not retry this code.','পেআউট যাচাই চলছে। একই কোড আবার দেবেন না।','error');return;}var code=document.getElementById('wdCodeInput');if(code){code.value='';code.disabled=false;}setWithdrawStep(2);});
+                if(btnWdRetry)btnWdRetry.addEventListener('click',function(){
+                    if(payoutOutcomePending){notify('Payout is still being reconciled. Do not retry this code.','পেআউট যাচাই চলছে। একই কোড আবার দেবেন না।','error');return;}
+                    var code=document.getElementById('wdCodeInput'),submit=document.getElementById('btnWdSubmitCode');
+                    if(code){code.value='';code.disabled=false;code.readOnly=false;}
+                    if(submit){submit.disabled=false;submit.textContent='Confirm Withdraw · উত্তোলন নিশ্চিত করুন';}
+                    setWithdrawStep(2);
+                    if(code)code.focus();
+                });
                 if (wdIdInp) {
                     wdIdInp.addEventListener('keydown', function (ev) {
                         if (ev.key === 'Enter' && withdrawStep === 1) {
