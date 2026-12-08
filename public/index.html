@@ -3917,7 +3917,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                             setDepositCardVariant(mode === 'dark' ? 'obsidian' : 'glass', false);
                         }
                         setDepositCardTheme(mode === 'dark' ? 'dark' : 'light');
-                        var withdrawChoice = localStorage.getItem('autoPayWithdrawCardVariant') || 'champagne';
+                        var withdrawChoice = localStorage.getItem('autoPayWithdrawCardVariant') || 'glass';
                         if (typeof selectWithdrawNamePlate === 'function') selectWithdrawNamePlate(withdrawChoice, false);
                     } catch (_) {}
                     saveState();
