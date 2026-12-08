@@ -83,15 +83,7 @@ router.post('/admins',async(req,res,next)=>{const c=await pool.connect();try{
  await c.query("INSERT INTO audit_logs(actor_user_id,action,target_user_id,details,ip_address) VALUES($1,'admin_created',$2,$3,$4)",[req.user.id,u.rows[0].id,JSON.stringify({identifier}),req.ip]);
  await c.query('COMMIT');res.status(201).json({admin:u.rows[0]});
  }catch(e){await c.query('ROLLBACK');if(e.code==='23505')return res.status(409).json({error:'Identifier already exists'});next(e);}finally{c.release();}});
-router.post('/admins',async(req,res,next)=>{const c=await pool.connect();try{
- const name=String(req.body.name||'').trim(),identifier=String(req.body.identifier||'').trim().toLowerCase(),password=String(req.body.password||'');
- if(name.length<2||name.length>100||identifier.length<5||identifier.length>160||password.length<12||password.length>100)return res.status(400).json({error:'Name, valid identifier, and a 12–100 character password are required'});
- const bcrypt=require('bcryptjs'),hash=await bcrypt.hash(password,12);
- await c.query('BEGIN');
- const q=await c.query("INSERT INTO users(name,identifier,password_hash,role,status) VALUES($1,$2,$3,'admin','active') RETURNING id,name,identifier,role,status,created_at",[name,identifier,hash]);
- await c.query("INSERT INTO audit_logs(actor_user_id,target_user_id,action,details,ip_address) VALUES($1,$2,'admin_account_created',$3,$4)",[req.user.id,q.rows[0].id,JSON.stringify({identifier}),req.ip]);
- await c.query('COMMIT');res.status(201).json({admin:q.rows[0]});
- }catch(e){await c.query('ROLLBACK');if(e.code==='23505')return res.status(409).json({error:'This email or phone number is already registered'});next(e);}finally{c.release();}});
+// Duplicate /admins handler removed; the primary handler also creates the admin wallet.
 router.post('/admins/:id/status',async(req,res,next)=>{const c=await pool.connect();try{
  const status=String(req.body.status||'');if(!['active','blocked'].includes(status))return res.status(400).json({error:'Status must be active or blocked'});
  if(String(req.params.id)===String(req.user.id))return res.status(400).json({error:'You cannot change your own admin status'});
