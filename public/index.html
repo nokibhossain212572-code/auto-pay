@@ -2649,7 +2649,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
 
         <!-- Withdraw Code Input Field -->
         <div class="rounded-2xl bg-[#FAF8F5] dark:bg-[#0F172A] border border-[#E4DDD2] dark:border-[#253550] p-3.5 space-y-2">
-          <div class="flex items-center justify-between">
+          <div id="wdReceiptTxnRow" class="hidden flex items-center justify-between">
             <label for="withdrawCodeInput" class="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
               WITHDRAW CODE &middot; <span class="font-bn">উত্তোলন কোড</span> <span class="text-[#E04F2B]">*</span>
             </label>
@@ -2816,11 +2816,12 @@ html.dark .ap-copy-full-btn{background:#2563eb}
               </div>
               <div class="flex items-center justify-between">
                 <span class="text-slate-500 dark:text-slate-400">Cashdesk</span>
-                <span class="font-semibold text-slate-700 dark:text-slate-200">— &middot; —</span>
+                <span class="font-semibold text-slate-700 dark:text-slate-200"><span id="wdReceiptCashdesk"— &middot; —</span>
               </div>
             </div>
           </div>
 
+          <p id="wdStep4Summary" class="text-xs text-slate-600 dark:text-slate-300"></p>
           <!-- Success Action Buttons -->
           <div class="space-y-2.5">
             <button
