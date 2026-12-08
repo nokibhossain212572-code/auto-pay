@@ -4869,11 +4869,21 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             }
 
             function openWithdrawModal() {
+                // A confirmed success/rejection starts a fresh withdrawal attempt.
+                // An unknown/pending payout must stay locked to prevent duplicate payment.
+                if (payoutOutcomePending) {
+                    notify('Previous payout is still being reconciled. Do not enter another code yet.', 'আগের পেআউটের ফলাফল এখনো যাচাই হচ্ছে। এখনই নতুন কোড দেবেন না।', 'error');
+                    openModal('modalWithdrawFlow');
+                    setWithdrawStep(2);
+                    return;
+                }
                 verifiedWithdrawPlayer = null;
+                payoutSubmitting = false;
                 var cityEl = document.getElementById('wdCityText');
                 var streetEl = document.getElementById('wdStreetText');
                 var idInp = document.getElementById('wdPlayerIdInput');
                 var codeInp = document.getElementById('wdCodeInput');
+                var submitBtn = document.getElementById('btnWdSubmitCode');
                 var btn = document.getElementById('btnWdVerifyId');
                 var btnText = document.getElementById('btnWdVerifyIdText');
                 var spinner = document.getElementById('wdVerifySpinner');
@@ -4884,14 +4894,21 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     idInp.value = '';
                     idInp.disabled = false;
                 }
-                if (codeInp) codeInp.value = '';
+                if (codeInp) {
+                    codeInp.value = '';
+                    codeInp.disabled = false;
+                    codeInp.readOnly = false;
+                }
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Confirm Withdraw · উত্তোলন নিশ্চিত করুন';
+                }
                 if (btn) btn.disabled = false;
                 if (btnText) btnText.textContent = 'Verify Player ID · প্লেয়ার যাচাই করুন';
                 if (spinner) spinner.classList.add('is-hidden');
 
                 setWithdrawStep(1);
                 // Open the modal without forcing the Android keyboard to appear.
-                // The player can tap the field when ready; this keeps the modal stable on mobile.
                 openModal('modalWithdrawFlow');
             }
 
