@@ -2555,31 +2555,31 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             <!-- 3-Tab Variant Selector -->
             <div class="inline-flex p-0.5 rounded-xl bg-[#F3EFE8] dark:bg-[#0F172A] border border-[#E2D9CB] dark:border-[#263652]" role="tablist" aria-label="Player Name Plate Style">
               <button
-                id="plateTab1" data-wd-variant="champagne"
+                id="plateTab1" data-wd-variant="glass"
                 type="button"
                 class="px-2 py-1 rounded-lg text-[10px] font-bold transition-all bg-white dark:bg-[#1B2B47] text-[#E04F2B] dark:text-amber-300 shadow-xs"
               >
-                1. Champagne Silk
+                1. Glass-White
               </button>
               <button
                 id="plateTab2" data-wd-variant="obsidian"
                 type="button"
                 class="px-2 py-1 rounded-lg text-[10px] font-semibold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               >
-                2. Royal Obsidian
+                2. Obsidian VIP
               </button>
               <button
-                id="plateTab3" data-wd-variant="vault"
+                id="plateTab3" data-wd-variant="apple"
                 type="button"
                 class="px-2 py-1 rounded-lg text-[10px] font-semibold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               >
-                3. Vermilion Vault
+                3. Apple Matte
               </button>
             </div>
           </div>
 
           <!-- LUXURY VERIFIED PLAYER NAME PLATE CONTAINER -->
-          <div id="playerPlateCard" class="plate-champagne-light rounded-2xl transition-all duration-300 relative overflow-hidden">
+          <div id="playerPlateCard" class="luxury-card-transition card-variant-glass rounded-2xl p-4 relative overflow-hidden select-none">
             <!-- Top Accent Bar (Shown on Variant 3 Vermilion Vault) -->
             <div id="plateTopAccentBar" class="hidden h-1 w-full bg-gradient-to-r from-[#E04F2B] via-amber-500 to-emerald-500"></div>
 
@@ -4766,15 +4766,14 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 if (remember !== false) { try { localStorage.setItem('autoPayWithdrawCardVariant',variant); } catch (_) {} }
                 var card=document.getElementById('playerPlateCard');
                 if(card){
-                    card.classList.remove('plate-champagne-light','plate-champagne-dark','plate-obsidian-vip','plate-vault-light','plate-vault-dark');
-                    if(variant==='champagne')card.classList.add(document.documentElement.classList.contains('dark')?'plate-champagne-dark':'plate-champagne-light');
-                    if(variant==='obsidian')card.classList.add('plate-obsidian-vip');
-                    if(variant==='vault')card.classList.add(document.documentElement.classList.contains('dark')?'plate-vault-dark':'plate-vault-light');
+                    card.classList.remove('card-variant-glass','card-variant-obsidian','card-variant-apple','lux-theme-dark');
+                    card.classList.add('card-variant-'+variant);
+                    if(document.documentElement.classList.contains('dark')) card.classList.add('lux-theme-dark');
                 }
-                ['champagne','obsidian','vault'].forEach(function(key){var tab=document.querySelector('[data-wd-variant="'+key+'"]');if(tab){tab.classList.toggle('bg-white',key===variant);tab.classList.toggle('text-[#E04F2B]',key===variant);tab.setAttribute('aria-pressed',key===variant?'true':'false');}});
+                ['glass','obsidian','apple'].forEach(function(key){var tab=document.querySelector('[data-wd-variant="'+key+'"]');if(tab){tab.classList.toggle('bg-white',key===variant);tab.classList.toggle('text-[#E04F2B]',key===variant);tab.setAttribute('aria-pressed',key===variant?'true':'false');}});
                 requestAnimationFrame(fitWithdrawPlayerNames);
             }
-            try { var savedWithdrawCardVariant=localStorage.getItem('autoPayWithdrawCardVariant'); selectWithdrawNamePlate(['champagne','obsidian','vault'].includes(savedWithdrawCardVariant)?savedWithdrawCardVariant:'champagne',false); }
+            try { var savedWithdrawCardVariant=localStorage.getItem('autoPayWithdrawCardVariant'); selectWithdrawNamePlate(['glass','obsidian','apple'].includes(savedWithdrawCardVariant)?savedWithdrawCardVariant:'glass',false); }
             catch(_){selectWithdrawNamePlate('champagne',false);}
             function fitWithdrawPlayerNames() {
                 document.querySelectorAll('#wdNamePlateStage [data-wd-name]').forEach(function (el) {
