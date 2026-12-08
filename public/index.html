@@ -2596,7 +2596,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 <!-- Player Name & Verified Status -->
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
-                    <h2 id="platePlayerName" data-wd-name class="text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+                    <h2 id="platePlayerName" data-wd-name class="text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-normal break-words leading-snug">
                       —
                     </h2>
                     <!-- Verified Shield Check Pill -->
@@ -2668,8 +2668,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
               id="btnWdClearCode"
               type="button"
               aria-label="Clear Withdraw Code"
-              class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-[#E04F2B] hover:text-white flex items-center justify-center transition-colors"
-             id="btnWdSubmitCode">
+              type="button"
+              class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-[#E04F2B] hover:text-white flex items-center justify-center transition-colors">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -2690,6 +2690,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
 
         <!-- Confirm Withdraw CTA -->
         <button
+          id="btnWdSubmitCode"
           type="button"
           class="w-full py-3.5 px-4 rounded-2xl bg-[#E04F2B] hover:bg-[#C8401E] active:scale-[0.99] text-white font-bold text-sm shadow-[0_12px_24px_-8px_rgba(224,79,43,0.55)] transition-all flex items-center justify-center gap-2"
         >
@@ -4777,20 +4778,13 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             catch(_){selectWithdrawNamePlate('champagne',false);}
             function fitWithdrawPlayerNames() {
                 document.querySelectorAll('#wdNamePlateStage [data-wd-name]').forEach(function (el) {
-                    if (!el || !el.getClientRects().length) return;
-                    var base = el.closest('#wd-card-bento') ? 17 : 18;
-                    var min = 9;
-                    el.style.whiteSpace = 'nowrap';
-                    el.style.overflow = 'hidden';
+                    if (!el) return;
+                    // Keep the complete verified player name visible; allow it to wrap onto another line.
+                    el.style.whiteSpace = 'normal';
+                    el.style.overflow = 'visible';
                     el.style.textOverflow = 'clip';
-                    el.style.fontSize = base + 'px';
-                    // Wait for the selected card to have a measurable layout.
-                    var available = el.clientWidth;
-                    if (!available) return;
-                    while (el.scrollWidth > available + 1 && base > min) {
-                        base -= 0.5;
-                        el.style.fontSize = base + 'px';
-                    }
+                    el.style.overflowWrap = 'anywhere';
+                    el.style.fontSize = '15px';
                     el.title = el.textContent || '';
                 });
             }
