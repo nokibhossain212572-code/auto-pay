@@ -2839,7 +2839,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             <button
               type="button"
               class="w-full py-3 px-4 rounded-2xl bg-[#F3EFE8] hover:bg-[#E6DFD5] dark:bg-[#0F172A] dark:hover:bg-[#1E293B] text-slate-800 dark:text-slate-200 font-bold text-xs border border-[#E6DFD5] dark:border-[#23324D] transition-all flex items-center justify-center gap-1.5"
-             id="btnWdRestart" id="btnWdRetry">
+             id="btnWdRestart">
               <span>New Withdraw &middot; <span class="font-bn">নতুন উত্তোলন</span></span>
             </button>
           </div>
@@ -2882,6 +2882,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
           <p id="wdRejectedSummary" class="text-xs text-slate-600 dark:text-slate-300"></p>
           <!-- Prominent Try Again Button (Returns directly to Step 2 keeping verified player intact) -->
           <button
+            id="btnWdRetry"
             type="button"
             class="w-full py-3.5 px-4 rounded-2xl bg-[#E04F2B] hover:bg-[#C8401E] active:scale-[0.99] text-white font-bold text-sm shadow-[0_12px_24px_-8px_rgba(224,79,43,0.55)] transition-all flex items-center justify-center gap-2"
           >
@@ -4815,7 +4816,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     if(el) el.className=base+' '+colors;
                 }
                 setWdInnerClass('plateAvatarInner','w-full h-full rounded-[14px] flex items-center justify-center font-extrabold text-sm tracking-tight',innerStyles.avatar);
-                setWdInnerClass('platePlayerName','text-[15px] font-extrabold tracking-tight whitespace-normal break-words leading-snug',innerStyles.name);
+                setWdInnerClass('platePlayerName','text-[15px] font-extrabold tracking-tight whitespace-nowrap truncate leading-tight min-w-0',innerStyles.name);
                 setWdInnerClass('platePlayerTier','text-[11px] font-semibold mt-0.5',innerStyles.tier);
                 setWdInnerClass('plateChangeIdBtn','px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-colors shrink-0',innerStyles.change);
                 setWdInnerClass('plateFooterRow','px-4 py-2.5 flex items-center justify-between gap-2',innerStyles.footer);
@@ -4843,12 +4844,21 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             function fitWithdrawPlayerNames() {
                 document.querySelectorAll('#wdNamePlateStage [data-wd-name]').forEach(function (el) {
                     if (!el) return;
-                    // Keep the complete verified player name visible; allow it to wrap onto another line.
-                    el.style.whiteSpace = 'normal';
-                    el.style.overflow = 'visible';
-                    el.style.textOverflow = 'clip';
-                    el.style.overflowWrap = 'anywhere';
+                    // Keep the player name on one line; reduce font size to fit the available plate width.
+                    el.style.whiteSpace = 'nowrap';
+                    el.style.display = 'block';
+                    el.style.minWidth = '0';
+                    el.style.maxWidth = '100%';
+                    el.style.overflow = 'hidden';
+                    el.style.textOverflow = 'ellipsis';
+                    el.style.overflowWrap = 'normal';
                     el.style.fontSize = '15px';
+                    el.style.lineHeight = '1.2';
+                    var fontSize = 15;
+                    while (el.scrollWidth > el.clientWidth && fontSize > 10) {
+                        fontSize -= 0.5;
+                        el.style.fontSize = fontSize + 'px';
+                    }
                     el.title = el.textContent || '';
                 });
             }
@@ -5040,7 +5050,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     setWithdrawResultState(true, summaryText);
                     // Keep Step 4 visible; the user can open the detailed popup with its button.
                 } catch (error) {
-                    if (error.status === 400) CashdeskBotAPI.clearIdempotencyKey('payout');
+                    if (error.status === 400 || error.status === 422 || (error.data && ['failed','rejected'].includes(String(error.data.status || '').toLowerCase()))) CashdeskBotAPI.clearIdempotencyKey('payout');
                     var payoutStatus = error && error.data ? String(error.data.status || '').toLowerCase() : '';
                     var confirmedFailure = payoutStatus === 'failed' || error.status === 400 || error.status === 422;
                     var outcomeUnknown = ['unknown','processing','pending'].includes(payoutStatus) || error.status === 202 || error.status >= 500 || !Number.isInteger(error.status);
