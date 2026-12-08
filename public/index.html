@@ -2203,386 +2203,709 @@ html.dark .ap-copy-full-btn{background:#2563eb}
         
         
         <!-- WITHDRAW FLOW — uploaded preview layout, existing live API preserved -->
-        <div id="modalWithdrawFlow" class="center-modal fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4">
-            <div class="center-modal-panel w-full max-w-[430px] max-h-[92dvh] min-h-[min(520px,78dvh)] rounded-[28px] bg-[#fcfcfd] dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-2xl flex flex-col overflow-hidden">
-                <header class="px-4 pt-2.5 pb-3 bg-white dark:bg-zinc-900 border-b border-slate-100 dark:border-zinc-800 shrink-0">
-                    <div class="w-10 h-1 rounded-full bg-slate-200 dark:bg-zinc-700 mx-auto mb-2.5"></div>
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-1.5">
-                                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/80 text-teal-700 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/60">WITHDRAW FLOW</span>
-                                <span class="text-[11px] text-slate-500 dark:text-zinc-400 font-bengali">উইথড্রল ভেরিফিকেশন ফ্লো</span>
-                            </div>
-                            <h3 class="text-[17px] font-extrabold tracking-tight text-slate-900 dark:text-white mt-1">Withdraw Payout <span class="font-bengali font-bold text-slate-500 dark:text-zinc-400 text-[15px]">· উইথড্র</span></h3>
-                        </div>
-                        <button type="button" data-close-modal="modalWithdrawFlow" aria-label="Close Withdraw Flow" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 flex items-center justify-center active:scale-95 transition shrink-0">✕</button>
-                    </div>
-                    <div class="mt-3 grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-zinc-800/90 border border-slate-200/80 dark:border-zinc-700">
-                        <div id="wdPill1" class="py-1.5 px-1 rounded-xl bg-teal-600 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-sm"><span class="font-mono">1.</span><span>Verify</span></div>
-                        <div id="wdPill2" class="py-1.5 px-1 rounded-xl text-zinc-500 dark:text-zinc-400 text-[11px] font-bold flex items-center justify-center gap-1"><span class="font-mono">2.</span><span>Code</span></div>
-                        <div id="wdPill3" class="py-1.5 px-1 rounded-xl text-zinc-500 dark:text-zinc-400 text-[11px] font-bold flex items-center justify-center gap-1"><span class="font-mono">3.</span><span>Process</span></div>
-                        <div id="wdPill4" class="py-1.5 px-1 rounded-xl text-zinc-500 dark:text-zinc-400 text-[11px] font-bold flex items-center justify-center gap-1"><span class="font-mono">4.</span><span>Result</span></div>
-                    </div>
-                </header>
+<div id="modalWithdrawFlow" class="center-modal fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"><div class="center-modal-panel w-full max-w-[460px] max-h-[96dvh] overflow-y-auto custom-scroll rounded-[32px] shadow-2xl"><style>
+    /* ==========================================================================
+       AUTO PAY PRO DESIGN SYSTEM TOKENS & LATTICE PATTERNS
+       ========================================================================== */
+    :root {
+      --vermilion: #E04F2B;
+      --vermilion-glow: rgba(224, 79, 43, 0.28);
+    }
 
-                <div class="p-4 overflow-y-auto flex-1 min-h-0 custom-scroll">
-                    <div id="wdPanel1" class="space-y-3.5 animate-fade-slide">
-                        <div class="bg-white dark:bg-zinc-950/60 rounded-2xl p-3.5 border border-slate-200/80 dark:border-zinc-800 space-y-2.5">
-                            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-zinc-800">
-                                <div class="min-w-0">
-                                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">CITY · <span class="font-bengali">শহর</span></div>
-                                    <div id="wdCityText" class="text-[13.5px] font-extrabold text-slate-900 dark:text-white">Pekua</div>
-                                </div>
-                                <button type="button" id="btnWdCopyCity" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 active:scale-95 transition shrink-0">Copy City</button>
-                            </div>
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="min-w-0">
-                                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">STREET · <span class="font-bengali">ঠিকানা</span></div>
-                                    <div id="wdStreetText" class="text-[13.5px] font-extrabold text-slate-900 dark:text-white truncate">Saved Shop (24/7)</div>
-                                </div>
-                                <button type="button" id="btnWdCopyStreet" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 active:scale-95 transition shrink-0">Copy Street</button>
-                            </div>
-                        </div>
+    body {
+      font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
 
-                        <div class="bg-white dark:bg-zinc-950/60 rounded-2xl p-3.5 border border-slate-200/80 dark:border-zinc-800 space-y-2">
-                            <label for="wdPlayerIdInput" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-zinc-300">PLAYER ID · <span class="font-bengali">প্লেয়ার আইডি *</span></label>
-                            <input id="wdPlayerIdInput" type="text" inputmode="numeric" value="" autocomplete="off" placeholder="Enter Player ID" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white font-mono text-sm font-bold tracking-wide focus:outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 transition" />
-                        </div>
-                        <button type="button" id="btnWdVerifyId" class="w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-sm shadow-sm active:scale-[0.99] transition flex items-center justify-center gap-2 disabled:opacity-70">
-                            <span id="wdVerifySpinner" class="verify-circle-spinner is-hidden" aria-hidden="true"></span>
-                            <span id="btnWdVerifyIdText">Verify Player ID · <span class="font-bengali">প্লেয়ার যাচাই করুন</span></span>
-                        </button>
-                    </div>
+    /* Subtle Geometric Lattice Backgrounds */
+    .lattice-light {
+      background-color: #FAF8F5;
+      background-image:
+        radial-gradient(rgba(224, 79, 43, 0.065) 1px, transparent 1px),
+        radial-gradient(rgba(15, 23, 42, 0.045) 1px, #FAF8F5 1px);
+      background-size: 22px 22px;
+      background-position: 0 0, 11px 11px;
+    }
 
-                    <div id="wdPanel2" class="hidden space-y-3.5 animate-fade-slide">
-                        <div class="bg-emerald-50/75 dark:bg-emerald-950/25 rounded-2xl p-3.5 border border-emerald-200/80 dark:border-emerald-800/60">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="inline-flex items-center gap-1 text-[10.5px] font-extrabold text-emerald-700 dark:text-emerald-400 bg-white dark:bg-zinc-900 px-2.5 py-0.5 rounded-full border border-emerald-200/80 dark:border-emerald-800/60">✓ Verified Account · <span class="font-bengali">যাচাইকৃত অ্যাকাউন্ট</span></span>
-                                <button type="button" id="btnWdBackToStep1" class="text-[11px] font-extrabold text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white underline underline-offset-2 shrink-0">Change ID</button>
-                            </div>
-                        </div>
-                        <div class="space-y-2.5">
-                            <div id="wdNamePlateStage" class="transition-all duration-300">
-<div id="wdNamePlateControls" aria-label="Withdraw player card style">
-  <button type="button" class="wd-style-tab active" data-wd-variant="silk">1. Glass Silk</button>
-  <button type="button" class="wd-style-tab" data-wd-variant="noir">2. Obsidian VIP</button>
-  <button type="button" class="wd-style-tab" data-wd-variant="bento">3. Apple Bento</button>
-</div>
+    .lattice-dark {
+      background-color: #090E1A;
+      background-image:
+        radial-gradient(rgba(224, 79, 43, 0.11) 1px, transparent 1px),
+        radial-gradient(rgba(148, 163, 184, 0.06) 1px, #090E1A 1px);
+      background-size: 22px 22px;
+      background-position: 0 0, 11px 11px;
+    }
 
-        <!-- =============================================================== -->
-        <!-- VARIANT 1: EMERALD SILK PASS (APPLE CARD + PORCELAIN MINT)      -->
-        <!-- =============================================================== -->
-        <div
-          id="wd-card-silk"
-          class="luxury-card guilloche-pattern relative rounded-[22px] p-4 sm:p-5 overflow-hidden select-none border border-emerald-600/20"
-          style="
-            background: linear-gradient(135deg, #FFFFFF 0%, #F2FBF7 58%, #E6F7F0 100%);
-            box-shadow:
-              0 1px 2px rgba(6, 78, 59, 0.04),
-              0 16px 34px -10px rgba(5, 150, 105, 0.16),
-              inset 0 1px 0 rgba(255, 255, 255, 0.95);
-          "
+    /* Circular Verification Spinner */
+    .verify-circle-spinner {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      border: 2.5px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #FFFFFF;
+      animation: spinCircle 0.72s linear infinite;
+    }
+
+    @keyframes spinCircle {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* Step Slide-In Transition */
+    .step-enter {
+      animation: stepFadeSlide 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes stepFadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ==========================================================================
+       LUXURY VERIFIED PLAYER NAME PLATE VARIANTS (HIGH-CONTRAST & COHESIVE)
+       ========================================================================== */
+    /* Variant 1: Champagne Silk (Warm Ivory & Champagne Gold Satin / Deep Sapphire-Gold) */
+    .plate-champagne-light {
+      background:
+        radial-gradient(circle at 100% 0%, rgba(217, 119, 6, 0.14) 0%, transparent 52%),
+        radial-gradient(circle at 0% 100%, rgba(224, 79, 43, 0.08) 0%, transparent 48%),
+        linear-gradient(145deg, #FFFDF9 0%, #F7F1E6 100%);
+      border: 1px solid rgba(217, 119, 6, 0.36);
+      box-shadow:
+        0 14px 30px -12px rgba(180, 120, 40, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    .plate-champagne-dark {
+      background:
+        radial-gradient(circle at 100% 0%, rgba(245, 158, 11, 0.18) 0%, transparent 55%),
+        radial-gradient(circle at 0% 100%, rgba(224, 79, 43, 0.12) 0%, transparent 50%),
+        linear-gradient(145deg, #16243D 0%, #0E1729 100%);
+      border: 1px solid rgba(245, 158, 11, 0.36);
+      box-shadow:
+        0 16px 34px -12px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(253, 224, 71, 0.16);
+    }
+
+    /* Variant 2: Royal Obsidian (Brushed Obsidian-Midnight + Champagne Gold & Emerald Rim) */
+    .plate-obsidian-vip {
+      background:
+        radial-gradient(circle at 92% 10%, rgba(245, 158, 11, 0.24) 0%, transparent 48%),
+        radial-gradient(circle at 8% 95%, rgba(16, 185, 129, 0.14) 0%, transparent 45%),
+        linear-gradient(145deg, #090E1A 0%, #131E33 52%, #0B1221 100%);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      box-shadow:
+        0 18px 36px -12px rgba(9, 14, 26, 0.78),
+        inset 0 1px 0 rgba(253, 224, 71, 0.24);
+    }
+
+    /* Variant 3: Vermilion Vault (Executive Two-Tier Architectural Card) */
+    .plate-vault-light {
+      background: linear-gradient(180deg, #FFFFFF 0%, #FAF8F5 100%);
+      border: 1px solid #DFD5C7;
+      box-shadow:
+        0 12px 26px -12px rgba(15, 23, 42, 0.14),
+        inset 0 1px 0 #FFFFFF;
+    }
+
+    .plate-vault-dark {
+      background: linear-gradient(180deg, #16233A 0%, #111C30 100%);
+      border: 1px solid #2A3B59;
+      box-shadow:
+        0 14px 30px -12px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* Shimmer pulse for Step 3 active checklist item */
+    @keyframes pulseRing {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+      }
+    }
+
+    .active-check-ring {
+      animation: pulseRing 1.4s infinite;
+    }
+  </style><main
+    id="wdNewShell"
+    class="w-full max-w-[420px] rounded-[32px] bg-white dark:bg-[#16233A] border border-[#E6DFD5] dark:border-[#23324D] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.16)] dark:shadow-[0_28px_70px_-15px_rgba(0,0,0,0.68)] overflow-hidden transition-colors duration-300"
+  >
+    <!-- ======================================================================
+         TOP HEADER BAR: AP MONOGRAM BADGE + TITLE + LIGHT/DARK THEME SWITCHER
+         ====================================================================== -->
+    <header class="px-5 pt-5 pb-4 bg-[#FAF8F5]/90 dark:bg-[#0F172A]/95 border-b border-[#E6DFD5] dark:border-[#23324D] flex items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="relative w-11 h-11 rounded-2xl bg-gradient-to-br from-[#E04F2B] to-[#B93818] text-white flex items-center justify-center font-extrabold text-base tracking-tighter shadow-[0_8px_18px_-4px_rgba(224,79,43,0.5)] shrink-0">
+          <span>AP</span>
+          <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-white dark:border-[#0F172A]"></span>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+              Withdraw
+            </h1>
+            <span class="px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+              24/7
+            </span>
+          </div>
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+            <span class="font-bn">উইথড্র</span> <span class="mx-1 text-slate-300 dark:text-slate-600">&middot;</span> Instant Payout
+          </p>
+        </div>
+      </div>
+
+      <!-- Light / Dark Theme Switcher -->
+      <div class="flex items-center p-1 rounded-2xl bg-[#F3EFE8] dark:bg-[#16233A] border border-[#E6DFD5] dark:border-[#23324D] shrink-0" role="group" aria-label="Theme Switcher">
+        <button
+          id="btnThemeLight"
+          type="button"
+          onclick="setTheme('light')"
+          title="Light Mode"
+          class="p-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center bg-white text-[#E04F2B] shadow-sm"
         >
-          <!-- Top Specular Highlight Line -->
-          <div class="pointer-events-none absolute inset-x-6 top-0 h-[1px] bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent"></div>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4" />
+            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+          </svg>
+        </button>
+        <button
+          id="btnThemeDark"
+          type="button"
+          onclick="setTheme('dark')"
+          title="Dark Mode"
+          class="p-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+        </button>
+      </div>
+      <button type="button" data-close-modal="modalWithdrawFlow" aria-label="Close Withdraw" class="ml-1 w-8 h-8 rounded-xl bg-[#F3EFE8] dark:bg-[#16233A] text-slate-600 dark:text-slate-200 flex items-center justify-center">✕</button>
+    </header>
 
-          <!-- Header Row: 3D Metallic Emerald-Gold Shield Pill + Refined Change ID -->
-          <div class="relative flex items-center justify-between gap-2 mb-4">
-            <div class="holo-shimmer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 border border-emerald-600/20 shadow-[0_2px_6px_-1px_rgba(5,150,105,0.12)]">
-              <!-- 3D Metallic Emerald-Gold Shield Emblem -->
-              <span class="w-4 h-4 rounded-full bg-gradient-to-br from-emerald-500 via-teal-600 to-amber-500 p-[1px] flex items-center justify-center shadow-2xs shrink-0">
-                <svg class="w-2.5 h-2.5 text-white" viewBox="0 0 20 20" fill="currentColor">
-                  <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
-                </svg>
-              </span>
-              <span class="text-[10.5px] font-extrabold tracking-[0.05em] text-emerald-900 uppercase">
-                STEP 2 · <span class="font-bengali font-bold tracking-normal">প্লেয়ারের নাম</span>
-              </span>
+    <!-- ======================================================================
+         TOP 4-STEP SEGMENTED PROGRESS BAR (#wdPill1 to #wdPill4)
+         ====================================================================== -->
+    <section class="px-5 pt-4 pb-3 bg-white dark:bg-[#16233A]">
+      <div class="grid grid-cols-4 gap-1.5" aria-label="Withdraw Progress Steps">
+        <!-- Pill 1 -->
+        <div class="flex flex-col gap-1.5">
+          <div id="wdPill1" class="h-1.5 rounded-full bg-[#E04F2B] transition-all duration-300"></div>
+          <span id="wdLabel1" class="text-[10px] font-bold tracking-tight text-center text-[#E04F2B] transition-colors">
+            1 &middot; Verify
+          </span>
+        </div>
+        <!-- Pill 2 -->
+        <div class="flex flex-col gap-1.5">
+          <div id="wdPill2" class="h-1.5 rounded-full bg-[#E6DFD5] dark:bg-[#23324D] transition-all duration-300"></div>
+          <span id="wdLabel2" class="text-[10px] font-semibold tracking-tight text-center text-slate-400 dark:text-slate-500 transition-colors">
+            2 &middot; Code
+          </span>
+        </div>
+        <!-- Pill 3 -->
+        <div class="flex flex-col gap-1.5">
+          <div id="wdPill3" class="h-1.5 rounded-full bg-[#E6DFD5] dark:bg-[#23324D] transition-all duration-300"></div>
+          <span id="wdLabel3" class="text-[10px] font-semibold tracking-tight text-center text-slate-400 dark:text-slate-500 transition-colors">
+            3 &middot; Process
+          </span>
+        </div>
+        <!-- Pill 4 -->
+        <div class="flex flex-col gap-1.5">
+          <div id="wdPill4" class="h-1.5 rounded-full bg-[#E6DFD5] dark:bg-[#23324D] transition-all duration-300"></div>
+          <span id="wdLabel4" class="text-[10px] font-semibold tracking-tight text-center text-slate-400 dark:text-slate-500 transition-colors">
+            4 &middot; Result
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         DYNAMIC STEP BODY CONTAINER
+         ====================================================================== -->
+    <div class="px-5 pb-6 pt-2">
+
+      <!-- ====================================================================
+           STEP 1: VERIFY PLAYER ID & CASHDESK CITY/STREET
+           ==================================================================== -->
+      <div id="wdPanel1" class="step-enter space-y-4">
+        <!-- Cashdesk Location Card (City: — / Street: —) -->
+        <div class="rounded-2xl bg-gradient-to-b from-[#FAF8F5] to-[#F4EFE6] dark:from-[#111B2E] dark:to-[#0C1424] border border-[#E2D9CB] dark:border-[#263652] p-3.5 space-y-2.5 shadow-[0_6px_18px_-8px_rgba(15,23,42,0.08)] dark:shadow-[0_10px_24px_-10px_rgba(0,0,0,0.5)]">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              Official Cashdesk Point &middot; ক্যাশডেস্ক
+            </span>
+            <span class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/12 border border-emerald-500/25 px-2 py-0.5 rounded-full">
+              Active 24/7
+            </span>
+          </div>
+
+          <!-- City Row -->
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-[#17253E] border border-[#E6DFD5] dark:border-[#2A3B59] shadow-2xs">
+            <div class="min-w-0">
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-400">City &middot; শহর</p>
+              <p id="wdCityText" class="text-sm font-extrabold text-slate-900 dark:text-white truncate">—</p>
             </div>
-
             <button
               type="button"
-              data-wd-change-id
-              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold text-slate-700 bg-white/95 hover:bg-white border border-black/[0.08] shadow-[0_2px_6px_-1px_rgba(0,0,0,0.05)] active:scale-95 transition-all cursor-pointer"
-            >
-              <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#F5EFE6] hover:bg-[#E04F2B] text-slate-800 hover:text-white dark:bg-[#0E1729] dark:text-amber-200 dark:hover:bg-[#E04F2B] dark:hover:text-white border border-[#E2D8C9] dark:border-[#2B3D5C] transition-all flex items-center gap-1.5 shrink-0 active:scale-95"
+             id="btnWdCopyCity">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <rect x="9" y="9" width="13" height="13" rx="2" />
+                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
               </svg>
-              <span>Change ID</span>
+              Copy City
             </button>
           </div>
 
-          <!-- Center Identity Row: Pulsing Monogram Ring + Ultra-Crisp Name + Copyable ID Chip -->
-          <div class="relative flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3.5 min-w-0">
-              <!-- Circular Monogram with Animated Emerald Pulse Ring -->
-              <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
-                <span class="avatar-pulse-ring absolute inset-0 rounded-full border-2 border-emerald-400/70"></span>
-                <div class="relative w-12 h-12 rounded-full p-[2px] bg-gradient-to-tr from-emerald-600 via-teal-400 to-amber-300 shadow-[0_6px_14px_-3px_rgba(5,150,105,0.3)]">
-                  <div class="w-full h-full rounded-full bg-white flex items-center justify-center">
-                    <span data-wd-initials class="text-[15px] font-extrabold tracking-tight text-emerald-950">MR</span>
-                  </div>
-                </div>
-                <!-- Mini Verified Check Dot -->
-                <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-emerald-600 border-2 border-white flex items-center justify-center shadow-2xs">
-                  <svg class="w-2.5 h-2.5 text-white" viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
-                  </svg>
-                </span>
-              </div>
-
-              <!-- Player Name & Verified Status -->
-              <div class="min-w-0">
-                <h2 data-wd-name class="text-[18px] font-extrabold tracking-[-0.02em] text-slate-900 whitespace-normal break-words leading-tight whitespace-normal break-words">
-                  MD R.
-                </h2>
-                <div class="flex items-center gap-1.5 mt-1">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                  <span class="text-[11.5px] font-semibold text-emerald-800/80 font-bengali">
-                    ভেরিফাইড অ্যাকাউন্ট
-                  </span>
-                </div>
-              </div>
+          <!-- Street Row -->
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-[#17253E] border border-[#E6DFD5] dark:border-[#2A3B59] shadow-2xs">
+            <div class="min-w-0">
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-400">Street &middot; ঠিকানা</p>
+              <p id="wdStreetText" class="text-sm font-extrabold text-slate-900 dark:text-white truncate">—</p>
             </div>
-
-            <!-- Interactive Copyable ID Chip -->
             <button
               type="button"
-              data-wd-copy-id
-              title="Tap to copy ID"
-              class="group relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 hover:bg-white border border-emerald-600/20 shadow-[0_2px_8px_-2px_rgba(5,150,105,0.12)] active:scale-95 transition-all cursor-pointer shrink-0"
-            >
-              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700/75">ID:</span>
-              <span data-wd-id class="text-[12px] font-mono font-bold text-slate-900 tracking-tight">1770990275</span>
-              <svg class="w-3.5 h-3.5 text-emerald-600 opacity-75 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#F5EFE6] hover:bg-[#E04F2B] text-slate-800 hover:text-white dark:bg-[#0E1729] dark:text-amber-200 dark:hover:bg-[#E04F2B] dark:hover:text-white border border-[#E2D8C9] dark:border-[#2B3D5C] transition-all flex items-center gap-1.5 shrink-0 active:scale-95"
+             id="btnWdCopyStreet">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <rect x="9" y="9" width="13" height="13" rx="2" />
+                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
               </svg>
+              Copy Street
             </button>
           </div>
         </div>
 
-        <!-- =============================================================== -->
-        <!-- VARIANT 2: REVOLUT METAL NOIR (DARK VIP BRUSHED OBSIDIAN)       -->
-        <!-- =============================================================== -->
-        <div
-          id="wd-card-noir"
-          class="hidden luxury-card metal-sheen-pattern relative rounded-[22px] p-4 sm:p-5 overflow-hidden select-none text-white"
-          style="
-            background-color: #0B1110;
-            border: 1px solid rgba(16, 185, 129, 0.35);
-            box-shadow:
-              0 20px 42px -12px rgba(6, 24, 20, 0.55),
-              0 0 0 1px rgba(16, 185, 129, 0.12),
-              inset 0 1px 0 rgba(255, 255, 255, 0.16);
-          "
-        >
-          <!-- Specular Metallic Edge Glint -->
-          <div class="pointer-events-none absolute inset-x-4 top-0 h-[1px] bg-gradient-to-r from-transparent via-emerald-300/60 to-transparent"></div>
+        <!-- Player ID Input Card -->
+        <div class="rounded-2xl bg-[#FAF8F5] dark:bg-[#0F172A] border border-[#E4DDD2] dark:border-[#253550] p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="playerIdInput" class="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+              PLAYER ID &middot; <span class="font-bn">প্লেয়ার আইডি</span> <span class="text-[#E04F2B]">*</span>
+            </label>
+            <span class="text-[11px] font-medium text-slate-400 dark:text-slate-400">8–12 Digits</span>
+          </div>
 
-          <!-- Top Row: Holographic Emerald Shimmer Badge + Glassmorphic Change ID -->
-          <div class="relative flex items-center justify-between gap-2 mb-4">
-            <div class="holo-shimmer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 backdrop-blur-md">
-              <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="currentColor">
-                <path fill-rule="evenodd" d="M12.516 2.17a.75.75 0 00-1.032 0 11.209 11.209 0 01-7.877 3.08.75.75 0 00-.722.515A12.74 12.74 0 002.25 9.75c0 5.942 4.064 10.933 9.563 12.348a.749.749 0 00.374 0c5.499-1.415 9.563-6.406 9.563-12.348 0-1.39-.223-2.73-.635-3.985a.75.75 0 00-.722-.516l-.143.001c-2.996 0-5.717-1.17-7.734-3.08zm3.094 8.016a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" clip-rule="evenodd" />
-              </svg>
-              <span class="text-[10px] font-bold tracking-[0.06em] text-emerald-300 uppercase">
-                VERIFIED PLAYER · <span class="font-bengali font-semibold tracking-normal">প্লেয়ারের নাম</span>
-              </span>
-            </div>
-
+          <div class="relative">
+            <input
+              id="wdPlayerIdInput"
+              type="text"
+              inputmode="numeric"
+              maxlength="14"
+              placeholder="Enter your player id"
+              class="w-full px-4 py-3.5 pr-11 rounded-2xl font-mono text-base font-bold tracking-wider bg-white dark:bg-[#16233A] text-slate-900 dark:text-white placeholder:normal-case placeholder:tracking-normal placeholder:font-sans placeholder:font-medium placeholder:text-slate-400 dark:placeholder:text-slate-500 border-2 border-[#E2D9CB] dark:border-[#2A3B59] focus:border-[#E04F2B] dark:focus:border-[#E04F2B] focus:outline-none transition-colors"
+            />
             <button
+              id="btnWdClearId"
               type="button"
-              data-wd-change-id
-              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-emerald-50 bg-white/[0.08] hover:bg-white/[0.15] border border-white/[0.14] backdrop-blur-md active:scale-95 transition-all cursor-pointer"
+              aria-label="Clear Player ID"
+              class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-[#E04F2B] hover:text-white flex items-center justify-center transition-colors"
             >
-              <svg class="w-3 h-3 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
-              <span>Change ID</span>
             </button>
           </div>
 
-          <!-- Center Row: Luminous Avatar Ring + Mint/White Typography + Glowing ID Chip -->
-          <div class="relative flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3.5 min-w-0">
-              <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
-                <span class="avatar-pulse-ring absolute inset-0 rounded-full border border-emerald-400/60"></span>
-                <div class="relative w-12 h-12 rounded-full p-[2px] bg-gradient-to-tr from-emerald-400 via-teal-300 to-cyan-200 shadow-[0_0_20px_rgba(16,185,129,0.35)]">
-                  <div class="w-full h-full rounded-full bg-[#0D1615] flex items-center justify-center">
-                    <span data-wd-initials class="text-[15px] font-extrabold tracking-tight text-white">MR</span>
-                  </div>
-                </div>
-              </div>
+          <!-- Inline Validation Message -->
+          <p id="step1Error" class="hidden text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1.5 pt-0.5">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" />
+              <path stroke-linecap="round" d="M12 8v4m0 4h.01" />
+            </svg>
+            <span id="step1ErrorText">Please enter a valid numeric Player ID.</span>
+          </p>
 
-              <div class="min-w-0">
-                <h2 data-wd-name class="text-[18px] font-extrabold tracking-[-0.02em] text-white whitespace-normal break-words leading-tight whitespace-normal break-words">
-                  MD R.
-                </h2>
-                <div class="flex items-center gap-1.5 mt-1">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
-                  <span class="text-[11.5px] font-medium text-emerald-200/75 font-bengali">
-                    STEP 2 · ভেরিফাইড মেম্বার
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              data-wd-copy-id
-              title="Tap to copy ID"
-              class="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.13] border border-emerald-400/25 active:scale-95 transition-all cursor-pointer shrink-0"
-            >
-              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400/80">ID:</span>
-              <span data-wd-id class="text-[12px] font-mono font-bold text-emerald-200 tracking-tight">1770990275</span>
-              <svg class="w-3.5 h-3.5 text-emerald-300 opacity-70 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
-            </button>
-          </div>
+          
         </div>
 
-        <!-- =============================================================== -->
-        <!-- VARIANT 3: WISE CRISP BENTO (ARCHITECTURAL TWO-TIER SPLIT)      -->
-        <!-- =============================================================== -->
-        <div
-          id="wd-card-bento"
-          class="hidden luxury-card relative rounded-[22px] bg-white overflow-hidden select-none border border-emerald-900/10"
-          style="
-            box-shadow:
-              0 12px 32px -8px rgba(6, 78, 59, 0.10),
-              0 2px 6px -1px rgba(15, 23, 42, 0.04);
-          "
+        <!-- Primary Action Button: Verify Player ID -->
+        <button
+          id="btnWdVerifyId"
+          type="button"
+          class="w-full py-3.5 px-4 rounded-2xl bg-[#E04F2B] hover:bg-[#C8401E] active:scale-[0.99] text-white font-bold text-sm shadow-[0_12px_24px_-8px_rgba(224,79,43,0.55)] transition-all flex items-center justify-center gap-2.5"
         >
-          <!-- Left-Edge Emerald Status Pill Accent -->
-          <div class="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full bg-gradient-to-b from-emerald-500 to-teal-600"></div>
+          <span id="btnWdVerifyIdText">Verify Player ID &middot; <span class="font-bn">প্লেয়ার যাচাই করুন</span></span>
+          <span id="wdVerifySpinner" class="verify-circle-spinner is-hidden" aria-hidden="true"></span>
+        </button>
+      </div>
 
-          <!-- Tier 1: Pure White Elevated Identity Header -->
-          <div class="p-4 sm:px-5 sm:pt-4 sm:pb-3.5 pl-5">
-            <div class="flex items-center justify-between gap-2 mb-3">
-              <span class="inline-flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.06em] text-emerald-700">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                STEP 2 · <span class="font-bengali font-bold tracking-normal">প্লেয়ারের নাম</span>
-              </span>
-
+      <!-- ====================================================================
+           STEP 2: LUXURY VERIFIED PLAYER NAME PLATE + WITHDRAW CODE INPUT
+           ==================================================================== -->
+      <div id="wdPanel2" class="hidden step-enter space-y-4">
+        <!-- 3-Variant Style Switcher Header -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-300">
+              Verified Player Plate
+            </span>
+            <!-- 3-Tab Variant Selector -->
+            <div class="inline-flex p-0.5 rounded-xl bg-[#F3EFE8] dark:bg-[#0F172A] border border-[#E2D9CB] dark:border-[#263652]" role="tablist" aria-label="Player Name Plate Style">
               <button
+                id="plateTab1" data-wd-variant="champagne"
                 type="button"
-                data-wd-change-id
-                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200/80 active:scale-95 transition-all cursor-pointer"
+                class="px-2 py-1 rounded-lg text-[10px] font-bold transition-all bg-white dark:bg-[#1B2B47] text-[#E04F2B] dark:text-amber-300 shadow-xs"
               >
-                <svg class="w-3 h-3 text-slate-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
-                </svg>
-                <span>Change ID</span>
+                1. Champagne Silk
+              </button>
+              <button
+                id="plateTab2" data-wd-variant="obsidian"
+                type="button"
+                class="px-2 py-1 rounded-lg text-[10px] font-semibold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              >
+                2. Royal Obsidian
+              </button>
+              <button
+                id="plateTab3" data-wd-variant="vault"
+                type="button"
+                class="px-2 py-1 rounded-lg text-[10px] font-semibold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              >
+                3. Vermilion Vault
+              </button>
+            </div>
+          </div>
+
+          <!-- LUXURY VERIFIED PLAYER NAME PLATE CONTAINER -->
+          <div id="playerPlateCard" class="plate-champagne-light rounded-2xl transition-all duration-300 relative overflow-hidden">
+            <!-- Top Accent Bar (Shown on Variant 3 Vermilion Vault) -->
+            <div id="plateTopAccentBar" class="hidden h-1 w-full bg-gradient-to-r from-[#E04F2B] via-amber-500 to-emerald-500"></div>
+
+            <!-- Top Row: Avatar Ring + Name + Verified Badge + Change ID -->
+            <div class="p-4 pb-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <!-- Initials Avatar Ring -->
+                <div id="plateAvatarRing" class="w-12 h-12 rounded-2xl p-[2px] bg-gradient-to-tr from-amber-500 via-[#E04F2B] to-amber-300 shrink-0 shadow-md">
+                  <div id="plateAvatarInner" data-wd-initials class="w-full h-full rounded-[14px] bg-[#FFFDF9] dark:bg-[#0E1729] flex items-center justify-center font-extrabold text-sm tracking-tight text-slate-900 dark:text-amber-200">
+                    AR
+                  </div>
+                </div>
+
+                <!-- Player Name & Verified Status -->
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <h2 id="platePlayerName" data-wd-name class="text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+                      —
+                    </h2>
+                    <!-- Verified Shield Check Pill -->
+                    <span id="plateVerifiedPill" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shrink-0" title="Verified Account">
+                      <svg class="w-2.5 h-2.5 text-emerald-500" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                      Verified
+                    </span>
+                  </div>
+                  <p id="platePlayerTier" class="text-[11px] font-semibold text-amber-800 dark:text-amber-300/90 truncate mt-0.5">
+                    Verified VIP Member &middot; —
+                  </p>
+                </div>
+              </div>
+
+              <!-- Change ID Button -->
+              <button
+                id="plateChangeIdBtn" data-wd-change-id
+                type="button"
+                class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-900/10 hover:bg-[#E04F2B] text-amber-950 hover:text-white dark:bg-white/10 dark:text-amber-100 dark:hover:bg-[#E04F2B] transition-colors shrink-0"
+              >
+                Change ID
               </button>
             </div>
 
-            <div class="flex items-center gap-3">
-              <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-[0_6px_14px_-4px_rgba(5,150,105,0.4)] shrink-0">
-                <span data-wd-initials class="text-[14px] font-extrabold tracking-tight">MR</span>
+            <!-- Bottom Row: Copyable Player ID Pill & Payout Ready Tag -->
+            <div id="plateFooterRow" class="px-4 py-2.5 bg-amber-900/[0.045] dark:bg-black/25 border-t border-amber-500/20 flex items-center justify-between gap-2">
+              <button
+                id="plateCopyIdBtn" data-wd-copy-id
+                type="button"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl font-mono text-xs font-bold bg-white/90 hover:bg-[#E04F2B] text-slate-900 hover:text-white dark:bg-[#1A2944] dark:text-amber-100 dark:hover:bg-[#E04F2B] border border-amber-500/25 transition-colors shadow-2xs"
+                title="Copy Player ID"
+              >
+                <span class="text-[10px] opacity-70">ID:</span>
+                <span id="platePlayerIdText" data-wd-id>—</span>
+                <svg class="w-3 h-3 opacity-80" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <rect x="9" y="9" width="13" height="13" rx="2" />
+                  <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+                </svg>
+              </button>
+
+              <span id="platePayoutBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                Ready: ৳ —
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Withdraw Code Input Field -->
+        <div class="rounded-2xl bg-[#FAF8F5] dark:bg-[#0F172A] border border-[#E4DDD2] dark:border-[#253550] p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="withdrawCodeInput" class="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+              WITHDRAW CODE &middot; <span class="font-bn">উত্তোলন কোড</span> <span class="text-[#E04F2B]">*</span>
+            </label>
+            <span class="text-[11px] font-medium text-slate-400 dark:text-slate-400">4–10 Characters</span>
+          </div>
+
+          <div class="relative">
+            <input
+              id="wdCodeInput"
+              type="text"
+              maxlength="16"
+              placeholder="Withdraw code"
+              class="w-full px-4 py-3.5 pr-11 rounded-2xl font-mono text-base font-bold uppercase tracking-widest bg-white dark:bg-[#16233A] text-slate-900 dark:text-white placeholder:normal-case placeholder:tracking-normal placeholder:font-sans placeholder:font-medium placeholder:text-slate-400 dark:placeholder:text-slate-500 border-2 border-[#E2D9CB] dark:border-[#2A3B59] focus:border-[#E04F2B] dark:focus:border-[#E04F2B] focus:outline-none transition-colors"
+            />
+            <button
+              id="btnWdClearCode"
+              type="button"
+              aria-label="Clear Withdraw Code"
+              class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-[#E04F2B] hover:text-white flex items-center justify-center transition-colors"
+             id="btnWdSubmitCode">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Inline Validation Error -->
+          <p id="step2Error" class="hidden text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1.5 pt-0.5">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" />
+              <path stroke-linecap="round" d="M12 8v4m0 4h.01" />
+            </svg>
+            <span>Please enter your withdraw code to continue.</span>
+          </p>
+
+          
+        </div>
+
+        <!-- Confirm Withdraw CTA -->
+        <button
+          type="button"
+          class="w-full py-3.5 px-4 rounded-2xl bg-[#E04F2B] hover:bg-[#C8401E] active:scale-[0.99] text-white font-bold text-sm shadow-[0_12px_24px_-8px_rgba(224,79,43,0.55)] transition-all flex items-center justify-center gap-2"
+        >
+          <span>Confirm Withdraw &middot; <span class="font-bn">উত্তোলন নিশ্চিত করুন</span></span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- ====================================================================
+           STEP 3: ANIMATED PROGRESS BAR & 4-ITEM VERIFICATION CHECKLIST
+           ==================================================================== -->
+      <div id="wdPanel3" class="hidden step-enter space-y-4">
+        <div class="rounded-2xl bg-gradient-to-b from-[#FAF8F5] to-[#F3EFE8] dark:from-[#121D32] dark:to-[#0C1424] border border-[#E2D9CB] dark:border-[#263652] p-4 space-y-4 shadow-[0_8px_22px_-10px_rgba(15,23,42,0.1)] dark:shadow-[0_12px_28px_-10px_rgba(0,0,0,0.55)]">
+          <!-- Header + Live Percentage -->
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">
+                Verifying Payout &middot; <span class="font-bn">যাচাই চলছে</span>
+              </h2>
+              <p id="wdProgressMessage" class="text-xs text-slate-500 dark:text-slate-300">
+                Validating code <span id="wdProcessCodeBadge" class="font-mono font-bold text-[#E04F2B] dark:text-amber-300">—</span> on — desk
+              </p>
+            </div>
+            <span id="wdProgressText" class="font-mono text-lg font-extrabold text-[#E04F2B] dark:text-amber-400">
+              0%
+            </span>
+          </div>
+
+          <!-- Progress Track -->
+          <div class="w-full h-2.5 rounded-full bg-[#E5DDD0] dark:bg-[#192842] overflow-hidden p-0.5">
+            <div
+              id="wdProgressBar"
+              class="h-full w-0 rounded-full bg-gradient-to-r from-[#E04F2B] via-amber-500 to-emerald-500 transition-all duration-300 ease-out"
+            ></div>
+          </div>
+
+          <!-- 4-Item Animated Verification Checklist -->
+          <ul class="space-y-2.5 pt-1" aria-label="Verification Checklist">
+            <li id="chkItem1" class="flex items-center gap-3 p-2.5 rounded-xl bg-white dark:bg-[#17253E] border border-[#E6DFD5] dark:border-[#2A3B59] transition-all">
+              <span id="chkIcon1" class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500 flex items-center justify-center text-xs font-bold shrink-0">
+                1
+              </span>
+              <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Player ID &amp; City/Street Match
+              </span>
+            </li>
+
+            <li id="chkItem2" class="flex items-center gap-3 p-2.5 rounded-xl bg-white dark:bg-[#17253E] border border-[#E6DFD5] dark:border-[#2A3B59] opacity-60 transition-all">
+              <span id="chkIcon2" class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500 flex items-center justify-center text-xs font-bold shrink-0">
+                2
+              </span>
+              <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Withdraw Code Signature Check
+              </span>
+            </li>
+
+            <li id="chkItem3" class="flex items-center gap-3 p-2.5 rounded-xl bg-white dark:bg-[#17253E] border border-[#E6DFD5] dark:border-[#2A3B59] opacity-60 transition-all">
+              <span id="chkIcon3" class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500 flex items-center justify-center text-xs font-bold shrink-0">
+                3
+              </span>
+              <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Anti-Fraud &amp; Cashdesk Liquidity
+              </span>
+            </li>
+
+            <li id="chkItem4" class="flex items-center gap-3 p-2.5 rounded-xl bg-white dark:bg-[#17253E] border border-[#E6DFD5] dark:border-[#2A3B59] opacity-60 transition-all">
+              <span id="chkIcon4" class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500 flex items-center justify-center text-xs font-bold shrink-0">
+                4
+              </span>
+              <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Generating BDT Payout Receipt
+              </span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ====================================================================
+           STEP 4: RESULT (4A: SUCCESSFUL PAYOUT | 4B: REJECTED CODE)
+           ==================================================================== -->
+      <div id="wdPanel4" class="hidden step-enter">
+
+        <!-- 4A: SUCCESSFUL STATE -->
+        <div id="resultSuccessView" class="hidden space-y-4">
+          <div class="rounded-2xl bg-gradient-to-b from-emerald-500/14 via-[#FAF8F5] to-[#F4EFE6] dark:from-emerald-500/18 dark:via-[#121D32] dark:to-[#0C1424] border border-emerald-500/35 p-4 text-center space-y-2.5 shadow-[0_12px_28px_-10px_rgba(16,185,129,0.22)]">
+            <!-- Emerald Success Icon -->
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-[0_10px_22px_-6px_rgba(16,185,129,0.65)]">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30">
+                Successful &middot; <span class="font-bn">সফল হয়েছে</span>
+              </span>
+              <p id="wdResultAmount" class="mt-2 font-mono text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                ৳ —
+              </p>
+              <p class="text-xs font-medium text-slate-600 dark:text-slate-300">
+                Servcul confirmed payout
+              </p>
+            </div>
+
+            <!-- Receipt Summary Box -->
+            <div class="mt-3 rounded-xl bg-white dark:bg-[#17253E] border border-[#E2D9CB] dark:border-[#2A3B59] p-3 text-left space-y-2 text-xs shadow-2xs">
+              <div id="wdReceiptTxnRow" class="hidden flex items-center justify-between">
+                <span class="text-slate-500 dark:text-slate-400">Transaction ID</span>
+                <span id="wdReceiptTxnId" class="font-mono font-bold text-slate-900 dark:text-amber-200">—</span>
               </div>
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5">
-                  <h2 data-wd-name class="text-[17px] font-extrabold tracking-[-0.015em] text-slate-900 truncate">
-                    MD R.
-                  </h2>
-                  <!-- Crisp Wise-style Verified Check Badge -->
-                  <svg class="w-4 h-4 text-emerald-600 shrink-0" viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd" />
-                  </svg>
-                </div>
-                <p class="text-[11px] font-medium text-slate-500 mt-0.5">
-                  Verified Player Identity
-                </p>
+              <div class="flex items-center justify-between">
+                <span class="text-slate-500 dark:text-slate-400">Player Name</span>
+                <span id="wdReceiptPlayerName" class="font-bold text-slate-900 dark:text-white">—</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-slate-500 dark:text-slate-400">Player ID</span>
+                <span id="wdReceiptPlayerId" class="font-mono font-bold text-slate-900 dark:text-white">—</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-slate-500 dark:text-slate-400">Withdraw Code</span>
+                <span id="wdReceiptCode" class="font-mono font-bold text-emerald-700 dark:text-emerald-400">—</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-slate-500 dark:text-slate-400">Cashdesk</span>
+                <span class="font-semibold text-slate-700 dark:text-slate-200">— &middot; —</span>
               </div>
             </div>
           </div>
 
-          <!-- Tier 2: Sunken Soft-Mint ID & Instant Payout Status Footer Strip -->
-          <div class="bg-[#F2FBF7] border-t border-emerald-900/[0.06] px-4 sm:px-5 py-2.5 pl-5 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800">
-              <span class="font-bengali">আইডি যাচাইকৃত</span>
-              <span class="text-emerald-400">·</span>
-              <span class="text-[10.5px] font-bold text-emerald-700">Instant Payout Ready</span>
-            </div>
+          <!-- Success Action Buttons -->
+          <div class="space-y-2.5">
+            <button
+              type="button"
+              class="w-full py-3.5 px-4 rounded-2xl bg-[#E04F2B] hover:bg-[#C8401E] active:scale-[0.99] text-white font-bold text-sm shadow-[0_12px_24px_-8px_rgba(224,79,43,0.55)] transition-all flex items-center justify-center gap-2"
+             id="btnWdCopyReceipt">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                <rect x="9" y="9" width="13" height="13" rx="2" />
+                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+              </svg>
+              <span>Copy Receipt &middot; <span class="font-bn">রিসিট কপি করুন</span></span>
+            </button>
 
             <button
               type="button"
-              data-wd-copy-id
-              title="Tap to copy ID"
-              class="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50/70 border border-emerald-600/20 shadow-2xs active:scale-95 transition-all cursor-pointer shrink-0"
-            >
-              <span class="text-[10px] font-bold text-emerald-700">ID:</span>
-              <span data-wd-id class="text-[11.5px] font-mono font-bold text-slate-900">1770990275</span>
-              <svg class="w-3 h-3 text-emerald-600 opacity-75 group-hover:opacity-100" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
+              class="w-full py-3 px-4 rounded-2xl bg-[#F3EFE8] hover:bg-[#E6DFD5] dark:bg-[#0F172A] dark:hover:bg-[#1E293B] text-slate-800 dark:text-slate-200 font-bold text-xs border border-[#E6DFD5] dark:border-[#23324D] transition-all flex items-center justify-center gap-1.5"
+             id="btnWdRestart" id="btnWdRetry">
+              <span>New Withdraw &middot; <span class="font-bn">নতুন উত্তোলন</span></span>
             </button>
           </div>
         </div>
 
-        <!-- =============================================================== -->
-        
-                    </div>
-                        </div>
-                        <div class="bg-white dark:bg-zinc-950/60 rounded-2xl p-3.5 border border-slate-200/80 dark:border-zinc-800 space-y-2.5">
-                            <label for="wdCodeInput" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-zinc-300">WITHDRAW CODE · <span class="font-bengali">উইথড্রল কোড *</span></label>
-                            <input id="wdCodeInput" type="text" value="" autocomplete="off" placeholder="Enter withdraw code" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white font-mono text-sm font-bold uppercase tracking-wider focus:outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 transition" />
-                            <p class="text-[11px] text-slate-400 dark:text-zinc-500 font-bengali">আপনার আসল উইথড্রল কোড লিখুন</p>
-                        </div>
-                        <button type="button" id="btnWdSubmitCode" class="w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-sm shadow-sm active:scale-[0.99] transition disabled:opacity-70">Confirm Withdraw · <span class="font-bengali">উইথড্রল নিশ্চিত করুন</span></button>
-                    </div>
-
-                    <div id="wdPanel3" class="hidden space-y-3 py-1 animate-fade-slide">
-                        <div class="bg-white dark:bg-zinc-950/60 rounded-2xl p-3.5 border border-slate-200/80 dark:border-zinc-800" aria-live="polite">
-                            <div class="flex items-center justify-between gap-2 mb-1.5">
-                                <span class="text-xs font-extrabold text-slate-900 dark:text-white">Verifying & Processing Payout</span>
-                                <span class="text-xs font-mono font-extrabold text-teal-600 dark:text-teal-400 tabular-nums" id="wdProgressText">20%</span>
-                            </div>
-                            <p id="wdProgressMessage" class="text-[11.5px] text-slate-500 dark:text-zinc-400 font-bengali mb-3">প্লেয়ার আইডি যাচাই সম্পন্ন। পেআউট অনুরোধ পাঠানো হচ্ছে...</p>
-                            <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
-                                <div id="wdProgressBar" role="progressbar" aria-label="Withdraw processing progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20" class="h-full w-[20%] rounded-full bg-teal-600 transition-[width] duration-200 ease-out"></div>
-                            </div>
-                        </div>
-                        <div class="space-y-2">
-                            <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-white dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800">
-                                <div class="flex flex-1 items-center gap-2.5 min-w-0"><span id="wdStepIcon1" class="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-mono font-bold flex items-center justify-center shrink-0">✓</span><div class="min-w-0"><div class="text-xs font-bold text-slate-900 dark:text-white">Player ID Verification</div><div class="text-[10.5px] text-slate-400 font-bengali">প্লেয়ার আইডি যাচাইকরণ</div></div></div>
-                                <span id="wdStatus1" class="w-[82px] text-right text-[10px] sm:text-[10.5px] font-mono font-bold text-emerald-600 dark:text-emerald-400 shrink-0">Verified</span>
-                            </div>
-                            <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-white dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800">
-                                <div class="flex flex-1 items-center gap-2.5 min-w-0"><span id="wdStepIcon2" class="w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300 text-xs font-mono font-bold flex items-center justify-center shrink-0">2</span><div class="min-w-0"><div class="text-xs font-bold text-slate-900 dark:text-white">Payout Queue Check</div><div class="text-[10.5px] text-slate-400 font-bengali">নিরাপদ পেআউট অনুরোধ</div></div></div>
-                                <span id="wdStatus2" class="w-[82px] text-right text-[10px] sm:text-[10.5px] font-mono font-bold text-teal-600 dark:text-teal-400 shrink-0">Processing</span>
-                            </div>
-                            <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-white dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800">
-                                <div class="flex flex-1 items-center gap-2.5 min-w-0"><span id="wdStepIcon3" class="w-6 h-6 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-500 text-xs font-mono font-bold flex items-center justify-center shrink-0">3</span><div class="min-w-0"><div class="text-xs font-bold text-slate-900 dark:text-white">Server Confirmation</div><div class="text-[10.5px] text-slate-400 font-bengali">সার্ভার কনফার্মেশন</div></div></div>
-                                <span id="wdStatus3" class="w-[82px] text-right text-[10px] sm:text-[10.5px] font-mono font-bold text-slate-400 shrink-0">Pending</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div id="wdPanel4" class="hidden space-y-3.5 animate-fade-slide">
-                        <div id="wdResultHeader" class="bg-emerald-50/80 dark:bg-emerald-950/30 rounded-2xl p-4 border border-emerald-200/80 dark:border-emerald-800/60 text-center" aria-live="polite">
-                            <span id="wdResultBadge" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-600 text-white">Successful · <span class="font-bengali">সফল</span></span>
-                            <h4 id="wdResultTitle" class="text-xl font-extrabold tracking-tight text-emerald-700 dark:text-emerald-400 mt-2">Withdraw Confirmed</h4>
-                            <p id="wdResultDescription" class="text-xs text-emerald-800/80 dark:text-emerald-300/80 font-bengali mt-0.5">উইথড্রল রিকোয়েস্ট সার্ভার থেকে নিশ্চিত হয়েছে</p>
-                        </div>
-                        <div class="bg-white dark:bg-zinc-950/60 rounded-2xl p-3.5 border border-slate-200/80 dark:border-zinc-800">
-                            <p id="wdStep4Summary" class="text-xs font-semibold text-slate-700 dark:text-zinc-200 leading-relaxed"></p>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <button type="button" id="btnWdReopenPopup" class="py-2.5 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shadow-sm active:scale-[0.99] transition">View Result Pop-Up</button>
-                            <button type="button" id="btnWdRestart" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-800 dark:text-zinc-200 text-xs font-extrabold active:scale-[0.99] transition">New Withdraw</button>
-                        </div>
-                    </div>
-                </div>
+        <!-- 4B: REJECTED STATE -->
+        <div id="resultRejectedView" class="hidden space-y-4">
+          <div class="rounded-2xl bg-gradient-to-b from-rose-500/14 via-[#FAF8F5] to-[#F4EFE6] dark:from-rose-500/18 dark:via-[#121D32] dark:to-[#0C1424] border border-rose-500/35 p-4 text-center space-y-3 shadow-[0_12px_28px_-10px_rgba(225,29,72,0.2)]">
+            <!-- Rose Rejected Icon -->
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-rose-600 to-red-700 text-white flex items-center justify-center shadow-[0_10px_22px_-6px_rgba(225,29,72,0.6)]">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
             </div>
-        </div>
+
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">
+                Rejected &middot; <span class="font-bn">বাতিল হয়েছে</span>
+              </span>
+              <h3 class="mt-2 text-base font-extrabold text-slate-900 dark:text-white">
+                Withdraw Request Rejected
+              </h3>
+            </div>
+
+            <!-- Clear Rejection Explanation Card -->
+            <div class="rounded-xl bg-white dark:bg-[#17253E] border border-rose-500/30 p-3.5 text-left space-y-2 shadow-2xs">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-500 dark:text-slate-400">Submitted Code</span>
+                <span id="wdRejectedCodeValue" class="font-mono font-extrabold text-rose-600 dark:text-rose-400">—</span>
+              </div>
+              <p id="wdRejectionReason" class="text-xs leading-relaxed text-slate-700 dark:text-slate-200">
+                The provider rejected this withdraw request. The server response is shown below.
+              </p>
+              <p class="text-[11px] font-bn text-slate-500 dark:text-slate-400 pt-0.5">
+                অনুগ্রহ করে সঠিক এবং সক্রিয় উইথড্র কোড দিয়ে আবার চেষ্টা করুন।
+              </p>
+            </div>
+          </div>
+
+          <p id="wdRejectedSummary" class="text-xs text-slate-600 dark:text-slate-300"></p>
+          <!-- Prominent Try Again Button (Returns directly to Step 2 keeping verified player intact) -->
+          <button
+            type="button"
+            class="w-full py-3.5 px-4 rounded-2xl bg-[#E04F2B] hover:bg-[#C8401E] active:scale-[0.99] text-white font-bold text-sm shadow-[0_12px_24px_-8px_rgba(224,79,43,0.55)] transition-all flex items-center justify-center gap-2"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Try Again &middot; <span class="font-bn">আবার দিন</span></span>
+          </button>
         </div>
 
-        <!-- CENTERED MODAL 6: TRANSACTION STATUS POP-UP -->
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         SUBTLE MINI-APP FOOTER STATUS BAR
+         ====================================================================== -->
+    <footer class="px-5 py-3 bg-[#FAF8F5] dark:bg-[#0F172A] border-t border-[#E6DFD5] dark:border-[#23324D] flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+      <span class="flex items-center gap-1.5 font-medium">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        Auto Pay Engine v4.2
+      </span>
+      <span class="font-mono text-[10px]">— &bull; BDT Instant</span>
+    </footer>
+  </main></div></div>
+
+<!-- CENTERED MODAL 6: TRANSACTION STATUS POP-UP -->
         <div id="modalTxnStatus" class="center-modal fixed inset-0 z-[60] bg-black/75 flex items-center justify-center p-4">
             <div class="center-modal-panel w-full max-w-[356px] rounded-3xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-200 dark:border-[#253859] p-5 text-center space-y-3.5 shadow-2xl">
                 <div id="txnStatusIcon" class="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl font-black">✓</div>
@@ -4435,27 +4758,20 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             }
 
             function selectWithdrawNamePlate(variant, remember) {
-                if (!['silk', 'noir', 'bento'].includes(variant)) return;
-                if (remember !== false) {
-                    try { localStorage.setItem('autoPayWithdrawCardVariant', variant); } catch (_) {}
+                if (!['champagne','obsidian','vault'].includes(variant)) return;
+                if (remember !== false) { try { localStorage.setItem('autoPayWithdrawCardVariant',variant); } catch (_) {} }
+                var card=document.getElementById('playerPlateCard');
+                if(card){
+                    card.classList.remove('plate-champagne-light','plate-champagne-dark','plate-obsidian-vip','plate-vault-light','plate-vault-dark');
+                    if(variant==='champagne')card.classList.add(document.documentElement.classList.contains('dark')?'plate-champagne-dark':'plate-champagne-light');
+                    if(variant==='obsidian')card.classList.add('plate-obsidian-vip');
+                    if(variant==='vault')card.classList.add(document.documentElement.classList.contains('dark')?'plate-vault-dark':'plate-vault-light');
                 }
-                ['silk', 'noir', 'bento'].forEach(function (key) {
-                    var card = document.getElementById('wd-card-' + key);
-                    var tab = document.querySelector('[data-wd-variant="' + key + '"]');
-                    if (card) card.classList.toggle('hidden', key !== variant);
-                    if (tab) {
-                        tab.classList.toggle('active', key === variant);
-                        tab.setAttribute('aria-pressed', key === variant ? 'true' : 'false');
-                    }
-                });
+                ['champagne','obsidian','vault'].forEach(function(key){var tab=document.querySelector('[data-wd-variant="'+key+'"]');if(tab){tab.classList.toggle('bg-white',key===variant);tab.classList.toggle('text-[#E04F2B]',key===variant);tab.setAttribute('aria-pressed',key===variant?'true':'false');}});
                 requestAnimationFrame(fitWithdrawPlayerNames);
             }
-            try {
-                var savedWithdrawCardVariant = localStorage.getItem('autoPayWithdrawCardVariant');
-                selectWithdrawNamePlate(['silk', 'noir', 'bento'].includes(savedWithdrawCardVariant) ? savedWithdrawCardVariant : 'silk', false);
-            } catch (_) {
-                selectWithdrawNamePlate('silk', false);
-            }
+            try { var savedWithdrawCardVariant=localStorage.getItem('autoPayWithdrawCardVariant'); selectWithdrawNamePlate(['champagne','obsidian','vault'].includes(savedWithdrawCardVariant)?savedWithdrawCardVariant:'champagne',false); }
+            catch(_){selectWithdrawNamePlate('champagne',false);}
             function fitWithdrawPlayerNames() {
                 document.querySelectorAll('#wdNamePlateStage [data-wd-name]').forEach(function (el) {
                     if (!el || !el.getClientRects().length) return;
@@ -4501,8 +4817,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 var btnText = document.getElementById('btnWdVerifyIdText');
                 var spinner = document.getElementById('wdVerifySpinner');
 
-                if (cityEl) cityEl.textContent = (state.apiConfig && state.apiConfig.city) || 'Pekua';
-                if (streetEl) streetEl.textContent = (state.apiConfig && state.apiConfig.street) || 'Saved Shop (24/7)';
+                if (cityEl) cityEl.textContent = (state.apiConfig && state.apiConfig.city) || '—';
+                if (streetEl) streetEl.textContent = (state.apiConfig && state.apiConfig.street) || '—';
                 if (idInp) {
                     idInp.value = '';
                     idInp.disabled = false;
@@ -4539,47 +4855,13 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             var withdrawProgressStage = 0;
 
             function updateWithdrawProcessing(progress, stage) {
-                withdrawProgressStage = Math.max(withdrawProgressStage, stage);
-                var bar = document.getElementById('wdProgressBar');
-                var percent = document.getElementById('wdProgressText');
-                var message = document.getElementById('wdProgressMessage');
-                var labels = [
-                    document.getElementById('wdStatus1'),
-                    document.getElementById('wdStatus2'),
-                    document.getElementById('wdStatus3')
-                ];
-                var icons = [
-                    document.getElementById('wdStepIcon1'),
-                    document.getElementById('wdStepIcon2'),
-                    document.getElementById('wdStepIcon3')
-                ];
-                var states = stage >= 3 ? ['Verified', 'Ready', 'Checked'] : stage === 2 ? ['Verified', 'Ready', 'Validating...'] : stage === 1 ? ['Verified', 'Queuing...', 'Pending'] : ['Verified', 'Processing', 'Pending'];
-                var messages = stage >= 3
-                    ? 'সার্ভার থেকে পেআউট নিশ্চিত হয়েছে।'
-                    : stage === 2
-                        ? 'পেআউট কিউ যাচাই সম্পন্ন। সার্ভার কনফার্মেশনের অপেক্ষা...'
-                        : stage === 1
-                            ? 'পেআউট অনুরোধ কিউতে পাঠানো হচ্ছে...'
-                            : 'প্লেয়ার আইডি যাচাই সম্পন্ন। পেআউট অনুরোধ পাঠানো হচ্ছে...';
-                var safeProgress = Math.max(0, Math.min(100, progress));
-                if (bar) {
-                    bar.style.width = safeProgress + '%';
-                    bar.setAttribute('aria-valuenow', String(safeProgress));
-                }
-                if (percent) percent.textContent = safeProgress + '%';
-                if (message) message.textContent = messages;
-                labels.forEach(function (el, index) {
-                    if (el) el.textContent = states[index];
-                });
-                icons.forEach(function (el, index) {
-                    if (!el) return;
-                    el.textContent = index === 0 || (stage >= 2 && index === 1) || (stage >= 3 && index === 2) ? '✓' : String(index + 1);
-                    el.className = index === 0 || (stage >= 2 && index === 1) || (stage >= 3 && index === 2)
-                        ? 'w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-mono font-bold flex items-center justify-center shrink-0'
-                        : 'w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300 text-xs font-mono font-bold flex items-center justify-center shrink-0';
-                });
+                withdrawProgressStage=Math.max(withdrawProgressStage,stage);
+                var bar=document.getElementById('wdProgressBar'),percent=document.getElementById('wdProgressText'),message=document.getElementById('wdProgressMessage');
+                var messages=['প্লেয়ার আইডি যাচাই সম্পন্ন। সার্ভার অনুরোধ প্রস্তুত হচ্ছে...','উইথড্র কোড সার্ভারে যাচাইয়ের জন্য পাঠানো হয়েছে...','Servcul-এর নিশ্চিত ফলাফলের অপেক্ষা চলছে...','সার্ভার নিশ্চিতকরণ পাওয়া গেছে।'];
+                var safe=Math.max(0,Math.min(100,progress));
+                if(bar)bar.style.width=safe+'%'; if(percent)percent.textContent=safe+'%'; if(message)message.textContent=messages[Math.min(stage,3)];
+                for(var i=1;i<=4;i++){var item=document.getElementById('chkItem'+i),icon=document.getElementById('chkIcon'+i);if(!item||!icon)continue;var done=i<=stage,active=i===Math.min(stage+1,4);item.classList.toggle('opacity-60',!done&&!active);icon.textContent=done?'✓':String(i);icon.className=done?'w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold shrink-0':(active?'w-6 h-6 rounded-full bg-[#E04F2B] text-white flex items-center justify-center text-xs font-bold shrink-0 active-check-ring':'w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500 flex items-center justify-center text-xs font-bold shrink-0');}
             }
-
             function clearWithdrawProgressTimers() {
                 withdrawProgressTimers.forEach(function (timer) { clearTimeout(timer); });
                 withdrawProgressTimers = [];
@@ -4604,72 +4886,24 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             }
 
             async function completeWithdrawRejectedProgress() {
-                clearWithdrawProgressTimers();
-                if (withdrawProgressStage < 1) {
-                    updateWithdrawProcessing(55, 1);
-                    await waitForWithdrawProgress(90);
-                }
-                if (withdrawProgressStage < 2) {
-                    updateWithdrawProcessing(85, 2);
-                    await waitForWithdrawProgress(90);
-                }
-                var bar = document.getElementById('wdProgressBar');
-                var percent = document.getElementById('wdProgressText');
-                var message = document.getElementById('wdProgressMessage');
-                var status = document.getElementById('wdStatus3');
-                var icon = document.getElementById('wdStepIcon3');
-                if (bar) {
-                    bar.style.width = '100%';
-                    bar.setAttribute('aria-valuenow', '100');
-                    bar.classList.remove('bg-teal-600');
-                    bar.classList.add('bg-rose-600');
-                }
-                if (percent) percent.textContent = '100%';
-                if (message) message.textContent = 'সার্ভার উত্তোলনের অনুরোধ গ্রহণ করেনি।';
-                if (status) {
-                    status.textContent = 'Rejected';
-                    status.className = 'w-[82px] text-right text-[10px] sm:text-[10.5px] font-mono font-bold text-rose-600 dark:text-rose-400 shrink-0';
-                }
-                if (icon) {
-                    icon.textContent = '×';
-                    icon.className = 'w-6 h-6 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-mono font-bold flex items-center justify-center shrink-0';
-                }
+                clearWithdrawProgressTimers(); updateWithdrawProcessing(100,2);
+                var bar=document.getElementById('wdProgressBar'),percent=document.getElementById('wdProgressText'),message=document.getElementById('wdProgressMessage'),item=document.getElementById('chkItem3'),icon=document.getElementById('chkIcon3');
+                if(bar){bar.style.width='100%';bar.classList.add('bg-rose-600');}
+                if(percent)percent.textContent='100%'; if(message)message.textContent='Servcul উত্তোলনের অনুরোধ প্রত্যাখ্যান করেছে.';
+                if(item)item.classList.add('border-rose-500/45'); if(icon){icon.textContent='×';icon.className='w-6 h-6 rounded-full bg-rose-600 text-white flex items-center justify-center text-xs font-bold shrink-0';}
                 await waitForWithdrawProgress(120);
             }
-
             function setWithdrawResultState(success, summary) {
-                var header = document.getElementById('wdResultHeader');
-                var badge = document.getElementById('wdResultBadge');
-                var title = document.getElementById('wdResultTitle');
-                var description = document.getElementById('wdResultDescription');
-                var popupButton = document.getElementById('btnWdReopenPopup');
-                if (header) header.className = success
-                    ? 'bg-emerald-50/80 dark:bg-emerald-950/30 rounded-2xl p-4 border border-emerald-200/80 dark:border-emerald-800/60 text-center'
-                    : 'bg-rose-50/80 dark:bg-rose-950/30 rounded-2xl p-4 border border-rose-200/80 dark:border-rose-800/60 text-center';
-                if (badge) {
-                    badge.className = success
-                        ? 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-600 text-white'
-                        : 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-600 text-white';
-                    badge.textContent = success ? 'Successful · সফল' : 'Rejected · ব্যর্থ';
-                }
-                if (title) {
-                    title.className = success
-                        ? 'text-xl font-extrabold tracking-tight text-emerald-700 dark:text-emerald-400 mt-2'
-                        : 'text-xl font-extrabold tracking-tight text-rose-700 dark:text-rose-400 mt-2';
-                    title.textContent = success ? 'Withdraw Confirmed' : 'Withdraw Request Rejected';
-                }
-                if (description) {
-                    description.className = success
-                        ? 'text-xs text-emerald-800/80 dark:text-emerald-300/80 font-bengali mt-0.5'
-                        : 'text-xs text-rose-800/80 dark:text-rose-300/80 font-bengali mt-0.5';
-                    description.textContent = success ? 'উইথড্রল রিকোয়েস্ট সার্ভার থেকে নিশ্চিত হয়েছে' : 'সার্ভার উত্তোলনের অনুরোধ গ্রহণ করেনি';
-                }
-                if (popupButton) {
-                    popupButton.classList.remove('hidden');
-                    popupButton.textContent = 'View Result Pop-Up · ফলাফল দেখুন';
-                }
+                var successView=document.getElementById('resultSuccessView'),rejectedView=document.getElementById('resultRejectedView');
+                if(successView)successView.classList.toggle('hidden',!success); if(rejectedView)rejectedView.classList.toggle('hidden',success);
+                var successSummary=document.getElementById('wdStep4Summary'),rejectedSummary=document.getElementById('wdRejectedSummary');
+                if(successSummary)successSummary.textContent=summary||''; if(rejectedSummary)rejectedSummary.textContent=summary||'';
+                var code=(document.getElementById('wdCodeInput')||{}).value||'',rejectedCode=document.getElementById('wdRejectedCodeValue'),receiptCode=document.getElementById('wdReceiptCode');
+                if(rejectedCode)rejectedCode.textContent=code.trim(); if(receiptCode)receiptCode.textContent=code.trim();
+                var name=verifiedWithdrawPlayer?verifiedWithdrawPlayer.playerName:'',playerId=verifiedWithdrawPlayer?verifiedWithdrawPlayer.playerId:'',receiptName=document.getElementById('wdReceiptPlayerName'),receiptId=document.getElementById('wdReceiptPlayerId');
+                if(receiptName)receiptName.textContent=name; if(receiptId)receiptId.textContent=playerId;
+                var reason=document.getElementById('wdRejectionReason'); if(reason&&!success)reason.textContent=summary||'Servcul rejected the withdraw request.';
             }
-
             async function handleWithdrawSubmitCode() {
                 if (payoutSubmitting || payoutOutcomePending) return;
                 if (!verifiedWithdrawPlayer) { setWithdrawStep(1); return; }
@@ -4705,6 +4939,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         throw new Error(result.message || 'Servcul payout was not confirmed; wallet was not credited.');
                     }
                     var creditedAmount = Number(result.amount);
+                    var amountEl=document.getElementById('wdResultAmount'); if(amountEl)amountEl.textContent='৳ '+fmtBDT(creditedAmount);
+                    var txnValue=result.transactionId||result.transaction_id||result.reference||result.ref||'',txnRow=document.getElementById('wdReceiptTxnRow'),txnEl=document.getElementById('wdReceiptTxnId');
+                    if(txnEl)txnEl.textContent=txnValue; if(txnRow)txnRow.classList.toggle('hidden',!txnValue);
+                    var cashdeskEl=document.getElementById('wdReceiptCashdesk'); if(cashdeskEl)cashdeskEl.textContent=((state.apiConfig&&state.apiConfig.city)||'Cashdesk')+' · '+((state.apiConfig&&state.apiConfig.street)||'');
                     CashdeskBotAPI.clearIdempotencyKey('payout');
                     state.balanceBDT = Number(result.balance);
                     var snapshot = await CashdeskBotAPI.wallet();
@@ -4726,7 +4964,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         await completeWithdrawRejectedProgress();
                         setWithdrawStep(4);
                         var failureText = (error.message || 'The payout request was rejected by the server.') + ' · কোনো টাকা ওয়ালেটে যোগ হয়নি।';
-                        var failureSummary = document.getElementById('wdStep4Summary');
+                        var failureSummary = document.getElementById('wdRejectedSummary');
                         if (failureSummary) failureSummary.textContent = failureText;
                         setWithdrawResultState(false, failureText);
                         // Keep the rejected Step 4 result visible; popup is user-triggered.
@@ -5643,13 +5881,16 @@ function renderHistoryBody(bodyEl) {
                 var btnWdRestart = document.getElementById('btnWdRestart');
                 var wdIdInp = document.getElementById('wdPlayerIdInput');
 
-                if (btnWdCity) btnWdCity.addEventListener('click', function () { copyTextToClipboard((state.apiConfig && state.apiConfig.city) || 'Pekua'); });
-                if (btnWdStreet) btnWdStreet.addEventListener('click', function () { copyTextToClipboard((state.apiConfig && state.apiConfig.street) || 'Saved Shop (24/7)'); });
+                if (btnWdCity) btnWdCity.addEventListener('click', function () { copyTextToClipboard((state.apiConfig && state.apiConfig.city) || ''); });
+                if (btnWdStreet) btnWdStreet.addEventListener('click', function () { copyTextToClipboard((state.apiConfig && state.apiConfig.street) || ''); });
                 if (btnWdVerify) btnWdVerify.addEventListener('click', handleWithdrawVerifyId);
                 document.querySelectorAll('[data-wd-variant]').forEach(function (tab) { tab.addEventListener('click', function () { selectWithdrawNamePlate(tab.getAttribute('data-wd-variant')); }); });
                 if (btnWdBack1) btnWdBack1.addEventListener('click', function () { setWithdrawStep(1); });
                 document.querySelectorAll('[data-wd-change-id]').forEach(function (button) {
                     button.addEventListener('click', function () {
+                        verifiedWithdrawPlayer = null;
+                        var codeInput = document.getElementById('wdCodeInput');
+                        if (codeInput) { codeInput.value = ''; codeInput.disabled = false; }
                         setWithdrawStep(1);
                         var playerInput = document.getElementById('wdPlayerIdInput');
                         if (playerInput) { playerInput.disabled = false; playerInput.focus(); }
@@ -5665,6 +5906,12 @@ function renderHistoryBody(bodyEl) {
                 if (btnWdCode) btnWdCode.addEventListener('click', handleWithdrawSubmitCode);
                 if (btnWdReopen) btnWdReopen.addEventListener('click', function () { openModal('modalTxnStatus'); });
                 if (btnWdRestart) btnWdRestart.addEventListener('click', openWithdrawModal);
+                var btnWdClearId=document.getElementById('btnWdClearId'),btnWdClearCode=document.getElementById('btnWdClearCode');
+                var btnWdCopyReceipt=document.getElementById('btnWdCopyReceipt'),btnWdRetry=document.getElementById('btnWdRetry');
+                if(btnWdClearId)btnWdClearId.addEventListener('click',function(){if(wdIdInp){wdIdInp.value='';wdIdInp.focus();}verifiedWithdrawPlayer=null;});
+                if(btnWdClearCode)btnWdClearCode.addEventListener('click',function(){var el=document.getElementById('wdCodeInput');if(el){el.value='';el.disabled=false;el.focus();}});
+                if(btnWdCopyReceipt)btnWdCopyReceipt.addEventListener('click',function(){var txt=['Auto Pay PRO Withdraw Receipt','Player: '+(verifiedWithdrawPlayer?verifiedWithdrawPlayer.playerName:''),'Player ID: '+(verifiedWithdrawPlayer?verifiedWithdrawPlayer.playerId:''),'Amount: '+((document.getElementById('wdResultAmount')||{}).textContent||''),'Code: '+((document.getElementById('wdReceiptCode')||{}).textContent||'')].join('\n');copyTextToClipboard(txt);});
+                if(btnWdRetry)btnWdRetry.addEventListener('click',function(){if(payoutOutcomePending){notify('Payout is still being reconciled. Do not retry this code.','পেআউট যাচাই চলছে। একই কোড আবার দেবেন না।','error');return;}var code=document.getElementById('wdCodeInput');if(code){code.value='';code.disabled=false;}setWithdrawStep(2);});
                 if (wdIdInp) {
                     wdIdInp.addEventListener('keydown', function (ev) {
                         if (ev.key === 'Enter' && withdrawStep === 1) {
