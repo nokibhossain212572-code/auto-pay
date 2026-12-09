@@ -64,9 +64,10 @@ router.get('/dashboard',async(req,res,next)=>{try{
 }catch(e){next(e);}});
 router.get('/transactions',async(req,res,next)=>{try{
  const userId=String(req.query.user_id||'').trim();
- if(!userId)return res.status(400).json({error:'Select a user account to view its transaction history'});
  const limit=Math.min(Math.max(Number(req.query.limit)||200,1),500);
- const q=await pool.query("SELECT t.id,t.user_id,u.name,u.identifier,t.type,t.direction,t.amount,t.balance_after,t.reference,t.status,t.description,t.metadata,t.created_at FROM wallet_transactions t JOIN users u ON u.id=t.user_id WHERE t.user_id::text=$1 ORDER BY t.created_at DESC LIMIT $2",[userId,limit]);
+ const q=userId
+  ? await pool.query("SELECT t.id,t.user_id,u.name,u.identifier,t.type,t.direction,t.amount,t.balance_after,t.reference,t.status,t.description,t.metadata,t.created_at FROM wallet_transactions t JOIN users u ON u.id=t.user_id WHERE t.user_id::text=$1 ORDER BY t.created_at DESC LIMIT $2",[userId,limit])
+  : await pool.query("SELECT t.id,t.user_id,u.name,u.identifier,t.type,t.direction,t.amount,t.balance_after,t.reference,t.status,t.description,t.metadata,t.created_at FROM wallet_transactions t JOIN users u ON u.id=t.user_id ORDER BY t.created_at DESC LIMIT $1",[limit]);
  res.json({transactions:q.rows});
 }catch(e){next(e);}});
 router.get('/audit-logs',async(req,res,next)=>{try{
