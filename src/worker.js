@@ -51,7 +51,8 @@ export default {
     return runtimeContext.run(env, async () => {
       const url = new URL(request.url);
       if (url.pathname === '/api/auth/admin-token-login' && request.method === 'POST') {
-        await ensureSchema();
+        // Login only reads the already-provisioned users table. Do not run the
+        // full application migration before authentication; it can block login.
         return handleAdminTokenLogin(request);
       }
       await ensureSchema();
