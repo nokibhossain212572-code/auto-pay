@@ -2375,52 +2375,17 @@ html.dark .ap-copy-full-btn{background:#2563eb}
          TOP HEADER BAR: AP MONOGRAM BADGE + TITLE + LIGHT/DARK THEME SWITCHER
          ====================================================================== -->
     <header class="px-5 pt-5 pb-4 bg-[#FAF8F5]/90 dark:bg-[#0F172A]/95 border-b border-[#E6DFD5] dark:border-[#23324D] flex items-center justify-between gap-3">
-      <!-- Brand Identity -->
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="relative w-11 h-11 rounded-2xl bg-gradient-to-br from-[#E04F2B] to-[#B93818] text-white flex items-center justify-center font-extrabold text-base tracking-tighter shadow-[0_8px_18px_-4px_rgba(224,79,43,0.5)] shrink-0">
-          <span>AP</span>
-          <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-white dark:border-[#0F172A]"></span>
-        </div>
+      <!-- Withdraw title -->
+      <div class="flex items-center min-w-0">
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <h1 class="text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
-              Withdraw
-            </h1>
-            <span class="px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
-              24/7
-            </span>
+            <h1 class="text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white truncate">Withdraw</h1>
+            <span class="px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">24/7</span>
           </div>
           <p class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
             <span class="font-bn">উইথড্র</span> <span class="mx-1 text-slate-300 dark:text-slate-600">&middot;</span> Instant Payout
           </p>
         </div>
-      </div>
-
-      <!-- Light / Dark Theme Switcher -->
-      <div class="flex items-center p-1 rounded-2xl bg-[#F3EFE8] dark:bg-[#16233A] border border-[#E6DFD5] dark:border-[#23324D] shrink-0" role="group" aria-label="Theme Switcher">
-        <button
-          id="btnThemeLight"
-          type="button"
-          onclick="setTheme('light')"
-          title="Light Mode"
-          class="p-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center bg-white text-[#E04F2B] shadow-sm"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="4" />
-            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
-          </svg>
-        </button>
-        <button
-          id="btnThemeDark"
-          type="button"
-          onclick="setTheme('dark')"
-          title="Dark Mode"
-          class="p-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
-          </svg>
-        </button>
       </div>
       <button type="button" data-close-modal="modalWithdrawFlow" aria-label="Close Withdraw" class="ml-1 w-8 h-8 rounded-xl bg-[#F3EFE8] dark:bg-[#16233A] text-slate-600 dark:text-slate-200 flex items-center justify-center">✕</button>
     </header>
