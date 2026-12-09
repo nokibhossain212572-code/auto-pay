@@ -13,3 +13,5 @@ GitHub Actions builds a debug APK automatically when files in this folder change
 
 
 Build workflow is maintained at `.github/workflows/android-sms-manager-apk.yml`.
+
+APK workflow: every push to `main` also triggers a build.
