@@ -3670,6 +3670,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             var addBalCountdownInterval = null;
             var addBalPollInterval = null;
             var addBalRequestId = null;
+            var addBalLastUiStatus = '';
             var addBalSecondsLeft = 299;
 
             function saveState() {
@@ -4255,6 +4256,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             }
 
             async function beginAddBalRequest() {
+                addBalLastUiStatus = '';
                 var btn = document.getElementById('btnConfirmAddFunds');
                 if (!CashdeskBotAPI.configured()) {
                     if (btn) btn.querySelector('span').textContent = 'Login required · লগইন প্রয়োজন';
@@ -4292,10 +4294,28 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                                 renderDashboard();
                                 closeModal('modalAddFunds');
                                 notify('Payment received. ৳' + fmtBDT(active.amount) + ' added to your wallet.', 'পেমেন্ট পাওয়া গেছে। ৳' + fmtBDT(active.amount) + ' আপনার Wallet-এ যোগ হয়েছে।', 'success');
+                            } else if (active.sms_review_status === 'matched_pending_review') {
+                                stopAddBalCountdown();
+                                if (btn) btn.querySelector('span').textContent = 'Admin Review Pending · অপেক্ষা করুন';
+                                if (addBalLastUiStatus !== 'review') {
+                                    notify('Payment SMS arrived after five minutes. It is waiting for Admin review.', '৫ মিনিটের পরে SMS এসেছে। Admin Review-এর জন্য অপেক্ষা করছে।', 'info');
+                                    addBalLastUiStatus = 'review';
+                                }
+                            } else if (active.sms_review_status === 'rejected') {
+                                stopAddBalCountdown();
+                                if (btn) btn.querySelector('span').textContent = 'Payment Rejected · Admin';
+                                if (addBalLastUiStatus !== 'rejected') {
+                                    notify('The late payment was rejected after review.', 'দেরিতে আসা পেমেন্টটি যাচাই করে Reject করা হয়েছে।', 'error');
+                                    addBalLastUiStatus = 'rejected';
+                                }
+                                if (addBalPollInterval) clearInterval(addBalPollInterval);
                             } else if (active.status === 'expired') {
                                 stopAddBalCountdown();
                                 if (btn) btn.querySelector('span').textContent = 'সময় শেষ · নতুন Request দিন';
-                                notify('The five-minute Add Balance request expired. No money was credited.', '৫ মিনিটের Request-এর সময় শেষ। কোনো টাকা যোগ হয়নি।', 'error');
+                                if (addBalLastUiStatus !== 'expired') {
+                                    notify('The five-minute Add Balance request expired. No payment SMS has matched yet.', '৫ মিনিটের Request শেষ। এখনো কোনো মিল পাওয়া SMS আসেনি।', 'error');
+                                    addBalLastUiStatus = 'expired';
+                                }
                             }
                         } catch (_) {}
                     }, 3000);
