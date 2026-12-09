@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         buildUi();
         loadSettings();
+        SmsQueue.migrateLegacyQueue(this);
         ensureSmsPermission();
         diagnostics.setText(SmsQueue.diagnostic(this));
     }
