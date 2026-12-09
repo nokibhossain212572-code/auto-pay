@@ -35,7 +35,8 @@ router.post('/requests', auth, async (req, res, next) => {
   const method = req.body.payment_method === 'Nagad' ? 'Nagad'
     : req.body.payment_method === 'bKash' ? 'bKash' : '';
   const sender = normalizePhone(req.body.sender_number);
-  if (!method || !validPhone(sender)) return res.status(400).json({ error: 'Choose bKash or Nagad and enter a valid 11-digit number.' });
+  const requestedAmount = Number(req.body.requested_amount);
+  if (!method || !validPhone(sender) || !validAmount(requestedAmount) || requestedAmount < 50 || requestedAmount > 50000) return res.status(400).json({ error: 'Choose bKash or Nagad, enter a valid sender number and an amount between Tk 50 and Tk 50,000.' });
 
   const configuredMethod = await pool.query(
     "SELECT enabled,payload FROM admin_content WHERE kind='payment_methods' AND content_key=$1 LIMIT 1",
@@ -59,12 +60,12 @@ router.post('/requests', auth, async (req, res, next) => {
     // A successful payment does not end the five-minute window early.
     // The user may create the next request only after the original expiry time.
     const userWindow = await client.query(
-      "SELECT id,user_id,payment_method,sender_number,status,expires_at FROM add_balance_requests WHERE user_id=$1 AND expires_at>NOW() ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+      "SELECT id,user_id,payment_method,sender_number,status,requested_amount,expires_at FROM add_balance_requests WHERE user_id=$1 AND expires_at>NOW() ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
       [req.user.id]
     );
     if (userWindow.rows[0]) {
       const active = userWindow.rows[0];
-      if (active.status === 'pending' && active.payment_method === method && active.sender_number === sender) {
+      if (active.status === 'pending' && active.payment_method === method && active.sender_number === sender && Number(active.requested_amount) === Number(requestedAmount)) {
         await client.query('ROLLBACK');
         return res.json({ ok: true, reused: true, request: active });
       }
@@ -87,8 +88,8 @@ router.post('/requests', auth, async (req, res, next) => {
       return res.status(409).json({ error: 'এই নম্বরের জন্য অন্য একটি ৫ মিনিটের Request এখনো চালু আছে।', request: { expires_at: existing.rows[0].expires_at } });
     }
     const inserted = await client.query(
-      "INSERT INTO add_balance_requests(user_id,payment_method,sender_number,status,expires_at) VALUES($1,$2,$3,'pending',NOW()+INTERVAL '5 minutes') RETURNING id,payment_method,sender_number,status,created_at,expires_at",
-      [req.user.id, method, sender]
+      "INSERT INTO add_balance_requests(user_id,payment_method,sender_number,requested_amount,status,expires_at) VALUES($1,$2,$3,$4,'pending',NOW()+INTERVAL '5 minutes') RETURNING id,payment_method,sender_number,requested_amount,status,created_at,expires_at",
+      [req.user.id, method, sender, requestedAmount]
     );
     await client.query('COMMIT');
     return res.status(201).json({ ok: true, request: inserted.rows[0] });
