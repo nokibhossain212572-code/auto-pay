@@ -35,8 +35,8 @@ let cachedMobCashBaseUntil = 0;
 function parseTxtHost(value) {
   const raw = String(value || '').trim();
   const quoted = [...raw.matchAll(/"([^"]*)"/g)].map(match => match[1]).join('');
-  const candidate = (quoted || raw).replace(/^["']|["']$/g, '').trim().replace(/\\.$/, '');
-  if (!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/i.test(candidate)) return '';
+  const candidate = (quoted || raw).replace(/^["']|["']$/g, '').trim().replace(/\.$/, '');
+  if (!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(candidate)) return '';
   return candidate.toLowerCase();
 }
 
@@ -90,8 +90,13 @@ router.post('/send', sendLimit, async (req, res) => {
     if (endpoint.protocol !== 'https:') {
       return res.status(503).json({ ok: false, error: 'MobCash API base URL must use HTTPS.' });
     }
-  } catch (_) {
-    return res.status(503).json({ ok: false, error: 'MobCash API base URL is invalid.' });
+  } catch (error) {
+    return res.status(503).json({
+      ok: false,
+      error: error && /base URL/i.test(error.message)
+        ? 'MobCash API base URL is invalid.'
+        : 'Could not discover a valid MobCash API host. Check the DNS TXT response or configure an approved API base URL.'
+    });
   }
 
   const headers = { Accept: 'application/json' };
@@ -161,7 +166,7 @@ router.get('/status', (_req, res) => {
   );
   res.json({
     ok: true,
-    configured: true,
+    configured: staticHostConfigured || Boolean(String(getEnv('MOBCASH_DNS_NAME') || DEFAULT_DNS_NAME)),
     hostMode: staticHostConfigured ? 'static' : 'dynamic-dns',
     dnsName: staticHostConfigured ? null : String(getEnv('MOBCASH_DNS_NAME') || DEFAULT_DNS_NAME),
     authConfigured,
