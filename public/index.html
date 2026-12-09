@@ -4360,6 +4360,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
 
                 addBalMethod = null;
                 addBalSenderNumber = '';
+                addBalRequestedAmount = 0;
+                var amountInput = document.getElementById('addBalRequestedAmount'); if (amountInput) amountInput.value = '';
                 updateAddBalHeaderChip(null);
 
                 var step1 = document.getElementById('addBalStep1');
