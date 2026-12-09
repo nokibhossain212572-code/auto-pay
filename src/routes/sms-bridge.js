@@ -21,12 +21,19 @@ async function deviceAuth(req, res, next) {
     const token = String(req.headers['x-sms-device-token'] || '');
     if (token.length < 40 || token.length > 200) return res.status(401).json({ error: 'Device pairing required' });
     const hash = secretDigest(token);
+    // Read the device without taking a write lock for every incoming SMS.
+    // Refresh last_seen at most once per 30 seconds to avoid serializing bursts
+    // of many SMS submissions behind one device-row UPDATE.
     const q = await pool.query(
-      'UPDATE sms_relay_devices SET last_seen_at=NOW() WHERE token_hash=$1 AND revoked_at IS NULL RETURNING id,name',
+      'SELECT id,name FROM sms_relay_devices WHERE token_hash=$1 AND revoked_at IS NULL LIMIT 1',
       [hash]
     );
     if (!q.rows[0]) return res.status(401).json({ error: 'Invalid or revoked SMS device' });
     req.smsDevice = q.rows[0];
+    pool.query(
+      'UPDATE sms_relay_devices SET last_seen_at=NOW() WHERE id=$1 AND (last_seen_at IS NULL OR last_seen_at < NOW()-INTERVAL \'30 seconds\')',
+      [q.rows[0].id]
+    ).catch(() => {});
     next();
   } catch (e) { next(e); }
 }
