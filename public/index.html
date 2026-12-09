@@ -5070,11 +5070,12 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             }
             async function handleWithdrawSubmitCode(checkExisting) {
                 if (payoutSubmitting || (payoutOutcomePending && checkExisting !== true)) return;
-                if (!verifiedWithdrawPlayer) { setWithdrawStep(1); return; }
+                if (!checkExisting && !verifiedWithdrawPlayer) { setWithdrawStep(1); return; }
                 var codeInp = document.getElementById('wdCodeInput');
                 var submitBtn = document.getElementById('btnWdSubmitCode');
                 var code = (codeInp && codeInp.value ? codeInp.value : '').trim();
-                if (!code) { notify('Enter a withdraw code.', 'উইথড্র কোড লিখুন।', 'error'); return; }
+                if (!checkExisting && !code) { notify('Enter a withdraw code.', 'উইথড্র কোড লিখুন।', 'error'); return; }
+                if (checkExisting && !localStorage.getItem('autopay_idempotency_payout')) { notify('Previous payout reference is missing. Contact support before retrying.', 'আগের পেআউটের রেফারেন্স নেই। আবার চেষ্টা না করে সাপোর্টে যোগাযোগ করুন।', 'error'); return; }
                 if (!CashdeskBotAPI.configured()) { notify('Secure server login required.', 'সার্ভারে নিরাপদ লগইন প্রয়োজন।', 'error'); return; }
                 var codeBadge=document.getElementById('wdProcessCodeBadge'); if(codeBadge)codeBadge.textContent=code;
                 payoutSubmitting = true;
@@ -5128,7 +5129,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     await completeWithdrawProgress();
                     setWithdrawStep(4);
                     var sumEl = document.getElementById('wdStep4Summary');
-                    var summaryText = '৳' + fmtBDT(creditedAmount) + ' confirmed by Servcul for ' + verifiedWithdrawPlayer.playerName + '.';
+                    var resultPlayerName = verifiedWithdrawPlayer && verifiedWithdrawPlayer.playerName ? verifiedWithdrawPlayer.playerName : 'verified player';
+                    var summaryText = '৳' + fmtBDT(creditedAmount) + ' confirmed by Servcul for ' + resultPlayerName + '.';
                     if (sumEl) sumEl.textContent = summaryText;
                     setWithdrawResultState(true, summaryText);
                     // Keep Step 4 visible; the user can open the detailed popup with its button.
