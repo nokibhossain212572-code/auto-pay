@@ -129,7 +129,12 @@ router.get('/requests/:id/status', auth, async (req, res, next) => {
 });
 
 // Called only by the trusted Android SMS relay on the phone receiving the MFS SMS.
-router.post('/sms-webhook', async (req, res, next) => {
+router.post('/sms-webhook', async (_req, res) => {
+  return res.status(410).json({ error: 'Legacy SMS auto-credit is disabled. Use /api/sms-bridge/verify; SMS events require independent admin verification.' });
+});
+
+/* Legacy implementation retained below only as historical reference; route above always terminates. */
+router.post('/sms-webhook-legacy-disabled', async (req, res, next) => {
   const configured = getEnv('SMS_RELAY_SECRET');
   const supplied = String(req.headers['x-sms-relay-secret'] || req.body.api_key || '');
   if (!configured || String(configured).length < 32 || !secureEqual(configured, supplied)) {
