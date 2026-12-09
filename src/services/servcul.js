@@ -56,34 +56,46 @@ function decryptCompanySecret(value) {
 }
 
 async function config() {
-  // Prefer the same encrypted Admin Panel credentials used by the old MobCash
-  // backend. Fall back to environment variables for installations not sharing
-  // the legacy company_api_settings row.
-  await ensureCompanyApiSettingsSchema();
-  const stored = await pool.query(
-    'SELECT hash_ciphertext,cashierpass_ciphertext,login_ciphertext,cashdeskid_ciphertext FROM company_api_settings WHERE id=1'
-  );
-
-  const c = stored.rowCount ? {
-    hash: decryptCompanySecret(stored.rows[0].hash_ciphertext).trim(),
-    cashierpass: decryptCompanySecret(stored.rows[0].cashierpass_ciphertext).trim(),
-    login: decryptCompanySecret(stored.rows[0].login_ciphertext).trim(),
-    cashdeskid: decryptCompanySecret(stored.rows[0].cashdeskid_ciphertext).trim()
-  } : {
+  // Cloudflare Worker secrets/vars take precedence so rotated credentials
+  // are used immediately. The encrypted Admin Panel row remains a fallback.
+  const envConfig = {
     hash: String(getEnv('SERVCUL_HASH') || '').trim(),
     cashierpass: String(getEnv('SERVCUL_CASHIERPASS') || '').trim(),
     login: String(getEnv('SERVCUL_LOGIN') || '').trim(),
     cashdeskid: String(getEnv('SERVCUL_CASHDESKID') || getEnv('SERVCUL_CASHDESK_ID') || '').trim()
   };
 
+  let c = envConfig;
   if (!c.hash || !c.cashierpass || !c.cashdeskid) {
-    throw new Error('Servcul credentials are not configured in the Admin Panel or server environment.');
+    await ensureCompanyApiSettingsSchema();
+    const stored = await pool.query(
+      'SELECT hash_ciphertext,cashierpass_ciphertext,login_ciphertext,cashdeskid_ciphertext FROM company_api_settings WHERE id=1'
+    );
+    if (stored.rowCount) {
+      const dbConfig = {
+        hash: decryptCompanySecret(stored.rows[0].hash_ciphertext).trim(),
+        cashierpass: decryptCompanySecret(stored.rows[0].cashierpass_ciphertext).trim(),
+        login: decryptCompanySecret(stored.rows[0].login_ciphertext).trim(),
+        cashdeskid: decryptCompanySecret(stored.rows[0].cashdeskid_ciphertext).trim()
+      };
+      c = {
+        hash: envConfig.hash || dbConfig.hash,
+        cashierpass: envConfig.cashierpass || dbConfig.cashierpass,
+        login: envConfig.login || dbConfig.login,
+        cashdeskid: envConfig.cashdeskid || dbConfig.cashdeskid
+      };
+    }
   }
-  if (!/^\d+$/.test(String(c.cashdeskid))) {
+
+  if (!c.hash || !c.cashierpass || !c.cashdeskid) {
+    throw new Error('Servcul credentials are not configured in Cloudflare secrets or the Admin Panel.');
+  }
+  if (!/^\\d+$/.test(String(c.cashdeskid))) {
     throw new Error('SERVCUL_CASHDESKID must be numeric');
   }
   return c;
 }
+
 function baseUrl() {
   return (getEnv('SERVCUL_BASE_URL') || 'https://partners.servcul.com/CashdeskBotAPI').replace(/\/+$/, '');
 }
