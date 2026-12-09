@@ -319,6 +319,25 @@ router.post('/payout', operationLimit, async (req, res, next) => {
 
 
 
+router.get('/payout/status', async (req, res, next) => {
+  const key = keyFrom(req);
+  if (!validKey(key)) return res.status(400).json({ ok: false, status: 'failed', message: 'A valid payout operation key is required.' });
+  try {
+    const found = await pool.query("SELECT amount,status,provider_response,updated_at FROM servcul_operations WHERE user_id=$1 AND operation='payout' AND idempotency_key=$2 LIMIT 1",[req.user.id,key]);
+    const op = found.rows[0];
+    if (!op) return res.status(404).json({ ok: false, status: 'not_found', message: 'No payout operation was found.' });
+    if (op.status === 'successful') {
+      const wallet = await pool.query('SELECT balance FROM wallets WHERE user_id=$1',[req.user.id]);
+      return res.json({ok:true,status:'successful',amount:Number(op.amount),balance:wallet.rows[0]?.balance});
+    }
+    if (op.status === 'failed') {
+      const details=op.provider_response||{};
+      return res.json({ok:true,status:'failed',message:details.message||details.error||'Servcul rejected this payout.'});
+    }
+    return res.json({ok:true,status:op.status==='processing'?'processing':'unknown',message:'Servcul has not confirmed a final result. Do not submit this code again.',updatedAt:op.updated_at});
+  } catch(error){next(error);}
+});
+
 router.get('/status', (_req, res) => {
   res.json({ ok: true, service: 'Servcul API', configured: Boolean(getEnv('SERVCUL_HASH') && getEnv('SERVCUL_CASHIERPASS') && (getEnv('SERVCUL_CASHDESK_ID') || getEnv('SERVCUL_CASHDESKID'))) });
 });
