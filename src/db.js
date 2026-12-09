@@ -43,7 +43,7 @@ const pool = {
       return getLocalPool().query(...args);
     }
 
-    const client = new Client({ connectionString });
+    const client = new Client({ connectionString, connectionTimeoutMillis: 8000, query_timeout: 12000, statement_timeout: 12000 });
 
     try {
       await client.connect();
@@ -60,7 +60,7 @@ const pool = {
       return getLocalPool().connect();
     }
 
-    const client = new Client({ connectionString });
+    const client = new Client({ connectionString, connectionTimeoutMillis: 8000, query_timeout: 12000, statement_timeout: 12000 });
     await client.connect();
 
     const originalRelease = client.end.bind(client);
