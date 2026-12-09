@@ -214,7 +214,7 @@ router.get('/history', deviceAuth, async (_req, res, next) => {
 router.get('/admin/events', auth, admin, async (_req, res, next) => {
   try {
     const q = await pool.query(
-      "SELECT e.id,e.payment_method,e.transaction_id,e.sender_number,e.amount,e.status,e.review_note,e.received_at,e.request_id,u.id AS user_id,u.name AS user_name,u.identifier AS user_identifier FROM sms_bridge_events e LEFT JOIN add_balance_requests r ON r.id=e.request_id LEFT JOIN users u ON u.id=r.user_id ORDER BY e.received_at DESC LIMIT 300"
+      "SELECT e.id,e.payment_method,e.transaction_id,e.sender_number,e.amount,e.status,e.review_note,e.received_at,e.request_id,r.requested_amount,u.id AS user_id,u.name AS user_name,u.identifier AS user_identifier FROM sms_bridge_events e LEFT JOIN add_balance_requests r ON r.id=e.request_id LEFT JOIN users u ON u.id=r.user_id ORDER BY e.received_at DESC LIMIT 300"
     );
     res.json({ events: q.rows });
   } catch (e) { next(e); }
