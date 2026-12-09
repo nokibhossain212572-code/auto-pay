@@ -4394,6 +4394,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 });
 
                 openModal('modalAddFunds');
+                loadAdminManagedConfig();
             }
 
             function selectAddBalMethod(method) {
@@ -6367,7 +6368,7 @@ function renderHistoryBody(bodyEl) {
             window.setInterval(function () {
                 if (document.visibilityState !== 'visible') return;
                 var addFundsModal = document.getElementById('modalAddFunds');
-                if (addFundsModal && !addFundsModal.classList.contains('hidden')) loadAdminManagedConfig();
+                if (addFundsModal && addFundsModal.classList.contains('is-open')) loadAdminManagedConfig();
             }, 2500);
             window.addEventListener('focus', loadAdminManagedConfig);
             if (localStorage.getItem('autopay_api_token') && authStore.activeUserId) {
