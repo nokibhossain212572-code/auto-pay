@@ -156,3 +156,4 @@ router.post('/admin/events/:id/reject', auth, admin, async (req, res, next) => {
 });
 
 module.exports = router;
+module.exports.parseMoneySms = parseMoneySms;
