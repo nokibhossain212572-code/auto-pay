@@ -21,7 +21,7 @@ async function partnerCheck(playerId) {
   const headerName = String(getEnv('MOBCASH_API_AUTH_HEADER') || '').trim();
   const headerValue = String(getEnv('MOBCASH_API_AUTH_VALUE') || '');
   if (headerName && headerValue) {
-    if (!/^[A-Za-z0-9-]{1,64}$/.test(headerName) || /[\\r\\n]/.test(headerValue)) {
+    if (!/^[A-Za-z0-9-]{1,64}$/.test(headerName) || /[\r\n]/.test(headerValue)) {
       return { status: 'not_configured', message: 'Partner Check authentication settings are invalid.' };
     }
     headers[headerName] = headerValue;
