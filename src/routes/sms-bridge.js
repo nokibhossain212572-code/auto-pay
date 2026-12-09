@@ -97,34 +97,88 @@ function parseMoneySms(body) {
   return { method, payer, amount: amount.toFixed(2), trxId, raw };
 }
 
-// Android SMS Manager -> server. This records and matches; it NEVER credits a wallet.
+// Android SMS Manager -> server. A matching SMS inside the five-minute request
+// window is credited atomically. Late matching SMS is held for admin review.
 router.post('/verify', deviceAuth, async (req, res, next) => {
   const payment = parseMoneySms(req.body || {});
   if (!payment) return res.status(422).json({ ok: false, verified: false, status: 'REVIEW', error: 'Not a supported incoming-money SMS. Recharge requests are excluded.' });
   const c = await pool.connect();
   try {
     await c.query('BEGIN');
-    const prior = await c.query('SELECT id,status,request_id FROM sms_bridge_events WHERE payment_method=$1 AND transaction_id=$2 FOR UPDATE', [payment.method, payment.trxId]);
+    const prior = await c.query(
+      'SELECT id,status,request_id FROM sms_bridge_events WHERE payment_method=$1 AND transaction_id=$2 FOR UPDATE',
+      [payment.method, payment.trxId]
+    );
     if (prior.rows[0]) {
       await c.query('ROLLBACK');
-      return res.json({ ok: true, duplicate: true, credited: false, status: prior.rows[0].status });
+      return res.json({ ok: true, duplicate: true, credited: prior.rows[0].status === 'credited', status: prior.rows[0].status });
     }
+
+    // Prefer a currently active five-minute request. If it has expired,
+    // retain the late SMS for the admin queue instead of silently discarding it.
     const match = await c.query(
-      "SELECT id,user_id FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND status='pending' AND expires_at>NOW() ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+      "SELECT id,user_id,status,created_at,expires_at FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND status IN ('pending','expired') AND created_at<=NOW() AND created_at>NOW()-INTERVAL '24 hours' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
       [payment.method, payment.payer]
     );
     const request = match.rows[0] || null;
+    const withinWindow = Boolean(request && request.status === 'pending' && new Date(request.expires_at).getTime() >= Date.now());
+
+    if (withinWindow) {
+      const reference = ('MFS-' + payment.method.toUpperCase() + '-' + payment.trxId).slice(0, 120);
+      const priorCredit = await c.query('SELECT id FROM wallet_transactions WHERE reference=$1 LIMIT 1', [reference]);
+      if (priorCredit.rows[0]) {
+        await c.query('ROLLBACK');
+        return res.status(409).json({ ok: false, duplicate: true, credited: false, status: 'DUPLICATE_TRANSACTION' });
+      }
+      const wallet = await c.query(
+        'UPDATE wallets SET balance=balance+$1,updated_at=NOW() WHERE user_id=$2 RETURNING balance',
+        [payment.amount, request.user_id]
+      );
+      if (!wallet.rows[0]) throw new Error('Wallet not found for matched Add Balance request');
+      const event = await c.query(
+        "INSERT INTO sms_bridge_events(payment_method,transaction_id,sender_number,amount,raw_message,status,request_id) VALUES($1,$2,$3,$4,$5,'credited',$6) RETURNING id",
+        [payment.method, payment.trxId, payment.payer, payment.amount, payment.raw, request.id]
+      );
+      await c.query(
+        "INSERT INTO wallet_transactions(user_id,type,direction,amount,balance_after,reference,status,description,metadata) VALUES($1,'deposit','credit',$2,$3,$4,'successful',$5,$6::jsonb)",
+        [request.user_id, payment.amount, wallet.rows[0].balance, reference, payment.method + ' SMS matched Add Balance (automatic)', JSON.stringify({ smsBridgeEventId: event.rows[0].id, transactionId: payment.trxId, senderNumber: payment.payer, automaticSmsMatch: true, deviceId: req.smsDevice.id })]
+      );
+      await c.query(
+        "UPDATE add_balance_requests SET status='successful',amount=$1,transaction_id=$2,credited_at=NOW(),updated_at=NOW() WHERE id=$3",
+        [payment.amount, payment.trxId, request.id]
+      );
+      await c.query(
+        "INSERT INTO audit_logs(actor_user_id,action,target_user_id,details) VALUES(NULL,'sms_bridge_auto_credited',$1,$2::jsonb)",
+        [request.user_id, JSON.stringify({ eventId: event.rows[0].id, requestId: request.id, paymentMethod: payment.method, transactionId: payment.trxId, senderNumber: payment.payer, amount: payment.amount })]
+      );
+      await c.query('COMMIT');
+      return res.status(201).json({
+        ok: true, verified: true, credited: true, matched: true, status: 'SUCCESSFUL',
+        event_id: event.rows[0].id, user_id: request.user_id,
+        amount: Number(payment.amount), transaction_id: payment.trxId,
+        balance: Number(wallet.rows[0].balance),
+        message: 'Matching SMS received within the five-minute request window; wallet credited automatically.'
+      });
+    }
+
+    const late = Boolean(request && (request.status === 'expired' || new Date(request.expires_at).getTime() < Date.now()));
+    if (late && request.status === 'pending') {
+      await c.query("UPDATE add_balance_requests SET status='expired',updated_at=NOW() WHERE id=$1 AND status='pending'", [request.id]);
+    }
+    const eventStatus = late ? 'matched_pending_review' : 'unmatched';
     const inserted = await c.query(
       "INSERT INTO sms_bridge_events(payment_method,transaction_id,sender_number,amount,raw_message,status,request_id) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id",
-      [payment.method, payment.trxId, payment.payer, payment.amount, payment.raw, request ? 'matched_pending_review' : 'unmatched', request?.id || null]
+      [payment.method, payment.trxId, payment.payer, payment.amount, payment.raw, eventStatus, request?.id || null]
     );
     await c.query('COMMIT');
     return res.status(201).json({
-      ok: true, verified: false, credited: false,
-      matched: Boolean(request), status: request ? 'PENDING_VERIFICATION' : 'UNMATCHED',
+      ok: true, verified: false, credited: false, matched: Boolean(request),
+      status: late ? 'PENDING_ADMIN_REVIEW' : 'UNMATCHED',
       event_id: inserted.rows[0].id, user_id: request?.user_id || null,
       amount: Number(payment.amount), transaction_id: payment.trxId,
-      message: 'SMS recorded. Wallet credit requires independent provider verification.'
+      message: late
+        ? 'Payment SMS arrived after the five-minute window and was sent to the admin review queue.'
+        : 'No matching Add Balance request was found. No wallet credit was made.'
     });
   } catch (e) {
     await c.query('ROLLBACK').catch(() => {});
@@ -179,7 +233,7 @@ router.post('/admin/events/:id/approve', auth, admin, async (req, res, next) => 
     }
     const rq = await c.query("SELECT * FROM add_balance_requests WHERE id=$1 FOR UPDATE", [event.request_id]);
     const request = rq.rows[0];
-    if (!request || request.status !== 'pending' || request.payment_method !== event.payment_method || request.sender_number !== event.sender_number || new Date(request.expires_at) < new Date(event.received_at)) {
+    if (!request || !['pending','expired'].includes(request.status) || request.payment_method !== event.payment_method || request.sender_number !== event.sender_number || new Date(request.created_at) > new Date(event.received_at)) {
       await c.query('ROLLBACK');
       return res.status(409).json({ error: 'The original payment request is no longer eligible.' });
     }
