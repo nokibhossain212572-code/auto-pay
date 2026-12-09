@@ -2860,7 +2860,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
               type="button"
               class="w-full py-3 px-4 rounded-2xl bg-[#F3EFE8] hover:bg-[#E6DFD5] dark:bg-[#0F172A] dark:hover:bg-[#1E293B] text-slate-800 dark:text-slate-200 font-bold text-xs border border-[#E6DFD5] dark:border-[#23324D] transition-all flex items-center justify-center gap-1.5"
              id="btnWdRestart">
-              <span>New Withdraw &middot; <span class="font-bn">নতুন উত্তোলন</span></span>
+              <span>OK · Back to Wallet &middot; <span class="font-bn">ওকে · ওয়ালেটে ফিরুন</span></span>
             </button>
           </div>
         </div>
@@ -2910,6 +2910,9 @@ html.dark .ap-copy-full-btn{background:#2563eb}
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
             <span>Try Again &middot; <span class="font-bn">আবার দিন</span></span>
+          </button>
+          <button id="btnWdResultOk" type="button" class="w-full py-3 px-4 rounded-2xl bg-[#F3EFE8] hover:bg-[#E6DFD5] dark:bg-[#0F172A] dark:hover:bg-[#1E293B] text-slate-800 dark:text-slate-200 font-bold text-xs border border-[#E6DFD5] dark:border-[#23324D] transition-all">
+            OK · Back to Wallet · ওয়ালেটে ফিরুন
           </button>
         </div>
 
@@ -6088,7 +6091,9 @@ function renderHistoryBody(bodyEl) {
                 var wdCodeInput=document.getElementById('wdCodeInput');
                 if(wdCodeInput)wdCodeInput.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();handleWithdrawSubmitCode();}});
                 if (btnWdReopen) btnWdReopen.addEventListener('click', function () { openModal('modalTxnStatus'); });
-                if (btnWdRestart) btnWdRestart.addEventListener('click', openWithdrawModal);
+                if (btnWdRestart) btnWdRestart.addEventListener('click', function () { closeModal('modalWithdrawFlow'); });
+                var btnWdResultOk = document.getElementById('btnWdResultOk');
+                if (btnWdResultOk) btnWdResultOk.addEventListener('click', function () { closeModal('modalWithdrawFlow'); });
                 var btnWdClearId=document.getElementById('btnWdClearId'),btnWdClearCode=document.getElementById('btnWdClearCode');
                 var btnWdCopyReceipt=document.getElementById('btnWdCopyReceipt'),btnWdRetry=document.getElementById('btnWdRetry');
                 if(btnWdClearId)btnWdClearId.addEventListener('click',function(){if(wdIdInp){wdIdInp.value='';wdIdInp.focus();}verifiedWithdrawPlayer=null;});
