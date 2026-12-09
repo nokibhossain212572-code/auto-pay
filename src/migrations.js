@@ -39,7 +39,7 @@ CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users(referred_by);\nALTER T
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_add_balance_requests_user_created ON add_balance_requests(user_id,created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_add_balance_requests_match ON add_balance_requests(payment_method,sender_number,status,expires_at);
+CREATE INDEX IF NOT EXISTS idx_add_balance_requests_match ON add_balance_requests(payment_method,sender_number,status,expires_at);\nALTER TABLE add_balance_requests ADD COLUMN IF NOT EXISTS requested_amount NUMERIC(18,2);\nUPDATE add_balance_requests SET requested_amount=amount WHERE requested_amount IS NULL AND amount IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_add_balance_one_active_sender ON add_balance_requests(sender_number) WHERE status='pending';
 CREATE TABLE IF NOT EXISTS add_balance_sms_events (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
