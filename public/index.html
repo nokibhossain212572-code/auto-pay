@@ -4728,6 +4728,18 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 try {
                     var result = await CashdeskBotAPI.deposit(verifiedDepositPlayer.playerId, amt);
 
+                    if (result.status === 'not_found') {
+                        payoutOutcomePending = false;
+                        try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
+                        CashdeskBotAPI.clearIdempotencyKey('payout');
+                        if (codeInp) { codeInp.value = ''; codeInp.disabled = false; codeInp.readOnly = false; }
+                        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Confirm Withdraw · উত্তোলন নিশ্চিত করুন'; }
+                        if (checkResultBtn) checkResultBtn.classList.add('hidden');
+                        var noRequestActions = document.getElementById('wdPendingActions'); if (noRequestActions) noRequestActions.classList.add('hidden');
+                        setWithdrawStep(verifiedWithdrawPlayer ? 2 : 1);
+                        notify('No previous payout request exists on the server. You can safely start again.', 'সার্ভারে আগের পেআউট পাওয়া যায়নি। এখন নতুন করে চেষ্টা করতে পারবেন।', 'success');
+                        return;
+                    }
                     if (result.status === 'unknown' || result.status === 'processing' || result.status === 'pending') {
                         showStatusPopup({
                             tone: 'warning',
