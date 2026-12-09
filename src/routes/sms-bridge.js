@@ -4,19 +4,78 @@ const { pool } = require('../db');
 const { getEnv } = require('../runtime');
 const { auth, admin } = require('../middleware/auth');
 
-function secureEqual(a, b) {
-  const x = Buffer.from(String(a || ''));
-  const y = Buffer.from(String(b || ''));
-  return x.length > 0 && x.length === y.length && crypto.timingSafeEqual(x, y);
+function secretDigest(value) {
+  const pepper = getEnv('SMS_RELAY_SECRET');
+  if (!pepper || String(pepper).length < 32) throw new Error('SMS relay secret is not configured');
+  return crypto.createHmac('sha256', String(pepper)).update(String(value)).digest('hex');
 }
-function relayAuth(req, res, next) {
-  const expected = getEnv('SMS_RELAY_SECRET');
-  const supplied = req.headers['x-sms-relay-secret'];
-  if (!expected || String(expected).length < 32 || !secureEqual(expected, supplied)) {
-    return res.status(401).json({ error: 'SMS relay authentication failed' });
-  }
-  next();
+async function deviceAuth(req, res, next) {
+  try {
+    const token = String(req.headers['x-sms-device-token'] || '');
+    if (token.length < 40 || token.length > 200) return res.status(401).json({ error: 'Device pairing required' });
+    const hash = secretDigest(token);
+    const q = await pool.query(
+      'UPDATE sms_relay_devices SET last_seen_at=NOW() WHERE token_hash=$1 AND revoked_at IS NULL RETURNING id,name',
+      [hash]
+    );
+    if (!q.rows[0]) return res.status(401).json({ error: 'Invalid or revoked SMS device' });
+    req.smsDevice = q.rows[0];
+    next();
+  } catch (e) { next(e); }
 }
+
+// Pairing code is short-lived and single-use. The long-lived device token is
+// returned once and stored by the Android app in encrypted local storage.
+router.post('/pair', async (req, res, next) => {
+  const code = String(req.body.code || '').trim();
+  const name = String(req.body.device_name || 'Android SMS Manager').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 80);
+  if (!/^[A-Za-z0-9_-]{10,40}$/.test(code)) return res.status(400).json({ error: 'Invalid pairing code' });
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const hash = secretDigest(code);
+    const q = await c.query(
+      'SELECT id FROM sms_relay_pairing_codes WHERE code_hash=$1 AND used_at IS NULL AND revoked_at IS NULL AND expires_at>NOW() FOR UPDATE',
+      [hash]
+    );
+    if (!q.rows[0]) { await c.query('ROLLBACK'); return res.status(401).json({ error: 'Pairing code expired or already used' }); }
+    const token = crypto.randomBytes(32).toString('base64url');
+    await c.query(
+      'INSERT INTO sms_relay_devices(name,token_hash,created_by) SELECT $1,$2,created_by FROM sms_relay_pairing_codes WHERE id=$3',
+      [name || 'Android SMS Manager', secretDigest(token), q.rows[0].id]
+    );
+    await c.query('UPDATE sms_relay_pairing_codes SET used_at=NOW() WHERE id=$1', [q.rows[0].id]);
+    await c.query('COMMIT');
+    res.status(201).json({ ok: true, device_token: token, message: 'Device paired. Save this token securely; it will not be shown again.' });
+  } catch (e) { await c.query('ROLLBACK').catch(() => {}); next(e); }
+  finally { c.release(); }
+});
+
+// Admin creates a one-time pairing code. It is displayed only in this response.
+router.post('/admin/pair-codes', auth, admin, async (req, res, next) => {
+  try {
+    const code = crypto.randomBytes(12).toString('base64url');
+    const minutes = Math.max(2, Math.min(30, Number(req.body.expires_minutes) || 10));
+    const q = await pool.query(
+      'INSERT INTO sms_relay_pairing_codes(code_hash,created_by,expires_at) VALUES($1,$2,NOW()+($3 * INTERVAL \'1 minute\')) RETURNING id,expires_at',
+      [secretDigest(code), req.user.id, minutes]
+    );
+    res.status(201).json({ ok: true, pairing_code: code, expires_at: q.rows[0].expires_at, expires_in_minutes: minutes });
+  } catch (e) { next(e); }
+});
+router.get('/admin/devices', auth, admin, async (_req, res, next) => {
+  try {
+    const q = await pool.query('SELECT id,name,created_at,last_seen_at,revoked_at FROM sms_relay_devices ORDER BY created_at DESC LIMIT 100');
+    res.json({ devices: q.rows });
+  } catch (e) { next(e); }
+});
+router.post('/admin/devices/:id/revoke', auth, admin, async (req, res, next) => {
+  try {
+    const q = await pool.query('UPDATE sms_relay_devices SET revoked_at=NOW() WHERE id=$1 AND revoked_at IS NULL RETURNING id', [req.params.id]);
+    if (!q.rows[0]) return res.status(404).json({ error: 'Active device not found' });
+    res.json({ ok: true, revoked: true });
+  } catch (e) { next(e); }
+});
 function parseMoneySms(body) {
   const raw = String(body.raw_message || body.message || '').slice(0, 3000);
   const providerText = String(body.provider || body.payment_method || '').toLowerCase();
@@ -39,7 +98,7 @@ function parseMoneySms(body) {
 }
 
 // Android SMS Manager -> server. This records and matches; it NEVER credits a wallet.
-router.post('/verify', relayAuth, async (req, res, next) => {
+router.post('/verify', deviceAuth, async (req, res, next) => {
   const payment = parseMoneySms(req.body || {});
   if (!payment) return res.status(422).json({ ok: false, verified: false, status: 'REVIEW', error: 'Not a supported incoming-money SMS. Recharge requests are excluded.' });
   const c = await pool.connect();
@@ -75,7 +134,7 @@ router.post('/verify', relayAuth, async (req, res, next) => {
 });
 
 // Device-safe count and recent status; no user personal data is exposed.
-router.get('/requests/count', relayAuth, async (_req, res, next) => {
+router.get('/requests/count', deviceAuth, async (_req, res, next) => {
   try {
     const [requests, events] = await Promise.all([
       pool.query("SELECT COUNT(*)::int AS count FROM add_balance_requests WHERE status='pending' AND expires_at>NOW()"),
@@ -84,7 +143,7 @@ router.get('/requests/count', relayAuth, async (_req, res, next) => {
     res.json({ ok: true, active_requests: requests.rows[0].count, awaiting_verification: events.rows[0].count });
   } catch (e) { next(e); }
 });
-router.get('/history', relayAuth, async (_req, res, next) => {
+router.get('/history', deviceAuth, async (_req, res, next) => {
   try {
     const q = await pool.query("SELECT payment_method,transaction_id,sender_number,amount,status,received_at FROM sms_bridge_events ORDER BY received_at DESC LIMIT 100");
     res.json({ ok: true, events: q.rows });
