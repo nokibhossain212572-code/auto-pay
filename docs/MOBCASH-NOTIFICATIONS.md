@@ -1,39 +1,49 @@
 # MobCash Partner Check Integration
 
-## What the Android ZIP establishes
+## Evidence from the original MobCash_64 APK archive
 
-The inspected APK declares the Partner Check request as:
+The supplied APK archive includes `libnative-lib.so` for arm64-v8a, armeabi-v7a, x86, and x86_64. The arm64 library is an Android AArch64 ELF shared object and exports these JNI methods:
+
+- `KeyStoreManager.getApiSource()`
+- `KeyStoreManager.getApiKey()`
+- `KeyStoreManager.getApiInnerSource()`
+- `KeyStoreManager.getDynamicSourceFirst()`
+- `KeyStoreManager.getDynamicSourceSecond()`
+
+The native library contains opaque encoded values rather than readable API URLs. The APK's DEX code references AES/CBC/PKCS7Padding and `/static/status.json`, indicating that API source selection/decryption is part of the app's runtime logic. Static inspection alone has not established the currently active API host or the provider-approved authentication contract. No native key, token, or app-impersonation credential is copied into this project.
+
+## Partner Check request evidence
+
+The Android client declares:
 
 - Method: `GET`
 - Relative path: `cashdbcore/VerifyAgent`
 - Query: `userId` (numeric Player ID)
 - Response model: `Success`, `Message.MesId`, and `Message.Message`
+- Permission field: `verifyAgent`
 
-The APK also contains a permission field serialized as `verifyAgent`. The request declaration itself does not show a Cashdesk ID, request body, or explicit auth header.
+The declaration itself does not establish a Cashdesk ID, request body, or the complete authentication requirements for this request.
 
-## Mini App action
+## Mini App adapter currently present
 
 - Manual request: `POST /api/mobcash/send`
 - Body: `{"playerId":"<numeric player id>" }`
-- Requires the signed-in Auto Pay PRO user.
+- Requires a signed-in Auto Pay PRO user.
 - Rate limited to 5 requests per minute per user.
-- The app reports sent only when the upstream HTTP response is successful and the response JSON has `Success === true`.
-- Timeouts are reported as unknown; check the recipient's message inbox before retrying.
+- Reports sent only when the upstream HTTP response is successful and JSON has `Success === true`.
+- Timeouts are reported as unknown; the recipient's message should be checked before retrying.
+- Partner Check remains separate from deposits; a successful deposit does not automatically trigger it.
 
-Partner Check is deliberately separate from deposits. A successful deposit does not automatically send a Partner Check.
+## Required provider configuration
 
-## Configuration and unresolved provider details
+The Worker adapter currently expects these server-side settings:
 
-The Android ZIP does not contain the native library `libnative-lib.so`, which supplies the API source/key methods. The encrypted/dynamic API source is therefore not recoverable from this ZIP alone. The inspected Retrofit declaration also does not establish how the active Cashdesk identity is authenticated or associated with the request.
+- `MOBCASH_API_BASE_URL`: exact HTTPS API root confirmed by MobCash/the provider; `cashdbcore/VerifyAgent` is appended.
+- `MOBCASH_API_AUTH_HEADER`: exact header name, only if specified by the provider.
+- `MOBCASH_API_AUTH_VALUE`: corresponding provider-issued secret value.
 
-The Worker currently accepts these server-side settings:
+These are adapter configuration fields, not confirmed values recovered from the APK. Do not guess the host, header, token, signature, or attempt to impersonate a MobCash client. The integration is not operational until the provider confirms the API host and authentication method, the Worker secrets are set, and a permitted test Player ID returns `Success: true`.
 
-- `MOBCASH_API_BASE_URL`: exact HTTPS API root approved by the provider; `cashdbcore/VerifyAgent` is appended.
-- `MOBCASH_API_AUTH_HEADER`: exact header name only if specified by the provider.
-- `MOBCASH_API_AUTH_VALUE`: corresponding secret value.
+## Other notification-related endpoints found
 
-These are adapter configuration placeholders, not values discovered from the APK. Do not guess the API host, token, header, or signature. The integration cannot be considered operational until the provider confirms the API host and authentication method, the Worker secrets are set, and a permitted test Player ID returns `Success: true`.
-
-## Other notification endpoints found in the ZIP
-
-The app also declares `Pushes/GetAll`, `Pushes/Get`, `DevicesStorage/UpsertDeviceToken`, and `Pushes/SetStatus`. These are notification retrieval/device-token/status operations; the ZIP evidence does not identify them as the Partner Check send operation.
+The app also declares `Pushes/GetAll`, `Pushes/Get`, `DevicesStorage/UpsertDeviceToken`, and `Pushes/SetStatus`. These appear to be push retrieval, device-token, and status operations; the supplied evidence does not identify them as the Partner Check send operation.
