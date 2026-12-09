@@ -4950,10 +4950,17 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             function openWithdrawModal() {
                 // A confirmed success/rejection starts a fresh withdrawal attempt.
                 // An unknown/pending payout must stay locked to prevent duplicate payment.
-                if (payoutOutcomePending) {
-                    notify('Previous payout is still being reconciled. Do not enter another code yet.', 'আগের পেআউটের ফলাফল এখনো যাচাই হচ্ছে। এখনই নতুন কোড দেবেন না।', 'error');
+                if (payoutOutcomePending || localStorage.getItem('autopay_withdraw_pending_v1') === '1') {
+                    payoutOutcomePending = true;
+                    notify('Previous payout is still being reconciled. Check its result; do not submit another code.', 'আগের পেআউটের ফলাফল যাচাই চলছে। আগের ফলাফল দেখুন; নতুন কোড দেবেন না।', 'error');
                     openModal('modalWithdrawFlow');
-                    setWithdrawStep(2);
+                    var pendingSubmit = document.getElementById('btnWdSubmitCode');
+                    var pendingCheck = document.getElementById('btnWdCheckResult');
+                    var pendingCode = document.getElementById('wdCodeInput');
+                    if (pendingSubmit) { pendingSubmit.disabled = true; pendingSubmit.textContent = 'Pending Reconciliation · যাচাই চলছে'; }
+                    if (pendingCode) pendingCode.disabled = true;
+                    if (pendingCheck) { pendingCheck.classList.remove('hidden'); pendingCheck.disabled = false; }
+                    setWithdrawStep(3);
                     return;
                 }
                 verifiedWithdrawPlayer = null;
@@ -5084,6 +5091,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     var result = checkExisting ? await CashdeskBotAPI.payoutStatus() : await CashdeskBotAPI.payout(verifiedWithdrawPlayer.playerId, code);
                     if (result.status === 'unknown' || result.status === 'processing' || result.status === 'pending') {
                         payoutOutcomePending = true;
+                        try { localStorage.setItem('autopay_withdraw_pending_v1', '1'); } catch (_) {}
                         setWithdrawStep(3);
                         if (codeInp) codeInp.disabled = true;
                         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Pending Reconciliation · যাচাই চলছে'; }
@@ -5100,6 +5108,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         throw new Error(result.message || 'Servcul payout was not confirmed; wallet was not credited.');
                     }
                     payoutOutcomePending = false;
+                    try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
                     if (checkResultBtn) checkResultBtn.classList.add('hidden');
                     var creditedAmount = Number(result.amount);
                     var amountEl=document.getElementById('wdResultAmount'); if(amountEl)amountEl.textContent='৳ '+fmtBDT(creditedAmount);
@@ -5130,12 +5139,19 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     var outcomeUnknown = ['unknown','processing','pending'].includes(payoutStatus) || error.status === 202 || error.status >= 500 || !Number.isInteger(error.status);
                     if (outcomeUnknown && !confirmedFailure) {
                         payoutOutcomePending = true;
-                        setWithdrawStep(2);
+                        try { localStorage.setItem('autopay_withdraw_pending_v1', '1'); } catch (_) {}
+                        setWithdrawStep(3);
                         if (codeInp) codeInp.disabled = true;
                         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Pending Reconciliation · যাচাই চলছে'; }
-                        notify('Payout result is not confirmed yet. Do not submit this code again.', 'পেআউটের ফলাফল এখনো নিশ্চিত নয়। একই কোড আবার দেবেন না।', 'error');
+                        if (checkResultBtn) {
+                            checkResultBtn.classList.remove('hidden');
+                            checkResultBtn.disabled = false;
+                            checkResultBtn.textContent = 'Check Previous Payout Result · আগের ফলাফল যাচাই করুন';
+                        }
+                        notify('Payout is pending confirmation. Use Check Previous Payout Result; do not submit again.', 'পেআউট নিশ্চিতকরণের অপেক্ষায়। আগের ফলাফল যাচাই করুন; আবার সাবমিট করবেন না।', 'error');
                     } else if (confirmedFailure) {
                         payoutOutcomePending = false;
+                        try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
                         if (checkResultBtn) checkResultBtn.classList.add('hidden');
                         await completeWithdrawRejectedProgress();
                         setWithdrawStep(4);
