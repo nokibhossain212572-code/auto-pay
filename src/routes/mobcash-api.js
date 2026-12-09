@@ -102,6 +102,12 @@ router.post('/send', sendLimit, async (req, res) => {
   const headers = { Accept: 'application/json' };
   const authHeaderName = String(getEnv('MOBCASH_API_AUTH_HEADER') || '').trim();
   const authHeaderValue = String(getEnv('MOBCASH_API_AUTH_VALUE') || '');
+  if (!authHeaderName || !authHeaderValue) {
+    return res.status(503).json({
+      ok: false,
+      error: 'MobCash API authentication is not configured. Add the manager-approved authentication header and value as Worker secrets.'
+    });
+  }
   if (authHeaderName && authHeaderValue) {
     if (!/^[A-Za-z0-9-]{1,64}$/.test(authHeaderName) || /[\r\n]/.test(authHeaderValue)) {
       return res.status(503).json({ ok: false, error: 'MobCash API authentication settings are invalid.' });
