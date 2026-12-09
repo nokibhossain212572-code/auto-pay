@@ -10,3 +10,6 @@ GitHub Actions builds a debug APK automatically when files in this folder change
 - Turn the listener on after pairing.
 - The app deliberately excludes recharge-request SMS. Only supported incoming-credit formats are forwarded.
 - Actual bKash/Nagad sender IDs and message formats must be tested on the receiving phone before live use. SMS can be spoofed; SMS-only auto-credit carries fraud risk.
+
+
+Build workflow is maintained at `.github/workflows/android-sms-manager-apk.yml`.
