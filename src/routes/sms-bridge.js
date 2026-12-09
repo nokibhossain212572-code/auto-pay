@@ -1,0 +1,158 @@
+const router = require('express').Router();
+const crypto = require('node:crypto');
+const { pool } = require('../db');
+const { getEnv } = require('../runtime');
+const { auth, admin } = require('../middleware/auth');
+
+function secureEqual(a, b) {
+  const x = Buffer.from(String(a || ''));
+  const y = Buffer.from(String(b || ''));
+  return x.length > 0 && x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+function relayAuth(req, res, next) {
+  const expected = getEnv('SMS_RELAY_SECRET');
+  const supplied = req.headers['x-sms-relay-secret'];
+  if (!expected || String(expected).length < 32 || !secureEqual(expected, supplied)) {
+    return res.status(401).json({ error: 'SMS relay authentication failed' });
+  }
+  next();
+}
+function parseMoneySms(body) {
+  const raw = String(body.raw_message || body.message || '').slice(0, 3000);
+  const providerText = String(body.provider || body.payment_method || '').toLowerCase();
+  const method = /nagad/.test(providerText) || /\bnagad\b/i.test(raw) ? 'Nagad'
+    : (/bkash/.test(providerText) || /\bbkash\b/i.test(raw) ? 'bKash' : '');
+  if (!method) return null;
+
+  // Recharge/order notices are not money received notices.
+  if (/mobile\s+recharge\s+request\s+received|recharge\s+request/i.test(raw)) return null;
+  if (!/(you have received|money received|cash\s*in\s*received)/i.test(raw)) return null;
+
+  const amountMatch = raw.match(/(?:received\s+Tk|Amount\s*:\s*Tk|Cash\s*In\s*Received\.?\s*Amount\s*:\s*Tk)\s*([\d,]+(?:\.\d{1,2})?)/i);
+  const trxMatch = raw.match(/(?:TrxID|TxnID|Transaction\s*ID)\s*[: ]\s*([A-Z0-9_-]{4,40})/i);
+  const payerMatch = raw.match(/(?:from|sender)\s*[: ]?\s*(01[3-9]\d{8})/i);
+  const payer = String(payerMatch?.[1] || body.payer_number || '').replace(/\D/g, '').slice(-11);
+  const amount = Number(String(amountMatch?.[1] || '').replace(/,/g, ''));
+  const trxId = String(trxMatch?.[1] || '').toUpperCase();
+  if (!/^01[3-9]\d{8}$/.test(payer) || !Number.isFinite(amount) || amount <= 0 || amount > 1000000 || !/^[A-Z0-9_-]{4,40}$/.test(trxId)) return null;
+  return { method, payer, amount: amount.toFixed(2), trxId, raw };
+}
+
+// Android SMS Manager -> server. This records and matches; it NEVER credits a wallet.
+router.post('/verify', relayAuth, async (req, res, next) => {
+  const payment = parseMoneySms(req.body || {});
+  if (!payment) return res.status(422).json({ ok: false, verified: false, status: 'REVIEW', error: 'Not a supported incoming-money SMS. Recharge requests are excluded.' });
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const prior = await c.query('SELECT id,status,request_id FROM sms_bridge_events WHERE payment_method=$1 AND transaction_id=$2 FOR UPDATE', [payment.method, payment.trxId]);
+    if (prior.rows[0]) {
+      await c.query('ROLLBACK');
+      return res.json({ ok: true, duplicate: true, credited: false, status: prior.rows[0].status });
+    }
+    const match = await c.query(
+      "SELECT id,user_id FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND status='pending' AND expires_at>NOW() ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+      [payment.method, payment.payer]
+    );
+    const request = match.rows[0] || null;
+    const inserted = await c.query(
+      "INSERT INTO sms_bridge_events(payment_method,transaction_id,sender_number,amount,raw_message,status,request_id) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id",
+      [payment.method, payment.trxId, payment.payer, payment.amount, payment.raw, request ? 'matched_pending_review' : 'unmatched', request?.id || null]
+    );
+    await c.query('COMMIT');
+    return res.status(201).json({
+      ok: true, verified: false, credited: false,
+      matched: Boolean(request), status: request ? 'PENDING_VERIFICATION' : 'UNMATCHED',
+      event_id: inserted.rows[0].id, user_id: request?.user_id || null,
+      amount: Number(payment.amount), transaction_id: payment.trxId,
+      message: 'SMS recorded. Wallet credit requires independent provider verification.'
+    });
+  } catch (e) {
+    await c.query('ROLLBACK').catch(() => {});
+    if (e.code === '23505') return res.json({ ok: true, duplicate: true, credited: false });
+    next(e);
+  } finally { c.release(); }
+});
+
+// Device-safe count and recent status; no user personal data is exposed.
+router.get('/requests/count', relayAuth, async (_req, res, next) => {
+  try {
+    const [requests, events] = await Promise.all([
+      pool.query("SELECT COUNT(*)::int AS count FROM add_balance_requests WHERE status='pending' AND expires_at>NOW()"),
+      pool.query("SELECT COUNT(*)::int AS count FROM sms_bridge_events WHERE status='matched_pending_review'")
+    ]);
+    res.json({ ok: true, active_requests: requests.rows[0].count, awaiting_verification: events.rows[0].count });
+  } catch (e) { next(e); }
+});
+router.get('/history', relayAuth, async (_req, res, next) => {
+  try {
+    const q = await pool.query("SELECT payment_method,transaction_id,sender_number,amount,status,received_at FROM sms_bridge_events ORDER BY received_at DESC LIMIT 100");
+    res.json({ ok: true, events: q.rows });
+  } catch (e) { next(e); }
+});
+
+// Admin review list.
+router.get('/admin/events', auth, admin, async (_req, res, next) => {
+  try {
+    const q = await pool.query(
+      "SELECT e.id,e.payment_method,e.transaction_id,e.sender_number,e.amount,e.status,e.received_at,e.request_id,u.id AS user_id,u.name AS user_name,u.identifier AS user_identifier FROM sms_bridge_events e LEFT JOIN add_balance_requests r ON r.id=e.request_id LEFT JOIN users u ON u.id=r.user_id ORDER BY e.received_at DESC LIMIT 300"
+    );
+    res.json({ events: q.rows });
+  } catch (e) { next(e); }
+});
+
+// Manual approval only after the admin independently checks the provider's merchant statement/app.
+router.post('/admin/events/:id/approve', auth, admin, async (req, res, next) => {
+  const note = String(req.body.note || '').trim().slice(0, 500);
+  if (req.body.verified !== true || note.length < 5) {
+    return res.status(400).json({ error: 'Independent provider verification and a review note are required.' });
+  }
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const q = await c.query('SELECT * FROM sms_bridge_events WHERE id=$1 FOR UPDATE', [req.params.id]);
+    const event = q.rows[0];
+    if (!event || event.status !== 'matched_pending_review' || !event.request_id) {
+      await c.query('ROLLBACK');
+      return res.status(409).json({ error: 'No matched event awaiting review.' });
+    }
+    const rq = await c.query("SELECT * FROM add_balance_requests WHERE id=$1 FOR UPDATE", [event.request_id]);
+    const request = rq.rows[0];
+    if (!request || request.status !== 'pending' || request.payment_method !== event.payment_method || request.sender_number !== event.sender_number || new Date(request.expires_at) < new Date(event.received_at)) {
+      await c.query('ROLLBACK');
+      return res.status(409).json({ error: 'The original payment request is no longer eligible.' });
+    }
+    const reference = ('MFS-' + event.payment_method.toUpperCase() + '-' + event.transaction_id).slice(0, 120);
+    const duplicate = await c.query('SELECT id FROM wallet_transactions WHERE reference=$1 LIMIT 1', [reference]);
+    if (duplicate.rows[0]) {
+      await c.query('ROLLBACK');
+      return res.status(409).json({ error: 'This provider transaction reference was already credited.' });
+    }
+    const w = await c.query('UPDATE wallets SET balance=balance+$1,updated_at=NOW() WHERE user_id=$2 RETURNING balance', [event.amount, request.user_id]);
+    if (!w.rows[0]) throw new Error('Wallet not found');
+    await c.query(
+      "INSERT INTO wallet_transactions(user_id,type,direction,amount,balance_after,reference,status,description,metadata) VALUES($1,'deposit','credit',$2,$3,$4,'successful',$5,$6::jsonb)",
+      [request.user_id, event.amount, w.rows[0].balance, reference, event.payment_method + ' manually verified Add Balance', JSON.stringify({ smsBridgeEventId: event.id, transactionId: event.transaction_id, senderNumber: event.sender_number, adminId: req.user.id, verificationNote: note })]
+    );
+    await c.query("UPDATE add_balance_requests SET status='successful',amount=$1,transaction_id=$2,credited_at=NOW(),updated_at=NOW() WHERE id=$3", [event.amount, event.transaction_id, request.id]);
+    await c.query("UPDATE sms_bridge_events SET status='credited',reviewed_by=$1,review_note=$2,reviewed_at=NOW() WHERE id=$3", [req.user.id, note, event.id]);
+    await c.query("INSERT INTO audit_logs(actor_user_id,action,target_user_id,details,ip_address) VALUES($1,'sms_bridge_payment_approved',$2,$3,$4)", [req.user.id, request.user_id, JSON.stringify({ eventId: event.id, transactionId: event.transaction_id, amount: event.amount, note }), req.ip]);
+    await c.query('COMMIT');
+    res.json({ ok: true, credited: true, status: 'successful', balance: w.rows[0].balance });
+  } catch (e) {
+    await c.query('ROLLBACK').catch(() => {});
+    next(e);
+  } finally { c.release(); }
+});
+
+router.post('/admin/events/:id/reject', auth, admin, async (req, res, next) => {
+  const note = String(req.body.note || '').trim().slice(0, 500);
+  if (note.length < 3) return res.status(400).json({ error: 'A rejection note is required.' });
+  try {
+    const q = await pool.query("UPDATE sms_bridge_events SET status='rejected',reviewed_by=$1,review_note=$2,reviewed_at=NOW() WHERE id=$3 AND status IN ('matched_pending_review','unmatched') RETURNING id", [req.user.id, note, req.params.id]);
+    if (!q.rows[0]) return res.status(409).json({ error: 'Event cannot be rejected in its current state.' });
+    res.json({ ok: true, status: 'rejected' });
+  } catch (e) { next(e); }
+});
+
+module.exports = router;
