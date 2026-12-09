@@ -104,7 +104,7 @@ router.get('/requests/current', auth, async (req, res, next) => {
   try {
     await pool.query("UPDATE add_balance_requests SET status='expired',updated_at=NOW() WHERE user_id=$1 AND status='pending' AND expires_at<=NOW()", [req.user.id]);
     const q = await pool.query(
-      "SELECT id,payment_method,sender_number,status,amount,transaction_id,created_at,expires_at,credited_at FROM add_balance_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",
+      "SELECT r.id,r.payment_method,r.sender_number,r.status,r.amount,r.transaction_id,r.created_at,r.expires_at,r.credited_at,(SELECT e.status FROM sms_bridge_events e WHERE e.request_id=r.id ORDER BY e.received_at DESC LIMIT 1) AS sms_review_status FROM add_balance_requests r WHERE r.user_id=$1 ORDER BY r.created_at DESC LIMIT 1",
       [req.user.id]
     );
     res.json({ ok: true, request: q.rows[0] || null });
@@ -118,7 +118,7 @@ router.get('/requests/:id/status', auth, async (req, res, next) => {
       [req.params.id, req.user.id]
     );
     const q = await pool.query(
-      "SELECT id,payment_method,sender_number,status,amount,transaction_id,created_at,expires_at,credited_at FROM add_balance_requests WHERE id=$1 AND user_id=$2 LIMIT 1",
+      "SELECT r.id,r.payment_method,r.sender_number,r.status,r.amount,r.transaction_id,r.created_at,r.expires_at,r.credited_at,(SELECT e.status FROM sms_bridge_events e WHERE e.request_id=r.id ORDER BY e.received_at DESC LIMIT 1) AS sms_review_status FROM add_balance_requests r WHERE r.id=$1 AND r.user_id=$2 LIMIT 1",
       [req.params.id, req.user.id]
     );
     if (!q.rows[0]) return res.status(404).json({ error: 'Add Balance request not found.' });
