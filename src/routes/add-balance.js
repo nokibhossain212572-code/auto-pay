@@ -1,8 +1,6 @@
 const router = require('express').Router();
-const crypto = require('node:crypto');
 const { pool } = require('../db');
 const { auth } = require('../middleware/auth');
-const { getEnv } = require('../runtime');
 
 const normalizePhone = value => String(value || '').replace(/[^0-9]/g, '').slice(-11);
 const validPhone = value => /^01[3-9]\d{8}$/.test(value);
@@ -131,71 +129,6 @@ router.get('/requests/:id/status', auth, async (req, res, next) => {
 // Called only by the trusted Android SMS relay on the phone receiving the MFS SMS.
 router.post('/sms-webhook', async (_req, res) => {
   return res.status(410).json({ error: 'Legacy SMS auto-credit is disabled. Use /api/sms-bridge/verify; SMS events require independent admin verification.' });
-});
-
-/* Legacy implementation retained below only as historical reference; route above always terminates. */
-router.post('/sms-webhook-legacy-disabled', async (req, res, next) => {
-  const configured = getEnv('SMS_RELAY_SECRET');
-  const supplied = String(req.headers['x-sms-relay-secret'] || req.body.api_key || '');
-  if (!configured || String(configured).length < 32 || !secureEqual(configured, supplied)) {
-    return res.status(401).json({ error: 'SMS relay authentication failed' });
-  }
-  const payment = parseIncomingSms(req.body);
-  if (!payment) return res.status(422).json({ ok: false, matched: false, error: 'Incoming payment SMS could not be safely parsed.' });
-
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const event = await client.query(
-      "INSERT INTO add_balance_sms_events(payment_method,transaction_id,sender_number,amount,raw_message,status) VALUES($1,$2,$3,$4,$5,'received') ON CONFLICT(payment_method,transaction_id) DO NOTHING RETURNING id",
-      [payment.method, payment.trxId, payment.payer, payment.amount, payment.raw]
-    );
-    if (!event.rows[0]) {
-      await client.query('ROLLBACK');
-      return res.json({ ok: true, matched: false, duplicate: true, message: 'Transaction ID already processed.' });
-    }
-
-    const match = await client.query(
-      "SELECT id,user_id FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND status='pending' AND created_at<=NOW() AND expires_at>NOW() ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
-      [payment.method, payment.payer]
-    );
-    if (!match.rows[0]) {
-      await client.query(
-        "UPDATE add_balance_sms_events SET status='unmatched' WHERE payment_method=$1 AND transaction_id=$2",
-        [payment.method, payment.trxId]
-      );
-      await client.query('COMMIT');
-      return res.json({ ok: true, matched: false, message: 'No active five-minute request for this exact sender number and payment method.' });
-    }
-
-    const wallet = await client.query(
-      'UPDATE wallets SET balance=balance+$1,updated_at=NOW() WHERE user_id=$2 RETURNING balance',
-      [payment.amount, match.rows[0].user_id]
-    );
-    if (!wallet.rows[0]) throw new Error('Wallet not found for matched Add Balance request.');
-
-    const reference = ('MFS-' + payment.method.toUpperCase() + '-' + payment.trxId).slice(0, 120);
-    await client.query(
-      "INSERT INTO wallet_transactions(user_id,type,direction,amount,balance_after,reference,status,description,metadata) VALUES($1,'deposit','credit',$2,$3,$4,'successful',$5,$6::jsonb)",
-      [match.rows[0].user_id, payment.amount, wallet.rows[0].balance, reference, payment.method + ' Add Balance auto-credit', JSON.stringify({ addBalanceRequestId: match.rows[0].id, transactionId: payment.trxId, senderNumber: payment.payer })]
-    );
-    await client.query(
-      "UPDATE add_balance_requests SET status='successful',amount=$1,transaction_id=$2,credited_at=NOW(),updated_at=NOW() WHERE id=$3",
-      [payment.amount, payment.trxId, match.rows[0].id]
-    );
-    await client.query(
-      "UPDATE add_balance_sms_events SET status='credited',request_id=$1 WHERE payment_method=$2 AND transaction_id=$3",
-      [match.rows[0].id, payment.method, payment.trxId]
-    );
-    await client.query('COMMIT');
-    return res.json({ ok: true, matched: true, credited: true, amount: Number(payment.amount), transaction_id: payment.trxId });
-  } catch (error) {
-    await client.query('ROLLBACK').catch(() => {});
-    if (error.code === '23505') return res.json({ ok: true, matched: false, duplicate: true });
-    return next(error);
-  } finally {
-    client.release();
-  }
 });
 
 module.exports = router;
