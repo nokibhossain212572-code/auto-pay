@@ -79,8 +79,10 @@ router.post('/admin/devices/:id/revoke', auth, admin, async (req, res, next) => 
 function parseMoneySms(body) {
   const raw = String(body.raw_message || body.message || '').slice(0, 3000);
   const providerText = String(body.provider || body.payment_method || '').toLowerCase();
-  const method = /nagad/.test(providerText) || /\bnagad\b/i.test(raw) ? 'Nagad'
-    : (/bkash/.test(providerText) || /\bbkash\b/i.test(raw) ? 'bKash' : '');
+  // Provider name may be absent from the SMS body. Use the distinct official
+  // incoming-credit templates as a fallback, after honoring an explicit provider.
+  const method = /nagad/.test(providerText) || /\bnagad\b/i.test(raw) || (/money\s+received\s*\./i.test(raw) && /sender\s*:/i.test(raw) && /txnid\s*:/i.test(raw)) ? 'Nagad'
+    : (/bkash/.test(providerText) || /\bbkash\b/i.test(raw) || (/you\s+have\s+received\s+Tk\s*[\d,]+(?:\.\d{1,2})?\s+from\s+01[3-9]\d{8}/i.test(raw) && /TrxID\s+/i.test(raw)) ? 'bKash' : '');
   if (!method) return null;
 
   // Recharge/order notices are not money received notices.
