@@ -5,8 +5,15 @@ const { getEnv } = require('../runtime');
 const { auth, admin } = require('../middleware/auth');
 
 function secretDigest(value) {
-  const pepper = getEnv('SMS_RELAY_SECRET');
-  if (!pepper || String(pepper).length < 32) throw new Error('SMS relay secret is not configured');
+  // Keep the dedicated SMS pepper whenever it is valid. If an older deployment
+  // has a missing/short SMS_RELAY_SECRET, derive the SMS namespace from the
+  // already-required high-entropy JWT_SECRET so pairing-code creation still
+  // works without rotating any existing device-token hashes made with a valid
+  // SMS_RELAY_SECRET.
+  const smsPepper = getEnv('SMS_RELAY_SECRET');
+  const jwtPepper = getEnv('JWT_SECRET');
+  const pepper = smsPepper && String(smsPepper).length >= 32 ? smsPepper : jwtPepper;
+  if (!pepper || String(pepper).length < 32) throw new Error('SMS relay signing secret is unavailable');
   return crypto.createHmac('sha256', String(pepper)).update(String(value)).digest('hex');
 }
 async function deviceAuth(req, res, next) {
