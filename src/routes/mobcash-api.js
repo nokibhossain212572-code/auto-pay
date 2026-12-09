@@ -26,6 +26,53 @@ function createRateLimiter(limit, windowMs) {
 const playerIdSchema = z.string().trim().regex(/^\d{1,20}$/);
 const sendLimit = createRateLimiter(5, 60000);
 
+// MobCash v62.1 discovery notes describe a TXT-based dynamic API host.
+// Keep the DNS name configurable because v64.1 compatibility is not yet confirmed.
+const DEFAULT_DNS_NAME = 'mob-kassa.bet-1x.com';
+let cachedMobCashBase = '';
+let cachedMobCashBaseUntil = 0;
+
+function parseTxtHost(value) {
+  const raw = String(value || '').trim();
+  const quoted = [...raw.matchAll(/"([^"]*)"/g)].map(match => match[1]).join('');
+  const candidate = (quoted || raw).replace(/^["']|["']$/g, '').trim().replace(/\\.$/, '');
+  if (!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/i.test(candidate)) return '';
+  return candidate.toLowerCase();
+}
+
+async function resolveMobCashBaseUrl() {
+  const configuredBase = String(getEnv('MOBCASH_API_BASE_URL') || '').trim();
+  if (configuredBase) return configuredBase;
+  const now = Date.now();
+  if (cachedMobCashBase && now < cachedMobCashBaseUntil) return cachedMobCashBase;
+
+  const dnsName = String(getEnv('MOBCASH_DNS_NAME') || DEFAULT_DNS_NAME).trim();
+  if (!/^[a-z0-9.-]{1,253}$/i.test(dnsName)) throw new Error('Invalid MobCash DNS lookup name.');
+  const lookup = new URL('https://dns.google/resolve');
+  lookup.searchParams.set('name', dnsName);
+  lookup.searchParams.set('type', 'TXT');
+
+  const response = await fetch(lookup.toString(), {
+    headers: { Accept: 'application/dns-json' },
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!response.ok) throw new Error('MobCash DNS discovery request failed.');
+  const dns = await response.json();
+  if (dns.Status !== 0 || !Array.isArray(dns.Answer)) {
+    throw new Error('MobCash DNS discovery returned no usable TXT answer.');
+  }
+  const host = dns.Answer
+    .filter(record => Number(record.type) === 16)
+    .map(record => parseTxtHost(record.data))
+    .find(Boolean);
+  if (!host) throw new Error('MobCash TXT record did not contain a valid API hostname.');
+
+  cachedMobCashBase = 'https://' + host + '/';
+  cachedMobCashBaseUntil = now + 60 * 1000;
+  return cachedMobCashBase;
+}
+
+
 router.use(auth);
 
 // Uses the same partner-check endpoint found in the MobCash Android client.
@@ -34,11 +81,9 @@ router.post('/send', sendLimit, async (req, res) => {
   const parsed = playerIdSchema.safeParse(String(req.body && req.body.playerId || ''));
   if (!parsed.success) return res.status(400).json({ ok: false, error: 'Enter a valid numeric Player ID.' });
 
-  const base = String(getEnv('MOBCASH_API_BASE_URL') || '').trim();
-  if (!base) return res.status(503).json({ ok: false, error: 'MobCash notification API is not configured on the server.' });
-
   let endpoint;
   try {
+    const base = await resolveMobCashBaseUrl();
     const normalizedBase = base.endsWith('/') ? base : base + '/';
     endpoint = new URL('cashdbcore/VerifyAgent', normalizedBase);
     endpoint.searchParams.set('userId', parsed.data);
@@ -109,10 +154,19 @@ router.post('/send', sendLimit, async (req, res) => {
 });
 
 router.get('/status', (_req, res) => {
+  const staticHostConfigured = Boolean(String(getEnv('MOBCASH_API_BASE_URL') || '').trim());
+  const authConfigured = Boolean(
+    String(getEnv('MOBCASH_API_AUTH_HEADER') || '').trim() &&
+    String(getEnv('MOBCASH_API_AUTH_VALUE') || '')
+  );
   res.json({
     ok: true,
-    configured: Boolean(String(getEnv('MOBCASH_API_BASE_URL') || '').trim()),
-    endpoint: 'cashdbcore/VerifyAgent'
+    configured: true,
+    hostMode: staticHostConfigured ? 'static' : 'dynamic-dns',
+    dnsName: staticHostConfigured ? null : String(getEnv('MOBCASH_DNS_NAME') || DEFAULT_DNS_NAME),
+    authConfigured,
+    endpoint: 'cashdbcore/VerifyAgent',
+    note: 'Dynamic DNS discovery follows v62.1 reverse-engineered notes; v64.1 host/auth compatibility is not confirmed.'
   });
 });
 
