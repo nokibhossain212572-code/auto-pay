@@ -117,11 +117,12 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
     // Prefer a currently active five-minute request. If it has expired,
     // retain the late SMS for the admin queue instead of silently discarding it.
     const match = await c.query(
-      "SELECT id,user_id,status,created_at,expires_at FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND status IN ('pending','expired') AND created_at<=NOW() AND created_at>NOW()-INTERVAL '24 hours' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+      "SELECT id,user_id,status,created_at,expires_at,requested_amount,amount FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND status IN ('pending','expired') AND created_at<=NOW() AND created_at>NOW()-INTERVAL '24 hours' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
       [payment.method, payment.payer]
     );
     const request = match.rows[0] || null;
-    const withinWindow = Boolean(request && request.status === 'pending' && new Date(request.expires_at).getTime() >= Date.now());
+    const amountMatches = Boolean(request && Number(request.requested_amount ?? request.amount) === Number(payment.amount));
+    const withinWindow = Boolean(request && amountMatches && request.status === 'pending' && new Date(request.expires_at).getTime() >= Date.now());
 
     if (withinWindow) {
       const reference = ('MFS-' + payment.method.toUpperCase() + '-' + payment.trxId).slice(0, 120);
@@ -162,23 +163,26 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
     }
 
     const late = Boolean(request && (request.status === 'expired' || new Date(request.expires_at).getTime() < Date.now()));
+    const amountMismatch = Boolean(request && !amountMatches);
     if (late && request.status === 'pending') {
       await c.query("UPDATE add_balance_requests SET status='expired',updated_at=NOW() WHERE id=$1 AND status='pending'", [request.id]);
     }
-    const eventStatus = late ? 'matched_pending_review' : 'unmatched';
+    const eventStatus = (late || amountMismatch) ? 'matched_pending_review' : 'unmatched';
     const inserted = await c.query(
-      "INSERT INTO sms_bridge_events(payment_method,transaction_id,sender_number,amount,raw_message,status,request_id) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id",
-      [payment.method, payment.trxId, payment.payer, payment.amount, payment.raw, eventStatus, request?.id || null]
+      "INSERT INTO sms_bridge_events(payment_method,transaction_id,sender_number,amount,raw_message,status,request_id,review_note) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id",
+      [payment.method, payment.trxId, payment.payer, payment.amount, payment.raw, eventStatus, request?.id || null, amountMismatch ? ('Amount mismatch: requested Tk ' + Number(request.requested_amount ?? request.amount).toFixed(2) + ', SMS Tk ' + Number(payment.amount).toFixed(2)) : null]
     );
     await c.query('COMMIT');
     return res.status(201).json({
       ok: true, verified: false, credited: false, matched: Boolean(request),
-      status: late ? 'PENDING_ADMIN_REVIEW' : 'UNMATCHED',
+      status: (late || amountMismatch) ? 'PENDING_ADMIN_REVIEW' : 'UNMATCHED',
       event_id: inserted.rows[0].id, user_id: request?.user_id || null,
       amount: Number(payment.amount), transaction_id: payment.trxId,
-      message: late
-        ? 'Payment SMS arrived after the five-minute window and was sent to the admin review queue.'
-        : 'No matching Add Balance request was found. No wallet credit was made.'
+      message: amountMismatch
+        ? 'The SMS amount does not match the requested amount. No automatic credit was made; sent to admin review.'
+        : late
+          ? 'Payment SMS arrived after the five-minute window and was sent to the admin review queue.'
+          : 'No matching Add Balance request was found. No wallet credit was made.'
     });
   } catch (e) {
     await c.query('ROLLBACK').catch(() => {});
@@ -210,7 +214,7 @@ router.get('/history', deviceAuth, async (_req, res, next) => {
 router.get('/admin/events', auth, admin, async (_req, res, next) => {
   try {
     const q = await pool.query(
-      "SELECT e.id,e.payment_method,e.transaction_id,e.sender_number,e.amount,e.status,e.received_at,e.request_id,u.id AS user_id,u.name AS user_name,u.identifier AS user_identifier FROM sms_bridge_events e LEFT JOIN add_balance_requests r ON r.id=e.request_id LEFT JOIN users u ON u.id=r.user_id ORDER BY e.received_at DESC LIMIT 300"
+      "SELECT e.id,e.payment_method,e.transaction_id,e.sender_number,e.amount,e.status,e.review_note,e.received_at,e.request_id,u.id AS user_id,u.name AS user_name,u.identifier AS user_identifier FROM sms_bridge_events e LEFT JOIN add_balance_requests r ON r.id=e.request_id LEFT JOIN users u ON u.id=r.user_id ORDER BY e.received_at DESC LIMIT 300"
     );
     res.json({ events: q.rows });
   } catch (e) { next(e); }
