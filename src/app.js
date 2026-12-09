@@ -120,7 +120,13 @@ app.get('/api/app-config', async (_req, res, next) => {
       }
 
       if (row.kind === 'features') {
-        config.features[publicConfigText(row.content_key, 80)] = Boolean(row.enabled && payload.enabled !== false);
+        const key = publicConfigText(row.content_key, 80);
+        const enabled = Boolean(row.enabled && payload.enabled !== false);
+        config.features[key] = enabled;
+        // Translate the Admin Panel's original feature labels to the Mini App's
+        // public service switches without changing the saved admin keys.
+        if (key === 'instantWithdraw') config.features.withdraw = enabled;
+        if (key === 'referralBonus') config.features.referral = enabled;
         continue;
       }
 
