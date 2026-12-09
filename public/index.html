@@ -3847,6 +3847,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 sendPlayerNotification:function(playerId){return this.request('/api/mobcash/send',{method:'POST',body:JSON.stringify({playerId:String(playerId)})});},
                 deposit:function(playerId,amount){var scope=String(playerId)+'_'+Number(amount).toFixed(2);return this.request('/api/servcul/deposit',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('deposit',scope)},body:JSON.stringify({playerId:playerId,amount:amount,lng:'en'})});},
                 payout:function(playerId,code){return this.request('/api/servcul/payout',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('payout')},body:JSON.stringify({playerId:playerId,code:code,lng:'en'})});},
+                payoutStatus:function(){return this.request('/api/servcul/payout/status',{headers:{'Idempotency-Key':this.idempotencyKey('payout')}});},
                 status:function(){return this.request('/api/servcul/status');},
                 configured:function(){return Boolean((state.apiConfig&&state.apiConfig.baseUrl||DEFAULT_API.baseUrl)&&localStorage.getItem('autopay_api_token'));}
             };
@@ -5077,10 +5078,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 withdrawProgressTimers.push(setTimeout(function () { updateWithdrawProcessing(55, 1); }, 220));
                 withdrawProgressTimers.push(setTimeout(function () { updateWithdrawProcessing(85, 2); }, 480));
                 try {
-                    var result = await CashdeskBotAPI.payout(verifiedWithdrawPlayer.playerId, code);
+                    var result = checkExisting ? await CashdeskBotAPI.payoutStatus() : await CashdeskBotAPI.payout(verifiedWithdrawPlayer.playerId, code);
                     if (result.status === 'unknown' || result.status === 'processing' || result.status === 'pending') {
                         payoutOutcomePending = true;
-                        setWithdrawStep(2);
+                        setWithdrawStep(3);
                         if (codeInp) codeInp.disabled = true;
                         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Pending Reconciliation · যাচাই চলছে'; }
                         if (checkResultBtn) { checkResultBtn.classList.remove('hidden'); checkResultBtn.disabled = false; checkResultBtn.textContent = 'Check Previous Payout Result · আগের ফলাফল যাচাই করুন'; }
@@ -5089,7 +5090,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     }
                     if (result.status === 'failed' || result.status === 'rejected') {
                         var rejectedPayout = new Error(result.message || 'The payout request was rejected by the server.');
-                        rejectedPayout.data = result;
+                        rejectedPayout.status = 400; rejectedPayout.data = { status: 'failed', message: rejectedPayout.message };
                         throw rejectedPayout;
                     }
                     if (result.ok !== true || result.status !== 'successful' || !(Number(result.amount) > 0)) {
@@ -6081,8 +6082,7 @@ function renderHistoryBody(bodyEl) {
                 });
                 if (btnWdCode) btnWdCode.addEventListener('click', function () { handleWithdrawSubmitCode(false); });
                 if (btnWdCheckResult) btnWdCheckResult.addEventListener('click', function () {
-                    // Reuse the exact same idempotency key: backend returns the saved
-                    // result and never sends a second payout to Servcul.
+                    // Read the stored operation status only; never send payout again.
                     handleWithdrawSubmitCode(true);
                 });
                 var wdCodeInput=document.getElementById('wdCodeInput');
