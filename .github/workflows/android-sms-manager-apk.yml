@@ -3,9 +3,6 @@ name: Build Auto Pay SMS Manager APK
 on:
   push:
     branches: [main]
-    paths:
-      - 'android-sms-manager/**'
-      - '.github/workflows/android-sms-manager-apk.yml'
   workflow_dispatch:
 
 permissions:
