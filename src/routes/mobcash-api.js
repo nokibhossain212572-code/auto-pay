@@ -23,7 +23,7 @@ function createRateLimiter(limit, windowMs) {
   };
 }
 
-const playerIdSchema = z.string().trim().regex(/^\\d{1,20}$/);
+const playerIdSchema = z.string().trim().regex(/^\d{1,20}$/);
 const sendLimit = createRateLimiter(5, 60000);
 
 router.use(auth);
@@ -53,7 +53,7 @@ router.post('/send', sendLimit, async (req, res) => {
   const authHeaderName = String(getEnv('MOBCASH_API_AUTH_HEADER') || '').trim();
   const authHeaderValue = String(getEnv('MOBCASH_API_AUTH_VALUE') || '');
   if (authHeaderName && authHeaderValue) {
-    if (!/^[A-Za-z0-9-]{1,64}$/.test(authHeaderName) || /[\\r\\n]/.test(authHeaderValue)) {
+    if (!/^[A-Za-z0-9-]{1,64}$/.test(authHeaderName) || /[\r\n]/.test(authHeaderValue)) {
       return res.status(503).json({ ok: false, error: 'MobCash API authentication settings are invalid.' });
     }
     headers[authHeaderName] = authHeaderValue;
