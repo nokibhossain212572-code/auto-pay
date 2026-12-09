@@ -105,7 +105,7 @@ router.get('/requests/current', auth, async (req, res, next) => {
   try {
     await pool.query("UPDATE add_balance_requests SET status='expired',updated_at=NOW() WHERE user_id=$1 AND status='pending' AND expires_at<=NOW()", [req.user.id]);
     const q = await pool.query(
-      "SELECT r.id,r.payment_method,r.sender_number,r.status,r.amount,r.transaction_id,r.created_at,r.expires_at,r.credited_at,(SELECT e.status FROM sms_bridge_events e WHERE e.request_id=r.id ORDER BY e.received_at DESC LIMIT 1) AS sms_review_status FROM add_balance_requests r WHERE r.user_id=$1 ORDER BY r.created_at DESC LIMIT 1",
+      "SELECT r.id,r.payment_method,r.sender_number,r.status,r.requested_amount,r.amount,r.transaction_id,r.created_at,r.expires_at,r.credited_at,(SELECT e.status FROM sms_bridge_events e WHERE e.request_id=r.id ORDER BY e.received_at DESC LIMIT 1) AS sms_review_status FROM add_balance_requests r WHERE r.user_id=$1 ORDER BY r.created_at DESC LIMIT 1",
       [req.user.id]
     );
     res.json({ ok: true, request: q.rows[0] || null });
