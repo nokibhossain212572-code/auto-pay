@@ -4,11 +4,6 @@ const { pool } = require('../db');
 const { getEnv } = require('../runtime');
 const { auth, admin } = require('../middleware/auth');
 
-function secureEqual(a, b) {
-  const x = Buffer.from(String(a || ''));
-  const y = Buffer.from(String(b || ''));
-  return x.length > 0 && x.length === y.length && crypto.timingSafeEqual(x, y);
-}
 function secretDigest(value) {
   const pepper = getEnv('SMS_RELAY_SECRET');
   if (!pepper || String(pepper).length < 32) throw new Error('SMS relay secret is not configured');
@@ -33,7 +28,7 @@ async function deviceAuth(req, res, next) {
 // returned once and stored by the Android app in encrypted local storage.
 router.post('/pair', async (req, res, next) => {
   const code = String(req.body.code || '').trim();
-  const name = String(req.body.device_name || 'Android SMS Manager').replace(/[<>\\u0000-\\u001f]/g, '').trim().slice(0, 80);
+  const name = String(req.body.device_name || 'Android SMS Manager').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 80);
   if (!/^[A-Za-z0-9_-]{10,40}$/.test(code)) return res.status(400).json({ error: 'Invalid pairing code' });
   const c = await pool.connect();
   try {
