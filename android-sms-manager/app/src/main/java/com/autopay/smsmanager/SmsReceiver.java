@@ -15,7 +15,11 @@ public class SmsReceiver extends BroadcastReceiver {
         StringBuilder text=new StringBuilder();String origin="";
         for(SmsMessage m:messages){if(m==null)continue;if(origin.isEmpty()&&m.getOriginatingAddress()!=null)origin=m.getOriginatingAddress();text.append(m.getMessageBody()).append('\n');}
         final String raw=text.toString(),source=(origin+" "+raw).toLowerCase();
-        final String provider=source.contains("nagad")?"Nagad":(source.contains("bkash")?"bKash":"");
+        // Sender IDs are often short codes and do not contain the brand name.
+        // Recognize the distinct incoming-money templates as a fallback.
+        final String provider=source.contains("nagad")?"Nagad":(source.contains("bkash")?"bKash":
+            (source.contains("money received") && source.contains("sender:") && source.contains("txnid:")?"Nagad":
+            (source.contains("you have received") && source.contains("trxid")?"bKash":"")));
         if(provider.isEmpty()||!isRelevant(raw))return;
         PendingResult pending=goAsync();new Thread(()->{try{SmsQueue.enqueue(context,provider,raw);SmsQueue.flush(context);}
             catch(Exception e){Log.w(TAG,"SMS relay queued for retry: "+e.getMessage());}finally{pending.finish();}},"sms-relay-upload").start();
