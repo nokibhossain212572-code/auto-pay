@@ -144,7 +144,7 @@ public class MainActivity extends Activity {
     private void refreshData() {
         new Thread(() -> {
             try {
-                SmsQueue.flush(this);
+                // WorkManager delivers queued SMS independently in the background.
                 JSONObject c = ApiClient.get(this, "/api/sms-bridge/requests/count");
                 JSONObject h = ApiClient.get(this, "/api/sms-bridge/history");
                 JSONArray events = h.optJSONArray("events");
