@@ -57,10 +57,10 @@ router.post('/requests', auth, async (req, res, next) => {
     await client.query("UPDATE add_balance_requests SET status='expired',updated_at=NOW() WHERE user_id=$1 AND status='pending' AND expires_at<=NOW()", [req.user.id]);
     await client.query("UPDATE add_balance_requests SET status='expired',updated_at=NOW() WHERE sender_number=$1 AND status='pending' AND expires_at<=NOW()", [sender]);
 
-    // A successful payment does not end the five-minute window early.
-    // The user may create the next request only after the original expiry time.
+    // Only an actually pending request holds the five-minute window.
+    // Once payment is successful, the next Add Balance request can start immediately.
     const userWindow = await client.query(
-      "SELECT id,user_id,payment_method,sender_number,status,requested_amount,expires_at FROM add_balance_requests WHERE user_id=$1 AND expires_at>NOW() ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+      "SELECT id,user_id,payment_method,sender_number,status,requested_amount,expires_at FROM add_balance_requests WHERE user_id=$1 AND status='pending' AND expires_at>NOW() ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
       [req.user.id]
     );
     if (userWindow.rows[0]) {
