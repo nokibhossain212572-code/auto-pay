@@ -325,7 +325,9 @@ router.get('/payout/status', async (req, res, next) => {
   try {
     const found = await pool.query("SELECT amount,status,provider_response,updated_at FROM servcul_operations WHERE user_id=$1 AND operation='payout' AND idempotency_key=$2 LIMIT 1",[req.user.id,key]);
     const op = found.rows[0];
-    if (!op) return res.status(404).json({ ok: false, status: 'not_found', message: 'No payout operation was found.' });
+    // A missing ledger row means the payout request was never recorded by this API.
+    // Return a readable final state so the Mini App can safely unlock a fresh attempt.
+    if (!op) return res.json({ ok: true, status: 'not_found', message: 'No payout request was recorded. A new attempt is safe.' });
     if (op.status === 'successful') {
       const wallet = await pool.query('SELECT balance FROM wallets WHERE user_id=$1',[req.user.id]);
       return res.json({ok:true,status:'successful',amount:Number(op.amount),balance:wallet.rows[0]?.balance});
