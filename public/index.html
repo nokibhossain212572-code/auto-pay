@@ -1840,8 +1840,9 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         </div>
 
                         <p class="font-bangla text-[11px] leading-relaxed text-white/95 bg-black/15 rounded-xl px-3 py-2 border border-white/15">
-                            যে নম্বর থেকে Send Money করবেন সেই নম্বরটি লিখুন। Transaction ID দিতে হবে না।
+                            যে নম্বর থেকে Send Money করবেন এবং যে Amount পাঠাবেন, দুটোই লিখুন।
                         </p>
+                        <div class="space-y-1.5"><label for="addBalRequestedAmount" class="font-bangla text-[11px] font-bold">পাঠানোর Amount (৳৫০–৳৫০,০০০)</label><input id="addBalRequestedAmount" type="number" min="50" max="50000" step="0.01" inputmode="decimal" placeholder="যেমন 500" class="w-full rounded-xl bg-white text-zinc-950 px-3.5 py-2.5 font-mono text-sm font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-200" /></div>
 
                         <div class="space-y-1.5">
                             <div class="flex items-center justify-between text-[11px] font-bold">
@@ -1955,10 +1956,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     <div class="addbal-glass-card rounded-2xl p-3.5 space-y-3">
                         <div class="flex items-center gap-2">
                             <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">✓</span>
-                            <p class="font-bangla text-[12px] font-extrabold text-zinc-900 dark:text-[#F8FAFC]">কোনো Amount লিখতে হবে না</p>
+                            <p class="font-bangla text-[12px] font-extrabold text-zinc-900 dark:text-[#F8FAFC]">নির্দিষ্ট Amount পাঠান</p>
                         </div>
                         <p class="font-bangla text-[11px] leading-relaxed text-zinc-600 dark:text-slate-300">
-                            ৫ মিনিটের মধ্যে আপনার দেওয়া একই নম্বর থেকে এই নম্বরে যত টাকা Send Money করবেন, SMS-এ পাওয়া প্রকৃত Amount-ই Wallet-এ যোগ হবে।
+                            আপনার দেওয়া নম্বর থেকে ঠিক এই Amount পাঠাতে হবে। SMS-এর Amount না মিললে Auto Credit হবে না এবং Admin Review-তে যাবে।
                         </p>
                         <button type="button" id="btnConfirmAddFunds" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#E04F2B] to-[#C83B19] hover:from-[#C83E1D] hover:to-[#AE3113] text-white text-xs font-extrabold tracking-wide shadow-goldGlow transition-all duration-150 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2">
                             <span>অটো ক্রেডিট চালু · SMS-এর অপেক্ষা</span>
@@ -3666,6 +3667,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             var ADD_BALANCE_INSTRUCTIONS = { bKash: '', Nagad: '' };
             var addBalMethod = null;
             var addBalSenderNumber = '';
+            var addBalRequestedAmount = 0;
             var addBalVerifyTimer = null;
             var addBalCountdownInterval = null;
             var addBalPollInterval = null;
@@ -3801,7 +3803,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 login:function(identifier,password){return this.request('/api/auth/login',{method:'POST',body:JSON.stringify({identifier:identifier,password:password})});},
                 me:function(){return this.request('/api/auth/me');},
                 wallet:function(){return this.request('/api/wallet');},
-                createAddBalanceRequest:function(method,senderNumber){return this.request('/api/add-balance/requests',{method:'POST',body:JSON.stringify({payment_method:method,sender_number:senderNumber})});},
+                createAddBalanceRequest:function(method,senderNumber,amount){return this.request('/api/add-balance/requests',{method:'POST',body:JSON.stringify({payment_method:method,sender_number:senderNumber,requested_amount:amount})});},
                 currentAddBalanceRequest:function(){return this.request('/api/add-balance/requests/current');},
                 addBalanceRequestStatus:function(id){return this.request('/api/add-balance/requests/'+encodeURIComponent(id)+'/status');},
                 player:function(playerId){return this.request('/api/servcul/player',{method:'POST',body:JSON.stringify({playerId:playerId})}).then(function(d){return d.player||d;});},
@@ -4268,7 +4270,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     btn.querySelector('span').textContent = 'Request তৈরি হচ্ছে...';
                 }
                 try {
-                    var result = await CashdeskBotAPI.createAddBalanceRequest(addBalMethod, addBalSenderNumber);
+                    var amountField = document.getElementById('addBalRequestedAmount');
+                    addBalRequestedAmount = Number(amountField && amountField.value);
+                    if (!Number.isFinite(addBalRequestedAmount) || addBalRequestedAmount < 50 || addBalRequestedAmount > 50000) throw new Error('৫০ থেকে ৫০,০০০ টাকার মধ্যে সঠিক Amount লিখুন।');
+                    var result = await CashdeskBotAPI.createAddBalanceRequest(addBalMethod, addBalSenderNumber, addBalRequestedAmount);
                     var request = result.request || {};
                     addBalRequestId = request.id;
                     if (!request.expires_at) throw new Error('Server did not return the request expiry time.');
