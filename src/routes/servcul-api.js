@@ -175,7 +175,27 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
         [JSON.stringify(provider), operation.id]
       );
       await c.query('COMMIT');
-      return res.status(201).json({ ok: true, status: 'successful', amount, balance: w.rows[0].balance, provider });
+
+      // Trigger the company's fixed Partner Check notification only after
+      // Servcul has confirmed the deposit and the wallet operation is committed.
+      // Notification failure must never reverse or misreport a successful deposit.
+      let notification = { status: 'not_configured', message: 'Partner Check API is not configured.' };
+      try {
+        const mobcash = require('../services/mobcash');
+        notification = await mobcash.partnerCheck(playerId);
+      } catch (notificationError) {
+        console.error('Partner Check notification failed after confirmed deposit:', notificationError.message);
+        notification = { status: 'unknown', message: 'Deposit succeeded, but Partner Check result could not be confirmed.' };
+      }
+
+      return res.status(201).json({
+        ok: true,
+        status: 'successful',
+        amount,
+        balance: w.rows[0].balance,
+        provider,
+        notification
+      });
     } catch (error) {
       await c.query('ROLLBACK');
       throw error;
