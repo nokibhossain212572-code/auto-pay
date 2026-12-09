@@ -57,6 +57,44 @@ final class SmsQueue {
         edit.apply();
     }
 
+    // Move any pending messages from the old capped SharedPreferences queue
+    // into WorkManager once after app upgrade, so they are not abandoned.
+    static synchronized void migrateLegacyQueue(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        JSONArray legacy;
+        try { legacy = new JSONArray(p.getString("items", "[]")); } catch (Exception e) { return; }
+        if (legacy.length() == 0) return;
+        for (int i = 0; i < legacy.length(); i++) {
+            JSONObject item = legacy.optJSONObject(i);
+            if (item == null) continue;
+            String provider = item.optString("provider", "");
+            String raw = item.optString("raw_message", "");
+            String trx = transactionId(raw);
+            if (!("bKash".equals(provider) || "Nagad".equals(provider)) || trx.isEmpty()) continue;
+            if (!recordQueued(c, provider, raw, trx)) continue;
+            androidx.work.Data data = new androidx.work.Data.Builder()
+                .putString("provider", provider).putString("raw_message", raw)
+                .putString("transaction_id", trx).build();
+            androidx.work.Constraints constraints = new androidx.work.Constraints.Builder()
+                .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).build();
+            androidx.work.OneTimeWorkRequest work = new androidx.work.OneTimeWorkRequest.Builder(SmsForwardWorker.class)
+                .setInputData(data).setConstraints(constraints)
+                .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 15, java.util.concurrent.TimeUnit.SECONDS)
+                .build();
+            androidx.work.WorkManager.getInstance(c).enqueueUniqueWork(
+                "mfs-sms-" + provider.toLowerCase(java.util.Locale.ROOT) + "-" + trx,
+                androidx.work.ExistingWorkPolicy.KEEP, work);
+        }
+        p.edit().remove("items").apply();
+    }
+
+    private static String transactionId(String raw) {
+        java.util.regex.Matcher m = java.util.regex.Pattern
+            .compile("(?i)(?:TrxID|TxnID|Transaction\\s*ID)\\s*[: ]\\s*([A-Z0-9_-]{4,40})")
+            .matcher(raw == null ? "" : raw);
+        return m.find() ? m.group(1).toUpperCase(java.util.Locale.ROOT) : "";
+    }
+
     static String diagnostic(Context c) {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         return p.getString("last_received", "এই অ্যাপ এখনো কোনো SMS পায়নি")
