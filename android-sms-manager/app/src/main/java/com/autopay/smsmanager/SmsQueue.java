@@ -60,6 +60,7 @@ final class SmsQueue {
     // Move any pending messages from the old capped SharedPreferences queue
     // into WorkManager once after app upgrade, so they are not abandoned.
     static synchronized void migrateLegacyQueue(Context c) {
+        if (TokenVault.get(c) == null) return;
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         JSONArray legacy;
         try { legacy = new JSONArray(p.getString("items", "[]")); } catch (Exception e) { return; }
