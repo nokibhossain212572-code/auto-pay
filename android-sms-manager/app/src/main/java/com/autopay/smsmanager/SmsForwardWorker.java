@@ -31,11 +31,11 @@ public class SmsForwardWorker extends Worker {
             return Result.success();
         } catch (Exception e) {
             String message = e.getMessage() == null ? "" : e.getMessage();
-            if (message.contains("HTTP_408") || message.contains("HTTP_425") ||
-                message.contains("HTTP_429") || message.contains("HTTP_500") ||
-                message.contains("HTTP_502") || message.contains("HTTP_503") ||
-                message.contains("HTTP_504") || message.contains("timed out") ||
-                message.contains("Unable to resolve host") || message.contains("Network is unreachable")) {
+            String lower = message.toLowerCase(java.util.Locale.ROOT);
+            boolean permanentClientError = message.matches("(?s).*HTTP_4(?!08|25|29)\\d\\d.*");
+            if (!permanentClientError || lower.contains("timeout") ||
+                lower.contains("unable to resolve host") || lower.contains("network is unreachable") ||
+                lower.contains("connection reset") || lower.contains("connection refused")) {
                 return Result.retry();
             }
             SmsQueue.recordResult(getApplicationContext(), provider, trx, "FAILED: " + message, false);
