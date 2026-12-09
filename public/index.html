@@ -4747,32 +4747,11 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     renderDashboard();
                     closeModal('modalDepositFlow');
 
-                    var notification = result.notification || { status: 'not_configured' };
-                    var depositDesc = '৳' + fmtBDT(amt) + ' confirmed by Servcul.';
-                    var popupTone = 'success';
-                    var popupTitleBn = 'ডিপোজিট সফল';
-                    var popupTitleEn = 'DEPOSIT COMPLETED';
-
-                    if (notification.status === 'sent') {
-                        depositDesc += ' কোম্পানির নির্ধারিত Player Partner Check নোটিফিকেশনও পাঠানো হয়েছে।';
-                    } else if (notification.status === 'failed') {
-                        depositDesc += ' তবে Player নোটিফিকেশন পাঠানো যায়নি: ' + (notification.message || 'কোম্পানির সার্ভার গ্রহণ করেনি।');
-                    } else if (notification.status === 'unknown') {
-                        depositDesc += ' Player নোটিফিকেশনের ফলাফল নিশ্চিত নয়। Player account পরীক্ষা করুন।';
-                        popupTone = 'warning';
-                        popupTitleBn = 'ডিপোজিট সফল, নোটিফিকেশন অনিশ্চিত';
-                        popupTitleEn = 'DEPOSIT SUCCESS · MESSAGE UNKNOWN';
-                    } else {
-                        depositDesc += ' Player নোটিফিকেশন API এখনো সার্ভারে কনফিগার করা হয়নি।';
-                        popupTitleBn = 'ডিপোজিট সফল · নোটিফিকেশন সেটআপ বাকি';
-                        popupTitleEn = 'DEPOSIT SUCCESS · NOTIFICATION SETUP REQUIRED';
-                    }
-
                     showStatusPopup({
-                        tone: popupTone,
-                        titleBn: popupTitleBn,
-                        titleEn: popupTitleEn,
-                        desc: depositDesc
+                        tone: 'success',
+                        titleBn: 'ডিপোজিট সফল',
+                        titleEn: 'DEPOSIT COMPLETED',
+                        desc: '৳' + fmtBDT(amt) + ' Servcul দ্বারা নিশ্চিত হয়েছে। Player Partner Check আলাদাভাবে Send Verification বাটন থেকে পাঠাতে হবে।'
                     });
 
                 } catch (error) {
