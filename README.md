@@ -10,6 +10,7 @@ Standalone Node.js + PostgreSQL API. This project is separate from MobCash.
 - Withdrawal funds are reserved before review; rejected requests release the reserve
 - Admin user list, block/unblock, wallet adjustment, request review and Servcul balance
 - Idempotency-Key protection, audit logs, rate limiting, Helmet and strict CORS allowlist
+- SMS payment event intake with transaction-ID deduplication, pending review queue and admin-only manual approval
 
 ## Important deployment notes
 1. Create a PostgreSQL database (Neon, Supabase or managed PostgreSQL).
@@ -50,9 +51,17 @@ All routes are prefixed by `/api`. Send `Authorization: Bearer <token>` after lo
 - `POST /admin/users/:id/status` `{status:"active"|"blocked"}`
 - `POST /admin/users/:id/adjust` `{amount,direction:"credit"|"debit",note}`
 
+### SMS Manager bridge
+- `POST /sms-bridge/verify` is protected by the `x-sms-relay-secret` header and records supported incoming-money SMS events.
+- `GET /sms-bridge/requests/count` and `GET /sms-bridge/history` are protected by the same relay secret.
+- `GET /sms-bridge/admin/events` and admin approve/reject endpoints require an admin JWT.
+- SMS is not payment proof. The bridge never credits a wallet automatically from an SMS. An admin must independently verify the payment in the official provider/merchant account, then approve the event with a review note. Duplicate `(payment_method, transaction_id)` events and wallet references are rejected.
+- Nagad mobile recharge request notifications are explicitly excluded from incoming-money events.
+- Set a random `SMS_RELAY_SECRET` (32+ characters) in the Worker/backend environment. Pair the Android app with this secret through a secure device setup; never commit it to Git or ship a shared default secret in the APK.
+
 ## Database migration
 
-The Cloudflare Worker runs the idempotent `servcul_operations` table/index migration automatically before serving its first request. The standalone SQL is also available at `db/migrations/001_servcul_operations.sql` for manual review or environments that do not use the Worker entry point. The health endpoint reports `schema: "ready"` only after all required wallet tables exist.
+The Cloudflare Worker runs idempotent `servcul_operations`, admin content, Add Balance and SMS bridge table/index migrations automatically before serving its first request. The SMS bridge migration is also available at `db/migrations/004_sms_bridge.sql` for manual review. The standalone SQL is also available at `db/migrations/001_servcul_operations.sql` for manual review or environments that do not use the Worker entry point. The health endpoint reports `schema: "ready"` only after all required wallet tables exist.
 
 - Servcul credentials exist only in backend environment variables. Never expose them to browser JavaScript.
 - A Servcul player deposit reserves Mini App wallet funds before the provider call; it finalizes only after explicit `success: true`. A payout credits only the confirmed response `summa`.
