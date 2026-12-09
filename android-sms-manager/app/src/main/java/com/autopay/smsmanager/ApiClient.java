@@ -11,7 +11,7 @@ final class ApiClient {
     static JSONObject get(Context c, String path) throws Exception { return request(c,"GET",path,null,true); }
     private static JSONObject request(Context c,String method,String path,JSONObject body,boolean paired) throws Exception {
         HttpURLConnection conn=(HttpURLConnection)new URL(BASE+path).openConnection();
-        conn.setRequestMethod(method); conn.setConnectTimeout(12000); conn.setReadTimeout(15000);
+        conn.setRequestMethod(method); conn.setConnectTimeout(4000); conn.setReadTimeout(6000);
         conn.setRequestProperty("Accept","application/json");
         if(paired){String token=TokenVault.get(c); if(token==null||token.isEmpty()) throw new IOException("এই ফোনটি Pair করা নেই"); conn.setRequestProperty("X-SMS-Device-Token",token);}
         if(body!=null){conn.setDoOutput(true);conn.setRequestProperty("Content-Type","application/json; charset=utf-8");try(OutputStream out=conn.getOutputStream()){out.write(body.toString().getBytes(StandardCharsets.UTF_8));}}
