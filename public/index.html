@@ -2712,6 +2712,13 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
           </svg>
         </button>
+        <button
+          id="btnWdCheckResult"
+          type="button"
+          class="hidden w-full py-3 px-4 rounded-2xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-400/15 dark:hover:bg-amber-400/25 text-amber-900 dark:text-amber-200 border border-amber-300/70 dark:border-amber-400/25 font-bold text-sm transition-colors"
+        >
+          Check Previous Payout Result · আগের ফলাফল যাচাই করুন
+        </button>
       </div>
 
       <!-- ====================================================================
@@ -5050,8 +5057,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 if(receiptName)receiptName.textContent=name; if(receiptId)receiptId.textContent=playerId;
                 var reason=document.getElementById('wdRejectionReason'); if(reason&&!success)reason.textContent=summary||'Servcul rejected the withdraw request.';
             }
-            async function handleWithdrawSubmitCode() {
-                if (payoutSubmitting || payoutOutcomePending) return;
+            async function handleWithdrawSubmitCode(checkExisting) {
+                if (payoutSubmitting || (payoutOutcomePending && checkExisting !== true)) return;
                 if (!verifiedWithdrawPlayer) { setWithdrawStep(1); return; }
                 var codeInp = document.getElementById('wdCodeInput');
                 var submitBtn = document.getElementById('btnWdSubmitCode');
@@ -5062,7 +5069,9 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 payoutSubmitting = true;
                 clearWithdrawProgressTimers();
                 withdrawProgressStage = 0;
-                if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Processing... · প্রসেস হচ্ছে'; }
+                if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = checkExisting ? 'Checking Result... · ফলাফল যাচাই হচ্ছে' : 'Processing... · প্রসেস হচ্ছে'; }
+                var checkResultBtn = document.getElementById('btnWdCheckResult');
+                if (checkResultBtn) checkResultBtn.disabled = true;
                 setWithdrawStep(3);
                 updateWithdrawProcessing(20, 0);
                 withdrawProgressTimers.push(setTimeout(function () { updateWithdrawProcessing(55, 1); }, 220));
@@ -5073,7 +5082,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         payoutOutcomePending = true;
                         setWithdrawStep(2);
                         if (codeInp) codeInp.disabled = true;
-                        if (submitBtn) submitBtn.textContent = 'Pending Reconciliation · যাচাই চলছে';
+                        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Pending Reconciliation · যাচাই চলছে'; }
+                        if (checkResultBtn) { checkResultBtn.classList.remove('hidden'); checkResultBtn.disabled = false; checkResultBtn.textContent = 'Check Previous Payout Result · আগের ফলাফল যাচাই করুন'; }
                         notify('Payout is still being reconciled. Do not submit this code again.', 'পেআউটের ফলাফল যাচাই চলছে। একই কোড আবার জমা দেবেন না।', 'error');
                         return;
                     }
@@ -5085,6 +5095,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     if (result.ok !== true || result.status !== 'successful' || !(Number(result.amount) > 0)) {
                         throw new Error(result.message || 'Servcul payout was not confirmed; wallet was not credited.');
                     }
+                    payoutOutcomePending = false;
+                    if (checkResultBtn) checkResultBtn.classList.add('hidden');
                     var creditedAmount = Number(result.amount);
                     var amountEl=document.getElementById('wdResultAmount'); if(amountEl)amountEl.textContent='৳ '+fmtBDT(creditedAmount);
                     var txnValue=result.transactionId||result.transaction_id||result.reference||result.ref||'',txnRow=document.getElementById('wdReceiptTxnRow'),txnEl=document.getElementById('wdReceiptTxnId');
@@ -5119,6 +5131,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Pending Reconciliation · যাচাই চলছে'; }
                         notify('Payout result is not confirmed yet. Do not submit this code again.', 'পেআউটের ফলাফল এখনো নিশ্চিত নয়। একই কোড আবার দেবেন না।', 'error');
                     } else if (confirmedFailure) {
+                        payoutOutcomePending = false;
+                        if (checkResultBtn) checkResultBtn.classList.add('hidden');
                         await completeWithdrawRejectedProgress();
                         setWithdrawStep(4);
                         var failureText = (error.message || 'The payout request was rejected by the server.') + ' · কোনো টাকা ওয়ালেটে যোগ হয়নি।';
@@ -5133,6 +5147,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 } finally {
                     clearWithdrawProgressTimers();
                     payoutSubmitting = false;
+                    if (checkResultBtn) checkResultBtn.disabled = false;
                     if (submitBtn && !payoutOutcomePending && withdrawStep === 2) {
                         submitBtn.disabled = false;
                         submitBtn.textContent = 'Confirm Withdraw · উত্তোলন নিশ্চিত করুন';
@@ -6037,6 +6052,7 @@ function renderHistoryBody(bodyEl) {
                 var btnWdVerify = document.getElementById('btnWdVerifyId');
                 var btnWdBack1 = document.getElementById('btnWdBackToStep1');
                 var btnWdCode = document.getElementById('btnWdSubmitCode');
+                var btnWdCheckResult = document.getElementById('btnWdCheckResult');
                 var btnWdReopen = document.getElementById('btnWdReopenPopup');
                 var btnWdRestart = document.getElementById('btnWdRestart');
                 var wdIdInp = document.getElementById('wdPlayerIdInput');
@@ -6063,7 +6079,12 @@ function renderHistoryBody(bodyEl) {
                         }
                     });
                 });
-                if (btnWdCode) btnWdCode.addEventListener('click', handleWithdrawSubmitCode);
+                if (btnWdCode) btnWdCode.addEventListener('click', function () { handleWithdrawSubmitCode(false); });
+                if (btnWdCheckResult) btnWdCheckResult.addEventListener('click', function () {
+                    // Reuse the exact same idempotency key: backend returns the saved
+                    // result and never sends a second payout to Servcul.
+                    handleWithdrawSubmitCode(true);
+                });
                 var wdCodeInput=document.getElementById('wdCodeInput');
                 if(wdCodeInput)wdCodeInput.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();handleWithdrawSubmitCode();}});
                 if (btnWdReopen) btnWdReopen.addEventListener('click', function () { openModal('modalTxnStatus'); });
