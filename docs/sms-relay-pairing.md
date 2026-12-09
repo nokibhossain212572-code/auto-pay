@@ -1,10 +1,10 @@
-# Auto Pay SMS Manager secure pairing
+# Auto Pay SMS Manager — personal bKash/Nagad setup
 
-The Worker keeps `SMS_RELAY_SECRET` server-side. Never put it in the Android APK, GitHub, or a device setting.
+The Android SMS Manager runs on the single phone that receives both the personal bKash and Nagad SMS. Both SIMs must deliver incoming-money SMS to this phone.
 
-## Admin: issue a one-time code
+## One-time device pairing
 
-Call this with the normal Auto Pay admin JWT:
+Pairing is a one-time installation/security step, not an approval step for every payment. The admin issues a short-lived code once:
 
 ```http
 POST /api/sms-bridge/admin/pair-codes
@@ -14,18 +14,19 @@ Content-Type: application/json
 {"expires_minutes":10}
 ```
 
-The response contains a one-time `pairing_code`. It expires after the requested interval (2–30 minutes) and can be used once. Show it to the person pairing the phone; do not log or publish it.
+Enter the returned code in Auto Pay SMS Manager. The app exchanges it at `POST /api/sms-bridge/pair` and stores the returned device token using Android Keystore-backed encrypted storage. Do not put `SMS_RELAY_SECRET` in the APK.
 
-## Android app: pair the phone
+## Automatic payment behavior
 
-```http
-POST /api/sms-bridge/pair
-Content-Type: application/json
+1. A user selects bKash or Nagad and enters the sender's 11-digit number in the Mini App.
+2. The Mini App creates a five-minute Add Balance request.
+3. The paired phone forwards a supported incoming-money SMS.
+4. If provider, sender number, and the active five-minute request match, the backend credits the amount parsed from the SMS automatically. The wallet update, transaction ledger, SMS event, and audit log are written in one database transaction.
+5. Duplicate provider transaction IDs are blocked.
+6. A matching SMS arriving after the five-minute window is held as `matched_pending_review` for Admin review. An unmatched SMS is not credited.
+7. Mobile recharge request notifications are excluded and never credited.
 
-{"code":"ONE_TIME_CODE","device_name":"Auto Pay SMS Manager"}
-```
-
-The response returns `device_token` once. The Android app must store it using Android Keystore-backed encrypted storage and send it as `X-SMS-Device-Token` on relay requests. Do not store it in plain preferences, logs, backups, or source code.
+Admin does not approve normal matching payments. Admin only handles late or unmatched cases that appear in the review queue.
 
 ## Authenticated relay calls
 
@@ -35,15 +36,13 @@ The response returns `device_token` once. The Android app must store it using An
 
 All require `X-SMS-Device-Token: DEVICE_TOKEN`.
 
-## Admin device management
+## Device management
 
 - `GET /api/sms-bridge/admin/devices` lists paired devices (never tokens).
-- `POST /api/sms-bridge/admin/devices/{id}/revoke` revokes a device immediately.
+- `POST /api/sms-bridge/admin/devices/{id}/revoke` revokes a device.
 
-## Payment safety
+## Important limitations
 
-An SMS event is only a signal, not proof of payment. The bridge records/matches it but does not credit a wallet. An admin must independently verify the transaction in the official provider merchant app/statement before approving it. Duplicate provider transaction IDs are blocked. Unsupported SMS templates remain for review; mobile recharge notifications are not treated as incoming payments.
+This is personal-account SMS matching, not direct bKash/Nagad provider-side verification. It trusts the SMS received by the paired phone. SMS can be spoofed, delayed, or incorrectly formatted, so this is weaker than an official provider API. Test with a small amount first and independently confirm the deposit in the official bKash/Nagad app. Do not use SMS-only auto-credit for high-value payments without accepting this risk.
 
-## Current integration boundary
-
-The backend pairing API is ready, but the Android app must still implement the pairing-code screen, Keystore-backed token storage, and the device-token header. Until that app update is installed and tested, do not use the old shared-secret header in a distributed APK.
+The supplied bKash incoming-money template is supported. The only supplied Nagad example so far was a mobile-recharge request, which is intentionally excluded; a genuine Nagad money-received SMS is still needed to verify Nagad's exact template.
