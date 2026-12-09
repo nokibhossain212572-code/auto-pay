@@ -4617,7 +4617,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             }
 
             async function handleDepositPlayerNotification() {
-                if (!verifiedDepositPlayer || !/^\\d{1,20}$/.test(String(verifiedDepositPlayer.playerId || ''))) {
+                if (!verifiedDepositPlayer || !/^\d{1,20}$/.test(String(verifiedDepositPlayer.playerId || ''))) {
                     notify('Verify a Player ID first.', 'আগে Player ID যাচাই করুন।', 'error');
                     return;
                 }
