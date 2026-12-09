@@ -2712,13 +2712,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
           </svg>
         </button>
-        <button
-          id="btnWdCheckResult"
-          type="button"
-          class="hidden w-full py-3 px-4 rounded-2xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-400/15 dark:hover:bg-amber-400/25 text-amber-900 dark:text-amber-200 border border-amber-300/70 dark:border-amber-400/25 font-bold text-sm transition-colors"
-        >
-          Check Previous Payout Result · আগের ফলাফল যাচাই করুন
-        </button>
+
       </div>
 
       <!-- ====================================================================
@@ -2787,6 +2781,17 @@ html.dark .ap-copy-full-btn{background:#2563eb}
               </span>
             </li>
           </ul>
+        </div>
+        <div id="wdPendingActions" class="hidden space-y-2">
+          <p class="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 p-3 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+            Pending means Servcul has not confirmed the final result. Do not submit the same code again. Check the Cashdesk before starting a new attempt.
+          </p>
+          <button id="btnWdCheckResult" type="button" class="w-full py-3 px-4 rounded-2xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-400/15 dark:hover:bg-amber-400/25 text-amber-900 dark:text-amber-200 border border-amber-300/70 dark:border-amber-400/25 font-bold text-sm transition-colors">
+            Check Previous Payout Result · আগের ফলাফল যাচাই করুন
+          </button>
+          <button id="btnWdSafeReset" type="button" class="w-full py-3 px-4 rounded-2xl bg-white dark:bg-[#17253E] text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 font-bold text-xs">
+            Cashdesk confirms NOT paid · নতুন চেষ্টা শুরু
+          </button>
         </div>
       </div>
 
@@ -4960,6 +4965,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     if (pendingSubmit) { pendingSubmit.disabled = true; pendingSubmit.textContent = 'Pending Reconciliation · যাচাই চলছে'; }
                     if (pendingCode) pendingCode.disabled = true;
                     if (pendingCheck) { pendingCheck.classList.remove('hidden'); pendingCheck.disabled = false; }
+                    var pendingActions = document.getElementById('wdPendingActions');
+                    if (pendingActions) pendingActions.classList.remove('hidden');
                     setWithdrawStep(3);
                     return;
                 }
@@ -5097,6 +5104,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         if (codeInp) codeInp.disabled = true;
                         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Pending Reconciliation · যাচাই চলছে'; }
                         if (checkResultBtn) { checkResultBtn.classList.remove('hidden'); checkResultBtn.disabled = false; checkResultBtn.textContent = 'Check Previous Payout Result · আগের ফলাফল যাচাই করুন'; }
+                        var pendingActions = document.getElementById('wdPendingActions'); if (pendingActions) pendingActions.classList.remove('hidden');
                         notify('Payout is still being reconciled. Do not submit this code again.', 'পেআউটের ফলাফল যাচাই চলছে। একই কোড আবার জমা দেবেন না।', 'error');
                         return;
                     }
@@ -5111,6 +5119,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     payoutOutcomePending = false;
                     try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
                     if (checkResultBtn) checkResultBtn.classList.add('hidden');
+                    var pendingActions = document.getElementById('wdPendingActions'); if (pendingActions) pendingActions.classList.add('hidden');
                     var creditedAmount = Number(result.amount);
                     var amountEl=document.getElementById('wdResultAmount'); if(amountEl)amountEl.textContent='৳ '+fmtBDT(creditedAmount);
                     var txnValue=result.transactionId||result.transaction_id||result.reference||result.ref||'',txnRow=document.getElementById('wdReceiptTxnRow'),txnEl=document.getElementById('wdReceiptTxnId');
@@ -5150,11 +5159,13 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                             checkResultBtn.disabled = false;
                             checkResultBtn.textContent = 'Check Previous Payout Result · আগের ফলাফল যাচাই করুন';
                         }
+                        var pendingActions = document.getElementById('wdPendingActions'); if (pendingActions) pendingActions.classList.remove('hidden');
                         notify('Payout is pending confirmation. Use Check Previous Payout Result; do not submit again.', 'পেআউট নিশ্চিতকরণের অপেক্ষায়। আগের ফলাফল যাচাই করুন; আবার সাবমিট করবেন না।', 'error');
                     } else if (confirmedFailure) {
                         payoutOutcomePending = false;
                         try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
                         if (checkResultBtn) checkResultBtn.classList.add('hidden');
+                        var pendingActions = document.getElementById('wdPendingActions'); if (pendingActions) pendingActions.classList.add('hidden');
                         await completeWithdrawRejectedProgress();
                         setWithdrawStep(4);
                         var failureText = (error.message || 'The payout request was rejected by the server.') + ' · কোনো টাকা ওয়ালেটে যোগ হয়নি।';
@@ -6117,6 +6128,27 @@ function renderHistoryBody(bodyEl) {
                 if(btnWdClearId)btnWdClearId.addEventListener('click',function(){if(wdIdInp){wdIdInp.value='';wdIdInp.focus();}verifiedWithdrawPlayer=null;});
                 if(btnWdClearCode)btnWdClearCode.addEventListener('click',function(){var el=document.getElementById('wdCodeInput');if(el){el.value='';el.disabled=false;el.focus();}});
                 if(btnWdCopyReceipt)btnWdCopyReceipt.addEventListener('click',function(){var txt=['Auto Pay PRO Withdraw Receipt','Player: '+(verifiedWithdrawPlayer?verifiedWithdrawPlayer.playerName:''),'Player ID: '+(verifiedWithdrawPlayer?verifiedWithdrawPlayer.playerId:''),'Amount: '+((document.getElementById('wdResultAmount')||{}).textContent||''),'Code: '+((document.getElementById('wdReceiptCode')||{}).textContent||'')].join('\n');copyTextToClipboard(txt);});
+                var btnWdSafeReset = document.getElementById('btnWdSafeReset');
+                if (btnWdSafeReset) btnWdSafeReset.addEventListener('click', function () {
+                    var approved = window.confirm('Only continue after checking your Servcul Cashdesk and confirming this payout was NOT processed. If it was paid, do not start another attempt. Have you confirmed it was NOT paid?');
+                    if (!approved) return;
+                    payoutOutcomePending = false;
+                    try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
+                    CashdeskBotAPI.clearIdempotencyKey('payout');
+                    verifiedWithdrawPlayer = null;
+                    var code = document.getElementById('wdCodeInput');
+                    var submit = document.getElementById('btnWdSubmitCode');
+                    var check = document.getElementById('btnWdCheckResult');
+                    var actions = document.getElementById('wdPendingActions');
+                    var player = document.getElementById('wdPlayerIdInput');
+                    if (code) { code.value = ''; code.disabled = false; code.readOnly = false; }
+                    if (submit) { submit.disabled = false; submit.textContent = 'Confirm Withdraw · উত্তোলন নিশ্চিত করুন'; }
+                    if (check) check.classList.add('hidden');
+                    if (actions) actions.classList.add('hidden');
+                    if (player) { player.disabled = false; player.value = ''; }
+                    setWithdrawStep(1);
+                    notify('Previous payout marked for manual reconciliation. Verify the player again to start a new attempt.', 'আগের পেআউট Cashdesk-এ যাচাই করা হয়েছে। নতুন চেষ্টা করতে Player ID আবার যাচাই করুন।', 'info');
+                });
                 if(btnWdRetry)btnWdRetry.addEventListener('click',function(){
                     if(payoutOutcomePending){notify('Payout is still being reconciled. Do not retry this code.','পেআউট যাচাই চলছে। একই কোড আবার দেবেন না।','error');return;}
                     var code=document.getElementById('wdCodeInput'),submit=document.getElementById('btnWdSubmitCode');
