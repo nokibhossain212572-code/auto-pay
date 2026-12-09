@@ -6186,7 +6186,7 @@ function renderHistoryBody(bodyEl) {
             }
 
 
-            async function loadAdminManagedConfig() {
+            async function loadAdminManagedConfigOnce() {
                 try {
                     var apiBase = String(DEFAULT_API.baseUrl || '').replace(/\/+$/, '');
                     if (!apiBase) return;
@@ -6198,6 +6198,8 @@ function renderHistoryBody(bodyEl) {
                     var result = await response.json();
                     var config = result && result.config ? result.config : {};
                     var maintenance = config.maintenance || {};
+                    var existingMaintenanceOverlay = document.getElementById('adminMaintenanceOverlay');
+                    if (maintenance.enabled !== true && existingMaintenanceOverlay) existingMaintenanceOverlay.remove();
                     var managerContact = config.managerContact || {};
                     if (managerContact.enabled === true && managerContact.username) {
                         var managerHandle = String(managerContact.username).replace(/^@+/, '').replace(/[^a-zA-Z0-9_]/g, '').slice(0, 32);
@@ -6227,6 +6229,16 @@ function renderHistoryBody(bodyEl) {
                     ADD_BALANCE_ACCOUNT_TYPES.Nagad = nagadConfig.account_type || 'Personal';
                     ADD_BALANCE_INSTRUCTIONS.bKash = bkashConfig.instructions || '';
                     ADD_BALANCE_INSTRUCTIONS.Nagad = nagadConfig.instructions || '';
+                    var activeAddBalStep2 = document.getElementById('addBalStep2');
+                    if (activeAddBalStep2 && !activeAddBalStep2.classList.contains('hidden') && addBalMethod) {
+                        var activeRecipient = ADD_BALANCE_RECIPIENTS[addBalMethod] || '';
+                        var activeRecipientEl = document.getElementById('addBalRecipientNumber');
+                        var activeToNumberEl = document.getElementById('addBalToNumber');
+                        var activeInstructionsEl = document.getElementById('addBalRecipientInstructions');
+                        if (activeRecipientEl) activeRecipientEl.textContent = activeRecipient;
+                        if (activeToNumberEl) activeToNumberEl.textContent = activeRecipient;
+                        if (activeInstructionsEl) activeInstructionsEl.textContent = ADD_BALANCE_INSTRUCTIONS[addBalMethod] || '';
+                    }
                     ADD_BALANCE_METHODS_ENABLED.bKash = bkashConfig.enabled === true && Boolean(ADD_BALANCE_RECIPIENTS.bKash);
                     ADD_BALANCE_METHODS_ENABLED.Nagad = nagadConfig.enabled === true && Boolean(ADD_BALANCE_RECIPIENTS.Nagad);
                     document.querySelectorAll('.addbal-option-card').forEach(function(card) {
@@ -6241,6 +6253,8 @@ function renderHistoryBody(bodyEl) {
                     }
 
                     if (maintenance.enabled === true) {
+                        var existingOverlay = document.getElementById('adminMaintenanceOverlay');
+                        if (existingOverlay) { var existingMessage = existingOverlay.querySelector('p'); if (existingMessage) existingMessage.textContent = maintenance.message || 'We are performing maintenance. Please try again later.'; return; }
                         var overlay = document.createElement('section');
                         overlay.id = 'adminMaintenanceOverlay';
                         overlay.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#101827;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,sans-serif';
@@ -6283,6 +6297,8 @@ function renderHistoryBody(bodyEl) {
                         Array.isArray(config.notices) ? config.notices : [],
                         Array.isArray(config.banners) ? config.banners : []
                     ).slice(0, 5);
+                    var previousAnnouncementStack = document.getElementById('adminManagedAnnouncements');
+                    if (previousAnnouncementStack) previousAnnouncementStack.remove();
                     if (!items.length) return;
 
                     var stack = document.createElement('div');
@@ -6334,12 +6350,26 @@ function renderHistoryBody(bodyEl) {
                 }
             }
 
+            var adminConfigLoadInFlight = false;
+            async function loadAdminManagedConfig() {
+                if (adminConfigLoadInFlight) return;
+                adminConfigLoadInFlight = true;
+                try { await loadAdminManagedConfigOnce(); }
+                finally { adminConfigLoadInFlight = false; }
+            }
+
             setTheme(state.theme);
             switchAuthTab('register', false);
             syncAuthGateVisibility();
             renderDashboard();
             bindEvents();
             loadAdminManagedConfig();
+            window.setInterval(function () {
+                if (document.visibilityState !== 'visible') return;
+                var addFundsModal = document.getElementById('modalAddFunds');
+                if (addFundsModal && !addFundsModal.classList.contains('hidden')) loadAdminManagedConfig();
+            }, 2500);
+            window.addEventListener('focus', loadAdminManagedConfig);
             if (localStorage.getItem('autopay_api_token') && authStore.activeUserId) {
                 state.balanceBDT = 0;
                 state.transactions = [];
