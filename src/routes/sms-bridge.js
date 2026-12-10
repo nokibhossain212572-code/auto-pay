@@ -144,7 +144,10 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
     );
     const request = exactMatch.rows[0] || fallbackMatch?.rows[0] || null;
     const amountMatches = Boolean(request && Number(request.requested_amount ?? request.amount) === Number(payment.amount));
-    const withinWindow = Boolean(request && amountMatches && request.status === 'pending' && new Date(request.expires_at).getTime() >= Date.now());
+    const autoDepositSetting = await c.query("SELECT enabled,payload FROM admin_content WHERE kind='features' AND content_key='autoDeposit' LIMIT 1");
+    const autoDepositRow = autoDepositSetting.rows[0];
+    const autoDepositEnabled = !autoDepositRow || (autoDepositRow.enabled && autoDepositRow.payload?.enabled !== false);
+    const withinWindow = Boolean(autoDepositEnabled && request && amountMatches && request.status === 'pending' && new Date(request.expires_at).getTime() >= Date.now());
 
     if (withinWindow) {
       const reference = ('MFS-' + payment.method.toUpperCase() + '-' + payment.trxId).slice(0, 120);

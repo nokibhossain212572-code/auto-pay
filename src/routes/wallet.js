@@ -57,6 +57,21 @@ router.post('/withdrawals', async (req, res, next) => {
     }
 
     await client.query('BEGIN');
+    const featureResult = await client.query("SELECT enabled,payload FROM admin_content WHERE kind='features' AND content_key='instantWithdraw' LIMIT 1");
+    const featureRow = featureResult.rows[0];
+    if (featureRow && (!featureRow.enabled || featureRow.payload?.enabled === false)) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Instant withdrawals are currently disabled by the administrator.' });
+    }
+    const limitsResult = await client.query("SELECT payload FROM admin_content WHERE kind='app_settings' AND content_key='platform_limits' LIMIT 1");
+    const limits = limitsResult.rows[0]?.payload || {};
+    const maxDailyWithdrawal = Number.isFinite(Number(limits.maxWithdrawal)) && Number(limits.maxWithdrawal) > 0 ? Number(limits.maxWithdrawal) : 100000;
+    const dailyResult = await client.query("SELECT COALESCE(SUM(amount),0) AS total FROM payment_requests WHERE user_id=$1 AND kind='withdrawal' AND status IN ('pending','successful') AND created_at >= NOW()-INTERVAL '24 hours'", [req.user.id]);
+    const alreadyRequested = Number(dailyResult.rows[0]?.total || 0);
+    if (alreadyRequested + Number(amount) > maxDailyWithdrawal) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Your rolling 24-hour withdrawal limit is Tk ' + maxDailyWithdrawal.toFixed(2) + '. Already requested: Tk ' + alreadyRequested.toFixed(2) + '.' });
+    }
     const prior = await client.query(
       'SELECT * FROM payment_requests WHERE user_id=$1 AND idempotency_key=$2',
       [req.user.id, key]

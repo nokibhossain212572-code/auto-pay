@@ -2,13 +2,15 @@ const router=require('express').Router();const {pool}=require('../db');const {au
 router.use(auth,admin);
 router.use((req,res,next)=>{res.on('finish',()=>{pool.query("INSERT INTO audit_logs(actor_user_id,action,details,ip_address) VALUES($1,'admin_api_request',$2,$3)",[req.user?.id||null,JSON.stringify({method:req.method,path:req.path,status:res.statusCode}),req.ip]).catch(()=>{});});next();});
 router.post('/users',async(req,res,next)=>{const c=await pool.connect();try{
- const name=String(req.body.name||'').trim(),identifier=String(req.body.identifier||'').trim().toLowerCase(),password=String(req.body.password||'');
+ const name=String(req.body.name||'').trim(),identifier=String(req.body.identifier||'').trim().toLowerCase(),password=String(req.body.password||''),openingBalance=Number(req.body.openingBalance??0);
  if(name.length<2||name.length>100||identifier.length<5||identifier.length>160||password.length<8||password.length>100)return res.status(400).json({error:'Name, identifier, and password (8+ characters) are required'});
+ if(!Number.isFinite(openingBalance)||openingBalance<0||openingBalance>100000000||Math.round(openingBalance*100)!==openingBalance*100)return res.status(400).json({error:'Opening balance must be a valid amount between 0 and 100,000,000'});
  const bcrypt=require('bcryptjs'),crypto=require('node:crypto'),hash=await bcrypt.hash(password,12),referralCode='AP'+crypto.randomBytes(5).toString('hex').toUpperCase();await c.query('BEGIN');
  const u=await c.query("INSERT INTO users(name,identifier,password_hash,role,status,referral_code) VALUES($1,$2,$3,'user','active',$4) RETURNING id,name,identifier,role,status,referral_code,created_at",[name,identifier,hash,referralCode]);
  await c.query('INSERT INTO wallets(user_id) VALUES($1)',[u.rows[0].id]);
- await c.query("INSERT INTO audit_logs(actor_user_id,action,target_user_id,details,ip_address) VALUES($1,'admin_user_created',$2,$3,$4)",[req.user.id,u.rows[0].id,JSON.stringify({identifier}),req.ip]);
- await c.query('COMMIT');res.status(201).json({user:u.rows[0]});
+ if(openingBalance>0){const w=await c.query('UPDATE wallets SET balance=$1,updated_at=NOW() WHERE user_id=$2 RETURNING balance',[openingBalance,u.rows[0].id]);await c.query("INSERT INTO wallet_transactions(user_id,type,direction,amount,balance_after,reference,status,description,metadata) VALUES($1,'adjustment','credit',$2,$3,$4,'successful','Opening balance set by admin',$5)",[u.rows[0].id,openingBalance,w.rows[0].balance,ref('OPEN'),JSON.stringify({adminId:req.user.id,openingBalance:true})]);}
+ await c.query("INSERT INTO audit_logs(actor_user_id,action,target_user_id,details,ip_address) VALUES($1,'admin_user_created',$2,$3,$4)",[req.user.id,u.rows[0].id,JSON.stringify({identifier,openingBalance}),req.ip]);
+ await c.query('COMMIT');res.status(201).json({user:u.rows[0],openingBalance});
  }catch(e){await c.query('ROLLBACK');if(e.code==='23505')return res.status(409).json({error:'Identifier already exists'});next(e);}finally{c.release();}});
 router.get('/users',async(req,res,next)=>{try{const q=await pool.query(`SELECT u.id,u.name,u.identifier,u.role,u.status,u.referral_code,u.servcul_user_id,u.created_at,u.last_login_at,CASE WHEN u.last_login_at >= NOW() - INTERVAL '7 days' THEN 'active' ELSE 'inactive' END AS activity_status,w.balance,w.reserved_balance FROM users u JOIN wallets w ON w.user_id=u.id ORDER BY u.created_at DESC LIMIT 5000`);res.json({users:q.rows});}catch(e){next(e);}});
 router.get('/requests',async(req,res,next)=>{try{const q=await pool.query('SELECT p.*,u.name,u.identifier,u.servcul_user_id FROM payment_requests p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 500');res.json({requests:q.rows});}catch(e){next(e);}});
@@ -129,4 +131,13 @@ router.get('/reports',async(req,res,next)=>{try{
  res.json({days,daily:q.rows,totals:totals.rows});
 }catch(e){next(e);}});
 
+
+router.put('/profile',async(req,res,next)=>{try{
+ const name=String(req.body.name||'').trim(),identifier=String(req.body.identifier||'').trim().toLowerCase();
+ if(name.length<2||name.length>100||identifier.length<5||identifier.length>160)return res.status(400).json({error:'A valid name and email/phone identifier are required'});
+ const q=await pool.query("UPDATE users SET name=$1,identifier=$2,updated_at=NOW() WHERE id=$3 AND role='admin' RETURNING id,name,identifier,role,status",[name,identifier,req.user.id]);
+ if(!q.rows[0])return res.status(404).json({error:'Admin account not found'});
+ await pool.query("INSERT INTO audit_logs(actor_user_id,action,details,ip_address) VALUES($1,'admin_profile_updated',$2,$3)",[req.user.id,JSON.stringify({name,identifier}),req.ip]);
+ res.json({user:q.rows[0]});
+}catch(e){if(e.code==='23505')return res.status(409).json({error:'This identifier is already in use'});next(e);}});
 module.exports=router;

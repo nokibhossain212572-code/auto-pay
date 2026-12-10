@@ -36,7 +36,11 @@ router.post('/requests', auth, async (req, res, next) => {
     : req.body.payment_method === 'bKash' ? 'bKash' : '';
   const sender = normalizePhone(req.body.sender_number);
   const requestedAmount = Number(req.body.requested_amount);
-  if (!method || !validPhone(sender) || !validAmount(requestedAmount) || requestedAmount < 50 || requestedAmount > 50000) return res.status(400).json({ error: 'Choose bKash or Nagad, enter a valid sender number and an amount between Tk 50 and Tk 50,000.' });
+  const limitsResult = await pool.query("SELECT payload FROM admin_content WHERE kind='app_settings' AND content_key='platform_limits' LIMIT 1");
+  const limits = limitsResult.rows[0]?.payload || {};
+  const minDeposit = Number.isFinite(Number(limits.minDeposit)) ? Math.max(0, Number(limits.minDeposit)) : 50;
+  const maxDeposit = 50000;
+  if (!method || !validPhone(sender) || !validAmount(requestedAmount) || requestedAmount < minDeposit || requestedAmount > maxDeposit) return res.status(400).json({ error: 'Choose bKash or Nagad, enter a valid sender number and an amount between Tk ' + minDeposit.toFixed(2) + ' and Tk ' + maxDeposit.toFixed(2) + '.' });
 
   const configuredMethod = await pool.query(
     "SELECT enabled,payload FROM admin_content WHERE kind='payment_methods' AND content_key=$1 LIMIT 1",
