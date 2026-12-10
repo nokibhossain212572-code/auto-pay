@@ -3,6 +3,7 @@ const crypto = require('node:crypto');
 const { pool } = require('../db');
 const { getEnv } = require('../runtime');
 const { auth, admin } = require('../middleware/auth');
+const { notifyAdmin } = require('../services/notifications');
 
 function secretDigest(value) {
   // Keep the dedicated SMS pepper whenever it is valid. If an older deployment
@@ -178,6 +179,7 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
         [request.user_id, JSON.stringify({ eventId: event.rows[0].id, requestId: request.id, paymentMethod: payment.method, transactionId: payment.trxId, senderNumber: payment.payer, amount: payment.amount })]
       );
       await c.query('COMMIT');
+      void notifyAdmin({ event: 'Add Balance automatically credited', amount: Number(payment.amount), message: payment.method + ' SMS matched successfully. TxID: ' + payment.trxId + ', sender: ' + payment.payer + ', amount: Tk ' + Number(payment.amount).toFixed(2) }).catch(() => {});
       return res.status(201).json({
         ok: true, verified: true, credited: true, matched: true, status: 'SUCCESSFUL',
         event_id: event.rows[0].id, user_id: request.user_id,
@@ -198,6 +200,7 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
       [payment.method, payment.trxId, payment.payer, payment.amount, payment.raw, eventStatus, request?.id || null, amountMismatch ? ('Amount mismatch: requested Tk ' + Number(request.requested_amount ?? request.amount).toFixed(2) + ', SMS Tk ' + Number(payment.amount).toFixed(2)) : null]
     );
     await c.query('COMMIT');
+    void notifyAdmin({ event: 'Add Balance SMS needs review', amount: Number(payment.amount), message: payment.method + ' SMS needs review. TxID: ' + payment.trxId + ', sender: ' + payment.payer + ', amount: Tk ' + Number(payment.amount).toFixed(2) + ', status: ' + eventStatus }).catch(() => {});
     return res.status(201).json({
       ok: true, verified: false, credited: false, matched: Boolean(request),
       status: (late || amountMismatch) ? 'PENDING_ADMIN_REVIEW' : 'UNMATCHED',
@@ -246,6 +249,15 @@ router.get('/history', deviceAuth, async (_req, res, next) => {
 });
 
 // Admin review list.
+router.get('/admin/requests', auth, admin, async (_req, res, next) => {
+  try {
+    const q = await pool.query(
+      "SELECT r.id,r.payment_method,r.sender_number,r.requested_amount,r.amount,r.status,r.created_at,r.expires_at,r.transaction_id,r.credited_at,u.id AS user_id,u.name AS user_name,u.identifier AS user_identifier FROM add_balance_requests r JOIN users u ON u.id=r.user_id WHERE r.created_at>=NOW()-INTERVAL '24 hours' ORDER BY r.created_at DESC LIMIT 100"
+    );
+    res.json({ requests: q.rows });
+  } catch (e) { next(e); }
+});
+
 router.get('/admin/events', auth, admin, async (_req, res, next) => {
   try {
     const q = await pool.query(

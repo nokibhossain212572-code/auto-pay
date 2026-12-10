@@ -4,6 +4,7 @@ const { pool } = require('../db');
 const { auth } = require('../middleware/auth');
 const { money, ref } = require('../utils');
 const servcul = require('../services/servcul');
+const { notifyAdmin } = require('../services/notifications');
 
 router.use(auth);
 
@@ -103,6 +104,7 @@ router.post('/withdrawals', async (req, res, next) => {
       [req.user.id, amount, updated.rows[0].balance, ref('WDR'), JSON.stringify({ paymentRequestId: created.rows[0].id })]
     );
     await client.query('COMMIT');
+    void notifyAdmin({ event: 'New withdrawal request', amount: Number(amount), message: 'Withdrawal request for Tk ' + Number(amount).toFixed(2) + ' from ' + req.user.name + ' (' + req.user.identifier + '). Request ID: ' + created.rows[0].id }).catch(() => {});
     return res.status(201).json({
       message: 'Withdrawal request submitted for review',
       request: created.rows[0],

@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const { pool } = require('../db');
 const { auth } = require('../middleware/auth');
+const { notifyAdmin } = require('../services/notifications');
 
 const normalizePhone = value => String(value || '').replace(/[^0-9]/g, '').slice(-11);
 const validPhone = value => /^01[3-9]\d{8}$/.test(value);
@@ -96,6 +97,7 @@ router.post('/requests', auth, async (req, res, next) => {
       [req.user.id, method, sender, requestedAmount]
     );
     await client.query('COMMIT');
+    void notifyAdmin({ event: 'New Add Balance request', amount: Number(requestedAmount), message: method + ' Add Balance request from ' + sender + ' for Tk ' + requestedAmount.toFixed(2) + '. Request ID: ' + inserted.rows[0].id }).catch(() => {});
     return res.status(201).json({ ok: true, request: inserted.rows[0] });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});

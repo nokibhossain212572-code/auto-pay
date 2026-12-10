@@ -1,4 +1,4 @@
-const router=require('express').Router();const {pool}=require('../db');const {auth,admin}=require('../middleware/auth');const {money,ref}=require('../utils');const servcul=require('../services/servcul');
+const router=require('express').Router();const {pool}=require('../db');const {auth,admin}=require('../middleware/auth');const {money,ref}=require('../utils');const servcul=require('../services/servcul');const {notificationStatus,sendTestNotification}=require('../services/notifications');
 router.use(auth,admin);
 router.use((req,res,next)=>{res.on('finish',()=>{pool.query("INSERT INTO audit_logs(actor_user_id,action,details,ip_address) VALUES($1,'admin_api_request',$2,$3)",[req.user?.id||null,JSON.stringify({method:req.method,path:req.path,status:res.statusCode}),req.ip]).catch(()=>{});});next();});
 router.post('/users',async(req,res,next)=>{const c=await pool.connect();try{
@@ -124,6 +124,20 @@ router.delete('/content/:kind/:key',async(req,res,next)=>{try{
  await pool.query("INSERT INTO audit_logs(actor_user_id,action,details,ip_address) VALUES($1,'admin_content_deleted',$2,$3)",[req.user.id,JSON.stringify(q.rows[0]),req.ip]);
  res.json({deleted:true});
 }catch(e){next(e);}});
+router.get('/notifications',async(req,res,next)=>{try{
+ const [requests,smsEvents,operations]=await Promise.all([
+  pool.query("SELECT p.id,p.kind,p.amount,p.status,p.created_at,u.name,u.identifier FROM payment_requests p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 50"),
+  pool.query("SELECT e.id,e.payment_method,e.transaction_id,e.sender_number,e.amount,e.status,e.received_at,u.name AS user_name,u.identifier AS user_identifier FROM sms_bridge_events e LEFT JOIN add_balance_requests r ON r.id=e.request_id LEFT JOIN users u ON u.id=r.user_id ORDER BY e.received_at DESC LIMIT 50"),
+  pool.query("SELECT id,operation,player_id,amount,status,updated_at FROM servcul_operations ORDER BY updated_at DESC LIMIT 30")
+ ]);
+ res.json({requests:requests.rows,smsEvents:smsEvents.rows,operations:operations.rows,channels:notificationStatus()});
+}catch(e){next(e);}});
+router.post('/notifications/test',async(req,res,next)=>{try{
+ const channel=String(req.body.channel||'').toLowerCase();
+ if(!['telegram','email'].includes(channel))return res.status(400).json({error:'channel must be telegram or email'});
+ const result=await sendTestNotification(channel,{adminName:req.user.name,adminIdentifier:req.user.identifier});
+ res.json({ok:true,channel,message:result.message});
+}catch(e){res.status(e.statusCode||503).json({error:e.message||'Notification delivery failed'});}});
 router.get('/reports',async(req,res,next)=>{try{
  const days=Math.min(Math.max(Number(req.query.days)||30,7),365);
  const q=await pool.query("SELECT DATE(created_at) day,COUNT(*)::int transactions,COALESCE(SUM(amount) FILTER(WHERE direction='credit' AND status='successful'),0) credits,COALESCE(SUM(amount) FILTER(WHERE direction='debit' AND status='successful'),0) debits FROM wallet_transactions WHERE created_at>=NOW()-($1::text||' days')::interval GROUP BY DATE(created_at) ORDER BY day",[days]);

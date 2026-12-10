@@ -191,6 +191,22 @@ app.get('/api/app-config', async (_req, res, next) => {
   }
 });
 
+// Enforce Admin maintenance mode at the API boundary, not only as a browser overlay.
+app.use(async (req, res, next) => {
+  if (!/^\/api\/(?:wallet|add-balance|servcul|mobcash)(?:\/|$)/.test(req.path)) return next();
+  try {
+    const result = await pool.query("SELECT enabled,payload FROM admin_content WHERE kind='app_settings' AND content_key='maintenance' LIMIT 1");
+    const row = result.rows[0];
+    if (row?.enabled && row.payload?.enabled === true) {
+      return res.status(503).json({
+        error: String(row.payload.message || 'AUTO PAY PRO is temporarily under maintenance. Please try again later.').slice(0, 300),
+        maintenance: true
+      });
+    }
+    next();
+  } catch (error) { next(error); }
+});
+
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/wallet', require('./routes/wallet'));
 app.use('/api/add-balance', require('./routes/add-balance'));
