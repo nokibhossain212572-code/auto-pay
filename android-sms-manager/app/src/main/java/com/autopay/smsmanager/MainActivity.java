@@ -4,6 +4,8 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.widget.*;
 import org.json.JSONObject;
@@ -14,6 +16,16 @@ public class MainActivity extends Activity {
     private TextView state, count, history, diagnostics;
     private Switch listener;
     private static final int SMS_PERMISSION = 41;
+    private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private final Runnable liveRefresh = new Runnable() {
+        @Override public void run() {
+            if (history != null) {
+                history.setText(SmsQueue.historyText(MainActivity.this));
+                diagnostics.setText(SmsQueue.diagnostic(MainActivity.this));
+                uiHandler.postDelayed(this, 3000);
+            }
+        }
+    };
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -27,7 +39,16 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (history != null && TokenVault.get(this) != null) refreshData();
+        if (history != null) {
+            uiHandler.removeCallbacks(liveRefresh);
+            uiHandler.post(liveRefresh);
+            if (TokenVault.get(this) != null) refreshData();
+        }
+    }
+
+    @Override protected void onPause() {
+        uiHandler.removeCallbacks(liveRefresh);
+        super.onPause();
     }
 
     private void buildUi() {
