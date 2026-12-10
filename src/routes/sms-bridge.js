@@ -132,11 +132,17 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
 
     // Prefer a currently active five-minute request. If it has expired,
     // retain the late SMS for the admin queue instead of silently discarding it.
-    const match = await c.query(
+    // First look for an exact amount match. This prevents a newer request
+    // with a different amount from hiding the correct active request.
+    const exactMatch = await c.query(
+      "SELECT id,user_id,status,created_at,expires_at,requested_amount,amount FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND requested_amount=$3 AND status IN ('pending','expired') AND created_at<=NOW() AND created_at>NOW()-INTERVAL '24 hours' ORDER BY (status='pending' AND expires_at>=NOW()) DESC, created_at DESC LIMIT 1 FOR UPDATE",
+      [payment.method, payment.payer, payment.amount]
+    );
+    const fallbackMatch = exactMatch.rows[0] ? null : await c.query(
       "SELECT id,user_id,status,created_at,expires_at,requested_amount,amount FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND status IN ('pending','expired') AND created_at<=NOW() AND created_at>NOW()-INTERVAL '24 hours' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
       [payment.method, payment.payer]
     );
-    const request = match.rows[0] || null;
+    const request = exactMatch.rows[0] || fallbackMatch?.rows[0] || null;
     const amountMatches = Boolean(request && Number(request.requested_amount ?? request.amount) === Number(payment.amount));
     const withinWindow = Boolean(request && amountMatches && request.status === 'pending' && new Date(request.expires_at).getTime() >= Date.now());
 
