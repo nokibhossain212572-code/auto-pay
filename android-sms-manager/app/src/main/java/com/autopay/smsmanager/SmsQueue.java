@@ -9,9 +9,8 @@ final class SmsQueue {
     private static final String PREFS = "sms_queue";
     private static final long MAX_AGE_MS = 24L * 60L * 60L * 1000L;
     private static final int MAX_SEEN = 2000;
+    private static final int MAX_HISTORY = 50;
 
-    // WorkManager owns the durable delivery queue. These preferences are only
-    // lightweight diagnostics and a duplicate-enqueue guard.
     static synchronized boolean recordQueued(Context c, String provider, String raw, String trx) {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         JSONArray seen;
@@ -30,9 +29,16 @@ final class SmsQueue {
         JSONArray bounded = new JSONArray();
         int start = Math.max(0, next.length() - MAX_SEEN);
         for (int i = start; i < next.length(); i++) bounded.put(next.opt(i));
+
+        JSONObject sms = details(provider, raw, trx, now, "QUEUED — server verification pending");
+        JSONArray history = readHistory(p);
+        history.put(0, sms);
+        JSONArray kept = new JSONArray();
+        for (int i = 0; i < Math.min(history.length(), MAX_HISTORY); i++) kept.put(history.opt(i));
         int pending = p.getInt("pending_count", 0) + 1;
-        p.edit().putString("seen", bounded.toString()).putInt("pending_count", pending)
-            .putString("last_received", provider + " SMS queued for server verification")
+        p.edit().putString("seen", bounded.toString()).putString("history", kept.toString())
+            .putInt("pending_count", pending)
+            .putString("last_received", summary(sms))
             .apply();
         return true;
     }
@@ -40,7 +46,16 @@ final class SmsQueue {
     static synchronized void recordResult(Context c, String provider, String trx, String status, boolean accepted) {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         int pending = Math.max(0, p.getInt("pending_count", 0) - 1);
+        JSONArray history = readHistory(p);
+        for (int i = 0; i < history.length(); i++) {
+            JSONObject item = history.optJSONObject(i);
+            if (item != null && provider.equalsIgnoreCase(item.optString("provider")) && trx.equalsIgnoreCase(item.optString("transaction_id"))) {
+                try { item.put("status", status); item.put("updated_at", System.currentTimeMillis()); } catch (Exception ignored) {}
+                break;
+            }
+        }
         SharedPreferences.Editor edit = p.edit().putInt("pending_count", pending)
+            .putString("history", history.toString())
             .putString("last_result", provider + " " + trx + ": " + status);
         if (!accepted) {
             try {
@@ -57,8 +72,43 @@ final class SmsQueue {
         edit.apply();
     }
 
-    // Move any pending messages from the old capped SharedPreferences queue
-    // into WorkManager once after app upgrade, so they are not abandoned.
+    private static JSONObject details(String provider, String raw, String trx, long at, String status) {
+        JSONObject o = new JSONObject();
+        try {
+            java.util.regex.Matcher amount = java.util.regex.Pattern.compile("(?i)(?:received\\s+Tk|Amount\\s*:\\s*Tk)\\s*([\\d,]+(?:\\.\\d{1,2})?)").matcher(raw);
+            java.util.regex.Matcher payer = java.util.regex.Pattern.compile("(?i)(?:from|sender)\\s*:?\\s*(01[3-9]\\d{8})").matcher(raw);
+            o.put("provider", provider);
+            o.put("transaction_id", trx);
+            o.put("amount", amount.find() ? amount.group(1).replace(",", "") : "পাওয়া যায়নি");
+            o.put("sender", payer.find() ? payer.group(1) : "পাওয়া যায়নি");
+            o.put("received_at", at);
+            o.put("status", status);
+        } catch (Exception ignored) {}
+        return o;
+    }
+
+    private static JSONArray readHistory(SharedPreferences p) {
+        try { return new JSONArray(p.getString("history", "[]")); } catch (Exception e) { return new JSONArray(); }
+    }
+
+    private static String summary(JSONObject o) {
+        return o.optString("provider") + " | Tk " + o.optString("amount") + " | "
+            + o.optString("sender") + " | TrxID " + o.optString("transaction_id");
+    }
+
+    static synchronized String historyText(Context c) {
+        JSONArray a = readHistory(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE));
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null) continue;
+            out.append(o.optString("provider")).append(" | Tk ").append(o.optString("amount"))
+                .append(" | ").append(o.optString("sender")).append("\\nTrxID: ")
+                .append(o.optString("transaction_id")).append(" | ").append(o.optString("status")).append("\\n\\n");
+        }
+        return out.length() == 0 ? "এখনো কোনো নতুন SMS আসেনি" : out.toString();
+    }
+
     static synchronized void migrateLegacyQueue(Context c) {
         if (TokenVault.get(c) == null) return;
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -99,7 +149,7 @@ final class SmsQueue {
     static String diagnostic(Context c) {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         return p.getString("last_received", "এই অ্যাপ এখনো কোনো SMS পায়নি")
-            + "\n" + p.getString("last_result", "এখনো কোনো SMS সার্ভারে পাঠানো হয়নি")
-            + "\nPending delivery jobs: " + p.getInt("pending_count", 0);
+            + "\\n" + p.getString("last_result", "এখনো কোনো SMS সার্ভারে পাঠানো হয়নি")
+            + "\\nPending delivery jobs: " + p.getInt("pending_count", 0);
     }
 }
