@@ -32,3 +32,13 @@ test('rejects incoming-money SMS without a transaction ID', () => {
   });
   assert.equal(result, null);
 });
+
+test('parses the supplied Nagad money received SMS', () => {
+  const result = parseMoneySms({
+    raw_message: 'Money Received.\\nAmount: Tk 50.00\\nSender: 01633030041\\nRef: N/A\\nTxnID: 76FMTHMF\\nBalance: Tk 60.10\\n05/12/2026 16:10'
+  });
+  assert.equal(result.method, 'Nagad');
+  assert.equal(result.payer, '01633030041');
+  assert.equal(result.amount, '50.00');
+  assert.equal(result.trxId, '76FMTHMF');
+});
