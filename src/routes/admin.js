@@ -125,12 +125,13 @@ router.delete('/content/:kind/:key',async(req,res,next)=>{try{
  res.json({deleted:true});
 }catch(e){next(e);}});
 router.get('/notifications',async(req,res,next)=>{try{
- const [requests,smsEvents,operations]=await Promise.all([
+ const [requests,addBalanceRequests,smsEvents,operations]=await Promise.all([
   pool.query("SELECT p.id,p.kind,p.amount,p.status,p.created_at,u.name,u.identifier FROM payment_requests p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 50"),
+  pool.query("SELECT r.id,r.payment_method,r.sender_number,r.requested_amount,r.amount,r.status,r.created_at,r.expires_at,r.transaction_id,u.name,u.identifier FROM add_balance_requests r JOIN users u ON u.id=r.user_id ORDER BY r.created_at DESC LIMIT 50"),
   pool.query("SELECT e.id,e.payment_method,e.transaction_id,e.sender_number,e.amount,e.status,e.received_at,u.name AS user_name,u.identifier AS user_identifier FROM sms_bridge_events e LEFT JOIN add_balance_requests r ON r.id=e.request_id LEFT JOIN users u ON u.id=r.user_id ORDER BY e.received_at DESC LIMIT 50"),
   pool.query("SELECT id,operation,player_id,amount,status,updated_at FROM servcul_operations ORDER BY updated_at DESC LIMIT 30")
  ]);
- res.json({requests:requests.rows,smsEvents:smsEvents.rows,operations:operations.rows,channels:notificationStatus()});
+ res.json({requests:requests.rows,addBalanceRequests:addBalanceRequests.rows,smsEvents:smsEvents.rows,operations:operations.rows,channels:notificationStatus()});
 }catch(e){next(e);}});
 router.post('/notifications/test',async(req,res,next)=>{try{
  const channel=String(req.body.channel||'').toLowerCase();
