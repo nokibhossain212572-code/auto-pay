@@ -33,12 +33,12 @@ public class SmsForwardWorker extends Worker {
             String message = e.getMessage() == null ? "" : e.getMessage();
             String lower = message.toLowerCase(java.util.Locale.ROOT);
             boolean permanentClientError = message.matches("(?s).*HTTP_4(?!08|25|29)\\d\\d.*");
-            if (!permanentClientError || lower.contains("timeout") ||
+            boolean retryable = !permanentClientError || lower.contains("timeout") ||
                 lower.contains("unable to resolve host") || lower.contains("network is unreachable") ||
-                lower.contains("connection reset") || lower.contains("connection refused")) {
-                return Result.retry();
-            }
-            SmsQueue.recordResult(getApplicationContext(), provider, trx, "FAILED: " + message, false);
+                lower.contains("connection reset") || lower.contains("connection refused");
+            if (retryable && getRunAttemptCount() < 5) return Result.retry();
+            SmsQueue.recordResult(getApplicationContext(), provider, trx,
+                "FAILED after " + (getRunAttemptCount() + 1) + " attempts: " + message, false);
             return Result.failure();
         }
     }
