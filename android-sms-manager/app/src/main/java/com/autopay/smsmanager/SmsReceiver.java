@@ -21,11 +21,13 @@ public class SmsReceiver extends BroadcastReceiver {
 
     @Override public void onReceive(Context context, Intent intent) {
         if (!Telephony.Sms.Intents.SMS_RECEIVED_ACTION.equals(intent.getAction())) return;
+        SmsQueue.recordBroadcast(context);
         SharedPreferences p = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
-        if (!p.getBoolean("listener_enabled", false) || TokenVault.get(context) == null) return;
+        if (!p.getBoolean("listener_enabled", false)) { SmsQueue.recordIgnored(context, "Listener বন্ধ"); return; }
+        if (TokenVault.get(context) == null) { SmsQueue.recordIgnored(context, "ফোন Pair করা নেই"); return; }
 
         SmsMessage[] messages = Telephony.Sms.Intents.getMessagesFromIntent(intent);
-        if (messages == null || messages.length == 0) return;
+        if (messages == null || messages.length == 0) { SmsQueue.recordIgnored(context, "SMS-এর PDU পাওয়া যায়নি"); return; }
         StringBuilder text = new StringBuilder();
         String origin = "";
         for (SmsMessage m : messages) {
@@ -36,13 +38,14 @@ public class SmsReceiver extends BroadcastReceiver {
         String raw = text.toString().trim();
         String source = (origin + " " + raw).toLowerCase(Locale.ROOT);
         String provider = source.contains("nagad") ? "Nagad" : (source.contains("bkash") ? "bKash" :
-            (source.contains("money received") && source.contains("sender:") && source.contains("txnid:") ? "Nagad" :
-            (source.contains("you have received") && source.contains("trxid") ? "bKash" : "")));
-        if (provider.isEmpty() || !isRelevant(raw)) return;
+            (isNagadTemplate(raw) ? "Nagad" : (isBkashTemplate(raw) ? "bKash" : "")));
+        if (!isRelevant(raw)) { SmsQueue.recordIgnored(context, "এটি incoming money SMS নয়"); return; }
+        if (provider.isEmpty()) { SmsQueue.recordIgnored(context, "bKash/Nagad format শনাক্ত হয়নি"); return; }
 
         String trx = transactionId(raw);
         if (trx.isEmpty()) {
             Log.w(TAG, "Incoming payment-looking SMS did not contain a transaction ID");
+            SmsQueue.recordIgnored(context, "SMS-এ TrxID/TxnID পাওয়া যায়নি");
             return;
         }
         if (!SmsQueue.recordQueued(context, provider, raw, trx)) return;
@@ -58,6 +61,18 @@ public class SmsReceiver extends BroadcastReceiver {
         WorkManager.getInstance(context).enqueueUniqueWork(
             "mfs-sms-serial-queue",
             ExistingWorkPolicy.APPEND_OR_REPLACE, work);
+    }
+
+    private static boolean isNagadTemplate(String raw) {
+        String x = raw == null ? "" : raw.toLowerCase(Locale.ROOT);
+        return (x.contains("money received") || x.contains("cash in received")) &&
+            x.contains("amount") && x.contains("sender") && (x.contains("txnid") || x.contains("transaction id"));
+    }
+
+    private static boolean isBkashTemplate(String raw) {
+        String x = raw == null ? "" : raw.toLowerCase(Locale.ROOT);
+        return x.contains("you have received") && x.contains("tk") &&
+            x.contains(" from ") && (x.contains("trxid") || x.contains("transaction id"));
     }
 
     private static String transactionId(String raw) {
