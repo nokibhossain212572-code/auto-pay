@@ -83,8 +83,8 @@ final class SmsQueue {
                 .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 15, java.util.concurrent.TimeUnit.SECONDS)
                 .build();
             androidx.work.WorkManager.getInstance(c).enqueueUniqueWork(
-                "mfs-sms-" + provider.toLowerCase(java.util.Locale.ROOT) + "-" + trx,
-                androidx.work.ExistingWorkPolicy.KEEP, work);
+                "mfs-sms-serial-queue",
+                androidx.work.ExistingWorkPolicy.APPEND_OR_REPLACE, work);
         }
         p.edit().remove("items").apply();
     }
