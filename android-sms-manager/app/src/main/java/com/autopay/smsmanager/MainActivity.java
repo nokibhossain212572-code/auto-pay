@@ -3,10 +3,14 @@ package com.autopay.smsmanager;
 import android.Manifest;
 import android.app.Activity;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.*;
 import org.json.JSONObject;
 import org.json.JSONArray;
@@ -15,8 +19,81 @@ public class MainActivity extends Activity {
     private EditText pairCode;
     private TextView state, count, history, diagnostics;
     private Switch listener;
+    private boolean updatingSwitch = false;
     private static final int SMS_PERMISSION = 41;
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private final int ink = Color.rgb(24, 37, 56);
+    private final int muted = Color.rgb(104, 119, 137);
+    private final int green = Color.rgb(18, 135, 91);
+    private final int page = Color.rgb(244, 247, 250);
+
+    private int dp(float n) { return (int)(n * getResources().getDisplayMetrics().density + 0.5f); }
+
+    private GradientDrawable shape(int color, int stroke) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(18));
+        if (stroke != 0) d.setStroke(dp(1), stroke);
+        return d;
+    }
+
+    private LinearLayout column() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        return l;
+    }
+
+    private LinearLayout card(LinearLayout parent) {
+        LinearLayout c = column();
+        c.setPadding(dp(18), dp(17), dp(18), dp(17));
+        c.setBackground(shape(Color.WHITE, Color.rgb(231, 236, 242)));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.bottomMargin = dp(14);
+        parent.addView(c, p);
+        return c;
+    }
+
+    private TextView text(String value, float size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return t;
+    }
+
+    private void gap(LinearLayout parent, int height) {
+        View v = new View(this);
+        parent.addView(v, new LinearLayout.LayoutParams(1, dp(height)));
+    }
+
+    private Button styledButton(LinearLayout parent, String label, boolean primary) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(15);
+        b.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        b.setTextColor(primary ? Color.WHITE : ink);
+        b.setBackground(shape(primary ? green : Color.rgb(239, 243, 247), 0));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(50));
+        p.topMargin = dp(10);
+        parent.addView(b, p);
+        return b;
+    }
+
+    private EditText styledField(LinearLayout parent, String hint) {
+        EditText e = new EditText(this);
+        e.setSingleLine(true);
+        e.setTextSize(15);
+        e.setTextColor(ink);
+        e.setHintTextColor(muted);
+        e.setHint(hint);
+        e.setPadding(dp(13), 0, dp(13), 0);
+        e.setBackground(shape(Color.rgb(248, 250, 252), Color.rgb(224, 231, 238)));
+        parent.addView(e, new LinearLayout.LayoutParams(-1, dp(52)));
+        return e;
+    }
+
     private final Runnable liveRefresh = new Runnable() {
         @Override public void run() {
             if (history != null) {
@@ -53,100 +130,123 @@ public class MainActivity extends Activity {
 
     private void buildUi() {
         ScrollView scroll = new ScrollView(this);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(28, 32, 28, 32);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(page);
+        LinearLayout root = column();
+        root.setPadding(dp(18), dp(22), dp(18), dp(26));
         scroll.addView(root);
         setContentView(scroll);
 
-        TextView title = new TextView(this);
-        title.setText("Auto Pay SMS Manager");
-        title.setTextSize(24);
-        title.setGravity(Gravity.CENTER);
-        root.addView(title);
+        LinearLayout hero = column();
+        hero.setPadding(dp(20), dp(22), dp(20), dp(21));
+        hero.setBackground(shape(Color.rgb(20, 47, 67), 0));
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+        hp.bottomMargin = dp(16);
+        root.addView(hero, hp);
+        TextView brand = text("AUTO PAY", 13, Color.rgb(160, 218, 195), true);
+        hero.addView(brand);
+        TextView title = text("SMS Manager", 27, Color.WHITE, true);
+        hero.addView(title);
+        TextView subtitle = text("bKash ও Nagad payment SMS নিরাপদে গ্রহণ ও পাঠান", 13, Color.rgb(218, 229, 236), false);
+        subtitle.setPadding(0, dp(5), 0, 0);
+        hero.addView(subtitle);
 
-        state = new TextView(this);
-        state.setText("ডিভাইস Pair করা নেই");
-        state.setPadding(0, 18, 0, 12);
-        root.addView(state);
-
-        pairCode = field(root, "Admin থেকে পাওয়া One-time Pairing Code");
-        Button pair = button(root, "এই ফোন Pair করুন");
+        LinearLayout device = card(root);
+        device.addView(text("ডিভাইস সংযোগ", 18, ink, true));
+        gap(device, 8);
+        state = text("ডিভাইস Pair করা নেই", 14, muted, true);
+        state.setPadding(dp(12), dp(11), dp(12), dp(11));
+        state.setBackground(shape(Color.rgb(244, 248, 250), 0));
+        device.addView(state);
+        gap(device, 12);
+        device.addView(text("Admin Panel-এর One-time Pairing Code", 13, muted, true));
+        gap(device, 5);
+        pairCode = styledField(device, "Pairing Code লিখুন");
+        Button pair = styledButton(device, "এই ফোন Pair করুন", true);
         pair.setOnClickListener(v -> pairDevice());
 
-        TextView info = new TextView(this);
-        info.setText("একই ফোনে bKash ও Nagad-এর SMS এলে এই অ্যাপ সেগুলো নিরাপদে সার্ভারে পাঠাবে।");
-        info.setTextSize(15);
-        info.setPadding(0, 16, 0, 16);
-        root.addView(info);
-
+        LinearLayout control = card(root);
+        control.addView(text("SMS Listener", 18, ink, true));
+        TextView controlHint = text("নতুন SMS এলে অ্যাপ সঙ্গে সঙ্গে শনাক্ত করে সার্ভারে পাঠানোর চেষ্টা করবে।", 13, muted, false);
+        controlHint.setPadding(0, dp(5), 0, dp(12));
+        control.addView(controlHint);
+        LinearLayout switchRow = new LinearLayout(this);
+        switchRow.setGravity(Gravity.CENTER_VERTICAL);
+        switchRow.setPadding(dp(12), dp(8), dp(10), dp(8));
+        switchRow.setBackground(shape(Color.rgb(242, 248, 245), 0));
+        TextView switchLabel = text("SMS গ্রহণ চালু রাখুন", 15, ink, true);
+        switchRow.addView(switchLabel, new LinearLayout.LayoutParams(0, -2, 1));
         listener = new Switch(this);
-        listener.setText("SMS Listener ON/OFF");
-        root.addView(listener);
+        switchRow.addView(listener);
+        control.addView(switchRow);
         listener.setOnCheckedChangeListener((v, checked) -> {
-            getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("listener_enabled", checked).apply();
-            state.setText(checked ? "SMS Listener চালু" : "SMS Listener বন্ধ");
-            if (checked) {
-                if (checkSelfPermission(Manifest.permission.RECEIVE_SMS) != PackageManager.PERMISSION_GRANTED) {
-                    listener.setChecked(false);
-                    getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("listener_enabled", false).apply();
-                    ensureSmsPermission();
-                    state.setText("SMS অনুমতি দিন, তারপর Listener ON করুন");
-                } else if (TokenVault.get(this) == null) {
-                    listener.setChecked(false);
-                    getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("listener_enabled", false).apply();
-                    state.setText("আগে Admin Pairing Code দিয়ে ফোন Pair করুন");
-                }
+            if (updatingSwitch) return;
+            if (checked && checkSelfPermission(Manifest.permission.RECEIVE_SMS) != PackageManager.PERMISSION_GRANTED) {
+                setListener(false);
+                ensureSmsPermission();
+                state.setText("SMS Permission Allow করুন, তারপর Listener চালু করুন");
+                return;
             }
+            if (checked && TokenVault.get(this) == null) {
+                setListener(false);
+                state.setText("আগে Pairing Code দিয়ে ফোন Pair করুন");
+                return;
+            }
+            getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("listener_enabled", checked).apply();
+            state.setText(checked ? "SMS Listener চালু আছে" : "SMS Listener বন্ধ আছে");
+            diagnostics.setText(runtimeDiagnostic());
         });
 
-        count = new TextView(this);
-        count.setText("৫ মিনিটের মধ্যে মিললে Auto Credit | পরে Admin Review");
-        count.setTextSize(18);
-        count.setPadding(0, 22, 0, 8);
-        root.addView(count);
-
-        TextView diagTitle = new TextView(this);
-        diagTitle.setText("SMS Delivery Diagnostics");
-        diagTitle.setTextSize(17);
-        diagTitle.setPadding(0, 16, 0, 4);
-        root.addView(diagTitle);
-        diagnostics = new TextView(this);
-        diagnostics.setTextSize(14);
-        diagnostics.setPadding(0, 4, 0, 12);
-        root.addView(diagnostics);
-
-        Button refresh = button(root, "Request Count ও History Refresh");
+        LinearLayout stats = card(root);
+        stats.addView(text("সার্ভার স্ট্যাটাস", 18, ink, true));
+        count = text("Request তথ্য লোড হচ্ছে…", 15, green, true);
+        count.setPadding(0, dp(9), 0, dp(4));
+        stats.addView(count);
+        TextView policy = text("৫ মিনিটের মধ্যে মিললে স্বয়ংক্রিয় যাচাই | পরে Admin Review", 12, muted, false);
+        stats.addView(policy);
+        Button refresh = styledButton(stats, "স্ট্যাটাস ও হিস্টোরি রিফ্রেশ", false);
         refresh.setOnClickListener(v -> refreshData());
-        history = new TextView(this);
-        history.setText("History এখানে দেখা যাবে");
-        history.setPadding(0, 12, 0, 20);
-        root.addView(history);
 
-        TextView warning = new TextView(this);
-        warning.setText("সতর্কতা: SMS spoof করা সম্ভব। SMS-কে একমাত্র চূড়ান্ত পেমেন্ট প্রমাণ ধরে বড় অঙ্কের অটো-ক্রেডিট চালু করবেন না।");
-        warning.setTextSize(13);
-        warning.setPadding(0, 20, 0, 0);
-        root.addView(warning);
+        LinearLayout diag = card(root);
+        diag.addView(text("SMS Reception Diagnostics", 18, ink, true));
+        TextView diagHint = text("ফোন SMS পেয়েছে কি না এবং কেন কোনো SMS বাদ পড়েছে তা এখানে দেখুন।", 12, muted, false);
+        diagHint.setPadding(0, dp(4), 0, dp(10));
+        diag.addView(diagHint);
+        diagnostics = text("Diagnostics লোড হচ্ছে…", 13, ink, false);
+        diagnostics.setPadding(dp(13), dp(13), dp(13), dp(13));
+        diagnostics.setBackground(shape(Color.rgb(246, 249, 252), 0));
+        diagnostics.setLineSpacing(dp(3), 1f);
+        diag.addView(diagnostics);
+
+        LinearLayout hist = card(root);
+        hist.addView(text("Payment SMS History", 18, ink, true));
+        TextView histHint = text("ফোনে পাওয়া SMS এবং সার্ভারের রেকর্ড", 12, muted, false);
+        histHint.setPadding(0, dp(4), 0, dp(10));
+        hist.addView(histHint);
+        history = text("এখনো কোনো SMS আসেনি", 13, ink, false);
+        history.setPadding(dp(13), dp(13), dp(13), dp(13));
+        history.setBackground(shape(Color.rgb(246, 249, 252), 0));
+        history.setLineSpacing(dp(4), 1f);
+        hist.addView(history);
+
+        LinearLayout warning = card(root);
+        warning.setBackground(shape(Color.rgb(255, 249, 235), Color.rgb(245, 226, 184)));
+        warning.addView(text("নিরাপত্তা সতর্কতা", 15, Color.rgb(132, 88, 20), true));
+        TextView warningText = text("SMS spoof করা সম্ভব। SMS-কে একমাত্র চূড়ান্ত পেমেন্ট প্রমাণ ধরে বড় অঙ্কের অটো-ক্রেডিট করবেন না।", 12, Color.rgb(112, 83, 42), false);
+        warningText.setPadding(0, dp(5), 0, 0);
+        warning.addView(warningText);
     }
 
-    private EditText field(LinearLayout r, String hint) {
-        EditText e = new EditText(this);
-        e.setHint(hint);
-        r.addView(e);
-        return e;
-    }
-
-    private Button button(LinearLayout r, String text) {
-        Button b = new Button(this);
-        b.setText(text);
-        r.addView(b);
-        return b;
+    private void setListener(boolean value) {
+        updatingSwitch = true;
+        listener.setChecked(value);
+        updatingSwitch = false;
+        getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("listener_enabled", value).apply();
     }
 
     private void loadSettings() {
-        var p = getSharedPreferences("settings", MODE_PRIVATE);
-        listener.setChecked(p.getBoolean("listener_enabled", false));
+        boolean enabled = getSharedPreferences("settings", MODE_PRIVATE).getBoolean("listener_enabled", false);
+        setListener(enabled);
         state.setText(TokenVault.get(this) == null ? "ডিভাইস Pair করা নেই" : "ডিভাইস Pair করা আছে");
     }
 
@@ -201,7 +301,6 @@ public class MainActivity extends Activity {
     private void refreshData() {
         new Thread(() -> {
             try {
-                // WorkManager delivers queued SMS independently in the background.
                 JSONObject c = ApiClient.get(this, "/api/sms-bridge/requests/count");
                 JSONObject submitted = ApiClient.get(this, "/api/sms-bridge/requests/list");
                 JSONObject h = ApiClient.get(this, "/api/sms-bridge/history");
@@ -223,20 +322,20 @@ public class MainActivity extends Activity {
                         .append(e.optString("payment_method")).append(" | Tk ")
                         .append(e.optString("amount")).append(" | ")
                         .append(e.optString("sender_number")).append("\nTrxID: ")
-                        .append(e.optString("transaction_id")).append("\\n\\n");
+                        .append(e.optString("transaction_id")).append("\n\n");
                 }
-                String result = out.length() == 0 ? SmsQueue.historyText(this) : out.toString();
-                String diagnostic = SmsQueue.diagnostic(this);
+                String result = out.toString();
+                String diagnostic = runtimeDiagnostic();
                 runOnUiThread(() -> {
                     count.setText("Active Requests: " + c.optInt("active_requests")
-                        + " | Admin Review: " + c.optInt("awaiting_verification"));
+                        + "  |  Admin Review: " + c.optInt("awaiting_verification"));
                     history.setText(result);
                     diagnostics.setText(diagnostic);
                 });
             } catch (Exception e) {
-                String diagnostic = SmsQueue.diagnostic(this);
+                String diagnostic = runtimeDiagnostic();
                 runOnUiThread(() -> {
-                    diagnostics.setText(diagnostic + "\\nAPI Refresh Error: " + e.getMessage());
+                    diagnostics.setText(diagnostic + "\nAPI Refresh Error: " + e.getMessage());
                     toast("Refresh ব্যর্থ: " + e.getMessage());
                 });
             }
