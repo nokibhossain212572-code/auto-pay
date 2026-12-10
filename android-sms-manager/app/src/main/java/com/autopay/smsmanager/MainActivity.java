@@ -184,7 +184,7 @@ public class MainActivity extends Activity {
                         .append(r.optString("payment_method")).append(" | Tk ")
                         .append(r.optString("requested_amount")).append(" | ")
                         .append(r.optString("sender_number")).append("\n");
-                    if (!r.optString("transaction_id").isEmpty()) out.append("TrxID: ").append(r.optString("transaction_id")).append("\\n");
+                    if (!r.optString("transaction_id").isEmpty()) out.append("TrxID: ").append(r.optString("transaction_id")).append("\n");
                 }
                 out.append("\nRECEIVED SMS HISTORY\n");
                 JSONArray events = h.optJSONArray("events");
