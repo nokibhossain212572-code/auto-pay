@@ -174,16 +174,27 @@ public class MainActivity extends Activity {
             try {
                 // WorkManager delivers queued SMS independently in the background.
                 JSONObject c = ApiClient.get(this, "/api/sms-bridge/requests/count");
+                JSONObject submitted = ApiClient.get(this, "/api/sms-bridge/requests/list");
                 JSONObject h = ApiClient.get(this, "/api/sms-bridge/history");
+                StringBuilder out = new StringBuilder("MINI APP SUBMITTED REQUESTS\\n");
+                JSONArray requests = submitted.optJSONArray("requests");
+                if (requests != null) for (int i = 0; i < requests.length(); i++) {
+                    JSONObject r = requests.optJSONObject(i);
+                    out.append(r.optString("status")).append(" | ")
+                        .append(r.optString("payment_method")).append(" | Tk ")
+                        .append(r.optString("requested_amount")).append(" | ")
+                        .append(r.optString("sender_number")).append("\\n");
+                    if (!r.optString("transaction_id").isEmpty()) out.append("TrxID: ").append(r.optString("transaction_id")).append("\\n");
+                }
+                out.append("\\nRECEIVED SMS HISTORY\\n");
                 JSONArray events = h.optJSONArray("events");
-                StringBuilder out = new StringBuilder();
                 if (events != null) for (int i = 0; i < events.length(); i++) {
                     JSONObject e = events.optJSONObject(i);
                     out.append(e.optString("status")).append(" | ")
                         .append(e.optString("payment_method")).append(" | Tk ")
                         .append(e.optString("amount")).append(" | ")
-                        .append(e.optString("sender_number")).append("\nTrxID: ")
-                        .append(e.optString("transaction_id")).append("\n\n");
+                        .append(e.optString("sender_number")).append("\\nTrxID: ")
+                        .append(e.optString("transaction_id")).append("\\n\\n");
                 }
                 String result = out.length() == 0 ? SmsQueue.historyText(this) : out.toString();
                 String diagnostic = SmsQueue.diagnostic(this);
