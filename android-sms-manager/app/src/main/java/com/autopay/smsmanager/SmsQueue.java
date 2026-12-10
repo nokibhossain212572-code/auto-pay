@@ -104,7 +104,7 @@ final class SmsQueue {
             if (o == null) continue;
             out.append(o.optString("provider")).append(" | Tk ").append(o.optString("amount"))
                 .append(" | ").append(o.optString("sender")).append("\\nTrxID: ")
-                .append(o.optString("transaction_id")).append(" | ").append(o.optString("status")).append("\\n\\n");
+                .append(o.optString("transaction_id")).append(" | ").append(o.optString("status")).append("\n\n");
         }
         return out.length() == 0 ? "এখনো কোনো নতুন SMS আসেনি" : out.toString();
     }
@@ -150,6 +150,6 @@ final class SmsQueue {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         return p.getString("last_received", "এই অ্যাপ এখনো কোনো SMS পায়নি")
             + "\\n" + p.getString("last_result", "এখনো কোনো SMS সার্ভারে পাঠানো হয়নি")
-            + "\\nPending delivery jobs: " + p.getInt("pending_count", 0);
+            + "\nPending delivery jobs: " + p.getInt("pending_count", 0);
     }
 }
