@@ -1726,7 +1726,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 </section>
 
                 <footer class="pt-1 pb-2 px-1 flex items-center justify-between text-[10px] font-mono text-zinc-400 dark:text-[#94A3B8]">
-                    <span>AUTO PAY PRO · BDT VAULT</span>
+                    <span id="appBrandFooter">AUTO PAY PRO · BDT VAULT</span>
                     <span class="font-bangla font-semibold">নিরাপদ ও দ্রুত</span>
                 </footer>
             </main>
@@ -1842,7 +1842,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         <p class="font-bangla text-[11px] leading-relaxed text-white/95 bg-black/15 rounded-xl px-3 py-2 border border-white/15">
                             যে নম্বর থেকে Send Money করবেন এবং যে Amount পাঠাবেন, দুটোই লিখুন।
                         </p>
-                        <div class="space-y-1.5"><label for="addBalRequestedAmount" class="font-bangla text-[11px] font-bold">পাঠানোর Amount (৳৫০–৳৫০,০০০)</label><input id="addBalRequestedAmount" type="number" min="50" max="50000" step="0.01" inputmode="decimal" placeholder="যেমন 500" class="w-full rounded-xl bg-white text-zinc-950 px-3.5 py-2.5 font-mono text-sm font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-200" /></div>
+                        <div class="space-y-1.5"><label id="addBalRequestedAmountLabel" for="addBalRequestedAmount" class="font-bangla text-[11px] font-bold">পাঠানোর Amount (৳৫০–৳৫০,০০০)</label><input id="addBalRequestedAmount" type="number" min="50" max="50000 step="0.01" inputmode="decimal" placeholder="যেমন 500" class="w-full rounded-xl bg-white text-zinc-950 px-3.5 py-2.5 font-mono text-sm font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-200" /></div>
 
                         <div class="space-y-1.5">
                             <div class="flex items-center justify-between text-[11px] font-bold">
@@ -4272,7 +4272,9 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 try {
                     var amountField = document.getElementById('addBalRequestedAmount');
                     addBalRequestedAmount = Number(amountField && amountField.value);
-                    if (!Number.isFinite(addBalRequestedAmount) || addBalRequestedAmount < 50 || addBalRequestedAmount > 50000) throw new Error('৫০ থেকে ৫০,০০০ টাকার মধ্যে সঠিক Amount লিখুন।');
+                    var adminLimits = window.ADMIN_PLATFORM_LIMITS || { minDeposit: 50 };
+                    var minimumAddBalance = Number.isFinite(Number(adminLimits.minDeposit)) ? Math.max(0, Number(adminLimits.minDeposit)) : 50;
+                    if (!Number.isFinite(addBalRequestedAmount) || addBalRequestedAmount < minimumAddBalance || addBalRequestedAmount > 50000) throw new Error('কমপক্ষে ৳' + minimumAddBalance.toFixed(2) + ' এবং সর্বোচ্চ ৳৫০,০০০ লিখুন।');
                     var result = await CashdeskBotAPI.createAddBalanceRequest(addBalMethod, addBalSenderNumber, addBalRequestedAmount);
                     var request = result.request || {};
                     addBalRequestId = request.id;
@@ -6198,6 +6200,25 @@ function renderHistoryBody(bodyEl) {
                     if (!response.ok) return;
                     var result = await response.json();
                     var config = result && result.config ? result.config : {};
+                    var branding = config.branding || {};
+                    if (branding.appName) {
+                        document.title = String(branding.appName).slice(0, 80) + ' · REGISTER -> LOGIN -> VAULT';
+                        var brandFooter = document.getElementById('appBrandFooter');
+                        if (brandFooter) {
+                            brandFooter.textContent = String(branding.appName).slice(0, 80) + ' · BDT VAULT';
+                            if (branding.appVersion) brandFooter.title = 'Version ' + String(branding.appVersion).slice(0, 32);
+                        }
+                    }
+                    var limits = config.platformLimits || {};
+                    window.ADMIN_PLATFORM_LIMITS = {
+                        minDeposit: Number.isFinite(Number(limits.minDeposit)) ? Number(limits.minDeposit) : 50,
+                        maxWithdrawal: Number.isFinite(Number(limits.maxWithdrawal)) ? Number(limits.maxWithdrawal) : 100000,
+                        feePercent: Number.isFinite(Number(limits.feePercent)) ? Number(limits.feePercent) : 0
+                    };
+                    var amountInput = document.getElementById('addBalRequestedAmount');
+                    var amountLabel = document.getElementById('addBalRequestedAmountLabel');
+                    if (amountInput) amountInput.min = String(window.ADMIN_PLATFORM_LIMITS.minDeposit);
+                    if (amountLabel) amountLabel.textContent = 'পাঠানোর Amount (৳' + window.ADMIN_PLATFORM_LIMITS.minDeposit + '–৳৫০,০০০)';
                     var maintenance = config.maintenance || {};
                     var existingMaintenanceOverlay = document.getElementById('adminMaintenanceOverlay');
                     if (maintenance.enabled !== true && existingMaintenanceOverlay) existingMaintenanceOverlay.remove();
