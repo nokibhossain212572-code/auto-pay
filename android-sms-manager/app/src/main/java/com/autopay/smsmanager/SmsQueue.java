@@ -11,6 +11,17 @@ final class SmsQueue {
     private static final int MAX_SEEN = 2000;
     private static final int MAX_HISTORY = 50;
 
+    static synchronized void recordBroadcast(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        p.edit().putInt("broadcast_count", p.getInt("broadcast_count", 0) + 1)
+            .putLong("last_broadcast_at", System.currentTimeMillis()).apply();
+    }
+
+    static synchronized void recordIgnored(Context c, String reason) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        p.edit().putString("last_ignored", reason).putLong("last_ignored_at", System.currentTimeMillis()).apply();
+    }
+
     static synchronized boolean recordQueued(Context c, String provider, String raw, String trx) {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         JSONArray seen;
@@ -148,8 +159,10 @@ final class SmsQueue {
 
     static String diagnostic(Context c) {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        return p.getString("last_received", "এই অ্যাপ এখনো কোনো SMS পায়নি")
-            + "\\n" + p.getString("last_result", "এখনো কোনো SMS সার্ভারে পাঠানো হয়নি")
+        return "Android SMS broadcast: " + p.getInt("broadcast_count", 0)
+            + "\n" + p.getString("last_received", "এখনো কোনো পেমেন্ট SMS শনাক্ত হয়নি")
+            + "\nশেষে বাদ পড়ার কারণ: " + p.getString("last_ignored", "কোনোটি নেই")
+            + "\n" + p.getString("last_result", "এখনো কোনো SMS সার্ভারে পাঠানো হয়নি")
             + "\nPending delivery jobs: " + p.getInt("pending_count", 0);
     }
 }
