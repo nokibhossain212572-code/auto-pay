@@ -194,7 +194,8 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
     if (late && request.status === 'pending') {
       await c.query("UPDATE add_balance_requests SET status='expired',updated_at=NOW() WHERE id=$1 AND status='pending'", [request.id]);
     }
-    const eventStatus = (late || amountMismatch) ? 'matched_pending_review' : 'unmatched';
+    const automaticCreditDisabled = Boolean(!autoDepositEnabled && request && amountMatches && request.status === 'pending' && new Date(request.expires_at).getTime() >= Date.now());
+    const eventStatus = (late || amountMismatch || automaticCreditDisabled) ? 'matched_pending_review' : 'unmatched';
     const inserted = await c.query(
       "INSERT INTO sms_bridge_events(payment_method,transaction_id,sender_number,amount,raw_message,status,request_id,review_note) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id",
       [payment.method, payment.trxId, payment.payer, payment.amount, payment.raw, eventStatus, request?.id || null, amountMismatch ? ('Amount mismatch: requested Tk ' + Number(request.requested_amount ?? request.amount).toFixed(2) + ', SMS Tk ' + Number(payment.amount).toFixed(2)) : null]
@@ -210,7 +211,9 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
         ? 'The SMS amount does not match the requested amount. No automatic credit was made; sent to admin review.'
         : late
           ? 'Payment SMS arrived after the five-minute window and was sent to the admin review queue.'
-          : 'No matching Add Balance request was found. No wallet credit was made.'
+          : automaticCreditDisabled
+            ? 'Automatic credit is disabled by Admin. The matched payment is waiting for manual verification.'
+            : 'No matching Add Balance request was found. No wallet credit was made.'
     });
   } catch (e) {
     await c.query('ROLLBACK').catch(() => {});
