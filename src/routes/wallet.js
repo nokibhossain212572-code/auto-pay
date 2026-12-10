@@ -57,6 +57,14 @@ router.post('/withdrawals', async (req, res, next) => {
     }
 
     await client.query('BEGIN');
+    const prior = await client.query(
+      'SELECT * FROM payment_requests WHERE user_id=$1 AND idempotency_key=$2',
+      [req.user.id, key]
+    );
+    if (prior.rows[0]) {
+      await client.query('ROLLBACK');
+      return res.json({ request: prior.rows[0], duplicate: true });
+    }
     const featureResult = await client.query("SELECT enabled,payload FROM admin_content WHERE kind='features' AND content_key='instantWithdraw' LIMIT 1");
     const featureRow = featureResult.rows[0];
     if (featureRow && (!featureRow.enabled || featureRow.payload?.enabled === false)) {
@@ -71,14 +79,6 @@ router.post('/withdrawals', async (req, res, next) => {
     if (alreadyRequested + Number(amount) > maxDailyWithdrawal) {
       await client.query('ROLLBACK');
       return res.status(400).json({ error: 'Your rolling 24-hour withdrawal limit is Tk ' + maxDailyWithdrawal.toFixed(2) + '. Already requested: Tk ' + alreadyRequested.toFixed(2) + '.' });
-    }
-    const prior = await client.query(
-      'SELECT * FROM payment_requests WHERE user_id=$1 AND idempotency_key=$2',
-      [req.user.id, key]
-    );
-    if (prior.rows[0]) {
-      await client.query('ROLLBACK');
-      return res.json({ request: prior.rows[0], duplicate: true });
     }
 
     const wallet = await client.query(
