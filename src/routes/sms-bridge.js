@@ -213,6 +213,16 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
   } finally { c.release(); }
 });
 
+// Recent Mini App Add Balance submissions visible to the paired SMS device.
+router.get('/requests/list', deviceAuth, async (_req, res, next) => {
+  try {
+    const q = await pool.query(
+      "SELECT payment_method,sender_number,requested_amount,status,created_at,expires_at,transaction_id,amount FROM add_balance_requests WHERE created_at>=NOW()-INTERVAL '24 hours' ORDER BY created_at DESC LIMIT 50"
+    );
+    res.json({ ok: true, requests: q.rows });
+  } catch (e) { next(e); }
+});
+
 // Device-safe count and recent status; no user personal data is exposed.
 router.get('/requests/count', deviceAuth, async (_req, res, next) => {
   try {
