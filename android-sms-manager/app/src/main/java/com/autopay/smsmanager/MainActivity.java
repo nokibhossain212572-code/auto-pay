@@ -154,8 +154,8 @@ public class MainActivity extends Activity {
         String permission = checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED ? "GRANTED" : "DENIED";
         String paired = TokenVault.get(this) != null ? "YES" : "NO";
         boolean enabled = getSharedPreferences("settings", MODE_PRIVATE).getBoolean("listener_enabled", false);
-        return SmsQueue.diagnostic(this) + "\\nSMS Permission: " + permission
-            + "\\nListener: " + (enabled ? "ON" : "OFF") + " | Paired: " + paired;
+        return SmsQueue.diagnostic(this) + "\nSMS Permission: " + permission
+            + "\nListener: " + (enabled ? "ON" : "OFF") + " | Paired: " + paired;
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
