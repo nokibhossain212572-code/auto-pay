@@ -103,7 +103,7 @@ final class SmsQueue {
             JSONObject o = a.optJSONObject(i);
             if (o == null) continue;
             out.append(o.optString("provider")).append(" | Tk ").append(o.optString("amount"))
-                .append(" | ").append(o.optString("sender")).append("\\nTrxID: ")
+                .append(" | ").append(o.optString("sender")).append("\nTrxID: ")
                 .append(o.optString("transaction_id")).append(" | ").append(o.optString("status")).append("\n\n");
         }
         return out.length() == 0 ? "এখনো কোনো নতুন SMS আসেনি" : out.toString();
