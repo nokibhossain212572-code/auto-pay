@@ -21,7 +21,7 @@ public class MainActivity extends Activity {
         @Override public void run() {
             if (history != null) {
                 history.setText(SmsQueue.historyText(MainActivity.this));
-                diagnostics.setText(SmsQueue.diagnostic(MainActivity.this));
+                diagnostics.setText(runtimeDiagnostic());
                 uiHandler.postDelayed(this, 3000);
             }
         }
@@ -33,7 +33,7 @@ public class MainActivity extends Activity {
         loadSettings();
         SmsQueue.migrateLegacyQueue(this);
         ensureSmsPermission();
-        diagnostics.setText(SmsQueue.diagnostic(this));
+        diagnostics.setText(runtimeDiagnostic());
         history.setText(SmsQueue.historyText(this));
     }
 
@@ -86,7 +86,18 @@ public class MainActivity extends Activity {
         listener.setOnCheckedChangeListener((v, checked) -> {
             getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("listener_enabled", checked).apply();
             state.setText(checked ? "SMS Listener চালু" : "SMS Listener বন্ধ");
-            if (checked) ensureSmsPermission();
+            if (checked) {
+                if (checkSelfPermission(Manifest.permission.RECEIVE_SMS) != PackageManager.PERMISSION_GRANTED) {
+                    listener.setChecked(false);
+                    getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("listener_enabled", false).apply();
+                    ensureSmsPermission();
+                    state.setText("SMS অনুমতি দিন, তারপর Listener ON করুন");
+                } else if (TokenVault.get(this) == null) {
+                    listener.setChecked(false);
+                    getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("listener_enabled", false).apply();
+                    state.setText("আগে Admin Pairing Code দিয়ে ফোন Pair করুন");
+                }
+            }
         });
 
         count = new TextView(this);
@@ -137,6 +148,24 @@ public class MainActivity extends Activity {
         var p = getSharedPreferences("settings", MODE_PRIVATE);
         listener.setChecked(p.getBoolean("listener_enabled", false));
         state.setText(TokenVault.get(this) == null ? "ডিভাইস Pair করা নেই" : "ডিভাইস Pair করা আছে");
+    }
+
+    private String runtimeDiagnostic() {
+        String permission = checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED ? "GRANTED" : "DENIED";
+        String paired = TokenVault.get(this) != null ? "YES" : "NO";
+        boolean enabled = getSharedPreferences("settings", MODE_PRIVATE).getBoolean("listener_enabled", false);
+        return SmsQueue.diagnostic(this) + "\\nSMS Permission: " + permission
+            + "\\nListener: " + (enabled ? "ON" : "OFF") + " | Paired: " + paired;
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == SMS_PERMISSION) {
+            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            state.setText(granted ? "SMS অনুমতি দেওয়া হয়েছে — এখন Pair করে Listener ON করুন" :
+                "SMS অনুমতি DENIED — Settings থেকে SMS permission Allow করুন");
+            diagnostics.setText(runtimeDiagnostic());
+        }
     }
 
     private void ensureSmsPermission() {
