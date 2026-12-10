@@ -22,6 +22,12 @@ public class MainActivity extends Activity {
         SmsQueue.migrateLegacyQueue(this);
         ensureSmsPermission();
         diagnostics.setText(SmsQueue.diagnostic(this));
+        history.setText(SmsQueue.historyText(this));
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (history != null && TokenVault.get(this) != null) refreshData();
     }
 
     private void buildUi() {
@@ -157,13 +163,14 @@ public class MainActivity extends Activity {
                         .append(e.optString("amount")).append(" | ")
                         .append(e.optString("transaction_id")).append("\\n");
                 }
-                String result = out.length() == 0 ? "কোনো History নেই" : out.toString();
+                String result = out.length() == 0 ? SmsQueue.historyText(this) : out.toString();
                 String diagnostic = SmsQueue.diagnostic(this);
                 runOnUiThread(() -> {
                     count.setText("Active Requests: " + c.optInt("active_requests")
                         + " | Admin Review: " + c.optInt("awaiting_verification"));
                     history.setText(result);
                     diagnostics.setText(diagnostic);
+                    history.setText(result);
                 });
             } catch (Exception e) {
                 String diagnostic = SmsQueue.diagnostic(this);
