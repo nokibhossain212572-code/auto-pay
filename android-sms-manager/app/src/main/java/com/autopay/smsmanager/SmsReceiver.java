@@ -56,8 +56,8 @@ public class SmsReceiver extends BroadcastReceiver {
             .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS)
             .build();
         WorkManager.getInstance(context).enqueueUniqueWork(
-            "mfs-sms-" + provider.toLowerCase(Locale.ROOT) + "-" + trx.toUpperCase(Locale.ROOT),
-            ExistingWorkPolicy.KEEP, work);
+            "mfs-sms-serial-queue",
+            ExistingWorkPolicy.APPEND_OR_REPLACE, work);
     }
 
     private static String transactionId(String raw) {
