@@ -32,7 +32,7 @@ final class SmsQueue {
 
         JSONObject sms = details(provider, raw, trx, now, "QUEUED — server verification pending");
         JSONArray history = readHistory(p);
-        history.put(0, sms);
+        try { history.put(0, sms); } catch (Exception ignored) { history.put(sms); }
         JSONArray kept = new JSONArray();
         for (int i = 0; i < Math.min(history.length(), MAX_HISTORY); i++) kept.put(history.opt(i));
         int pending = p.getInt("pending_count", 0) + 1;
