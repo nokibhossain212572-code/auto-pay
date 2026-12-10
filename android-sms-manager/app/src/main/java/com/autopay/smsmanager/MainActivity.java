@@ -161,7 +161,8 @@ public class MainActivity extends Activity {
                     out.append(e.optString("status")).append(" | ")
                         .append(e.optString("payment_method")).append(" | Tk ")
                         .append(e.optString("amount")).append(" | ")
-                        .append(e.optString("transaction_id")).append("\\n");
+                        .append(e.optString("sender_number")).append("\nTrxID: ")
+                        .append(e.optString("transaction_id")).append("\n\n");
                 }
                 String result = out.length() == 0 ? SmsQueue.historyText(this) : out.toString();
                 String diagnostic = SmsQueue.diagnostic(this);
@@ -170,7 +171,6 @@ public class MainActivity extends Activity {
                         + " | Admin Review: " + c.optInt("awaiting_verification"));
                     history.setText(result);
                     diagnostics.setText(diagnostic);
-                    history.setText(result);
                 });
             } catch (Exception e) {
                 String diagnostic = SmsQueue.diagnostic(this);
