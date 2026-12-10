@@ -6341,6 +6341,12 @@ function renderHistoryBody(bodyEl) {
                         }
                         var content = document.createElement('div');
                         content.style.cssText = 'padding:12px 14px';
+                        if (item.tag) {
+                            var tag = document.createElement('span');
+                            tag.textContent = item.tag;
+                            tag.style.cssText = 'display:inline-block;margin-bottom:5px;padding:2px 7px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:10px;font-weight:800;text-transform:uppercase';
+                            content.appendChild(tag);
+                        }
                         if (item.title) {
                             var title = document.createElement('strong');
                             title.textContent = item.title;

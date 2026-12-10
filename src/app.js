@@ -177,6 +177,7 @@ app.get('/api/app-config', async (_req, res, next) => {
         title: publicConfigText(payload.title, 120),
         message: publicConfigText(payload.message ?? payload.body ?? payload.text ?? payload.subtitle, 500),
         subtitle: publicConfigText(payload.subtitle, 300),
+        tag: publicConfigText(payload.tag, 24),
         button_text: publicConfigText(payload.button_text, 40),
         image_url: publicConfigUrl(payload.image_url),
         link_url: publicConfigUrl(payload.link_url)

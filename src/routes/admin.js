@@ -55,14 +55,15 @@ router.post('/users/:id/status',async(req,res,next)=>{try{const status=req.body.
 router.post('/users/:id/adjust',async(req,res,next)=>{const c=await pool.connect();try{const amount=money(req.body.amount);const direction=req.body.direction;if(!['credit','debit'].includes(direction))return res.status(400).json({error:'direction must be credit or debit'});await c.query('BEGIN');const w=await c.query('SELECT balance FROM wallets WHERE user_id=$1 FOR UPDATE',[req.params.id]);if(!w.rows[0]){await c.query('ROLLBACK');return res.status(404).json({error:'Wallet not found'});}if(direction==='debit'&&Number(w.rows[0].balance)<Number(amount)){await c.query('ROLLBACK');return res.status(400).json({error:'Insufficient balance'});}const delta=direction==='credit'?amount:`-${amount}`;const b=await c.query('UPDATE wallets SET balance=balance+$1,updated_at=NOW() WHERE user_id=$2 RETURNING balance',[delta,req.params.id]);await c.query("INSERT INTO wallet_transactions(user_id,type,direction,amount,balance_after,reference,status,description,metadata) VALUES($1,'adjustment',$2,$3,$4,$5,'successful',$6,$7)",[req.params.id,direction,amount,b.rows[0].balance,ref('ADJ'),String(req.body.note||'Admin adjustment').slice(0,500),JSON.stringify({adminId:req.user.id})]);await c.query("INSERT INTO audit_logs(actor_user_id,action,target_user_id,details,ip_address) VALUES($1,'wallet_adjustment',$2,$3,$4)",[req.user.id,req.params.id,JSON.stringify({direction,amount,note:req.body.note||''}),req.ip]);await c.query('COMMIT');res.json({balance:b.rows[0].balance});}catch(e){await c.query('ROLLBACK');next(e);}finally{c.release();}});
 
 router.get('/dashboard',async(req,res,next)=>{try{
+ const days=Math.min(Math.max(Number(req.query.days)||30,1),365);
  const [users,balances,requests,tx,ops]=await Promise.all([
  pool.query("SELECT COUNT(*)::int total,COUNT(*) FILTER(WHERE status='active')::int active,COUNT(*) FILTER(WHERE status='blocked')::int blocked FROM users WHERE role='user'"),
  pool.query("SELECT COALESCE(SUM(balance),0) balance,COALESCE(SUM(reserved_balance),0) reserved FROM wallets"),
  pool.query("SELECT COUNT(*) FILTER(WHERE kind='deposit' AND status='pending')::int deposits,COUNT(*) FILTER(WHERE kind='withdrawal' AND status='pending')::int withdrawals FROM payment_requests"),
- pool.query("SELECT COUNT(*)::int count,COALESCE(SUM(amount) FILTER(WHERE direction='credit' AND status='successful'),0) credits,COALESCE(SUM(amount) FILTER(WHERE direction='debit' AND status='successful'),0) debits FROM wallet_transactions WHERE created_at>=NOW()-INTERVAL '30 days'"),
+ pool.query("SELECT COUNT(*)::int count,COALESCE(SUM(amount) FILTER(WHERE direction='credit' AND status='successful'),0) credits,COALESCE(SUM(amount) FILTER(WHERE direction='debit' AND status='successful'),0) debits FROM wallet_transactions WHERE created_at>=NOW()-($1::text||' days')::interval",[days]),
  pool.query("SELECT COUNT(*)::int count FROM servcul_operations WHERE status IN ('unknown','processing')")
  ]);
- res.json({users:users.rows[0],wallets:balances.rows[0],pending:requests.rows[0],transactions30d:tx.rows[0],unresolvedOperations:ops.rows[0].count});
+ res.json({periodDays:days,users:users.rows[0],wallets:balances.rows[0],pending:requests.rows[0],transactions:tx.rows[0],transactions30d:tx.rows[0],unresolvedOperations:ops.rows[0].count});
 }catch(e){next(e);}});
 router.get('/transactions',async(req,res,next)=>{try{
  const userId=String(req.query.user_id||'').trim();
