@@ -10,6 +10,7 @@ import android.telephony.SmsManager;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
+import android.provider.Telephony;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -284,6 +285,8 @@ public class MainActivity extends Activity {
         device.addView(text("Admin Panel-এর One-time Pairing Code", 13, muted, true));
         gap(device, 5);
         pairCode = styledField(device, "Pairing Code লিখুন");
+        Button makeDefault = styledButton(device, "Default SMS App হিসেবে সেট করুন", false);
+        makeDefault.setOnClickListener(v -> requestDefaultSmsRole());
         Button pair = styledButton(device, "এই ফোন Pair করুন", true);
         pair.setOnClickListener(v -> pairDevice());
 
@@ -361,6 +364,7 @@ public class MainActivity extends Activity {
         TextView warningText = text("SMS spoof করা সম্ভব। SMS-কে একমাত্র চূড়ান্ত পেমেন্ট প্রমাণ ধরে বড় অঙ্কের অটো-ক্রেডিট করবেন না।", 12, Color.rgb(112, 83, 42), false);
         warningText.setPadding(0, dp(5), 0, 0);
         warning.addView(warningText);
+        showPage(0);
     }
 
 
