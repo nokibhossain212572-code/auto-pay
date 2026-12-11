@@ -121,6 +121,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) getWindow().setDecorFitsSystemWindows(true);
         buildUi();
         loadSettings();
         SmsQueue.migrateLegacyQueue(this);
