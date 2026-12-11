@@ -14,9 +14,11 @@ public class SmsForwardWorker extends Worker {
         String provider = getInputData().getString("provider");
         String raw = getInputData().getString("raw_message");
         String trx = getInputData().getString("transaction_id");
+        long receivedAtMs = getInputData().getLong("received_at_ms", 0L);
         if (provider == null || raw == null || trx == null) return Result.failure();
         try {
             JSONObject body = new JSONObject().put("provider", provider).put("raw_message", raw);
+            if (receivedAtMs > 0L) body.put("received_at_ms", receivedAtMs);
             JSONObject response = ApiClient.post(getApplicationContext(), "/api/sms-bridge/verify", body, true);
             boolean ok = response.optBoolean("ok", false);
             if (!ok) {
