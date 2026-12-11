@@ -130,9 +130,12 @@ public class MainActivity extends Activity {
         buildUi();
         loadSettings();
         SmsQueue.migrateLegacyQueue(this);
+        boolean smsAlreadyAllowed = checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
         ensureSmsPermission();
+        if (smsAlreadyAllowed) ensureNotificationPermission();
         diagnostics.setText(runtimeDiagnostic());
         history.setText(SmsQueue.historyText(this));
+        handleNotificationIntent(getIntent());
         handleSendIntent(getIntent());
     }
 
@@ -149,6 +152,7 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        handleNotificationIntent(intent);
         handleSendIntent(intent);
     }
 
@@ -174,6 +178,22 @@ public class MainActivity extends Activity {
         if (requestCode == 82) {
             if (resultCode == RESULT_OK) toast("Auto Pay Default SMS App হয়েছে");
             else toast("Default SMS নির্বাচন করা হয়নি");
+        }
+    }
+
+    private void handleNotificationIntent(Intent intent) {
+        if (intent == null || !"com.autopay.smsmanager.OPEN_CONVERSATION".equals(intent.getAction())) return;
+        String address = intent.getStringExtra("open_sms_address");
+        if (address == null || address.trim().isEmpty()) return;
+        showPage(0);
+        uiHandler.postDelayed(() -> openConversation(address), 180);
+        SmsNotification.clear(this, address);
+    }
+
+    private void ensureNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 44);
         }
     }
 
@@ -444,6 +464,14 @@ public class MainActivity extends Activity {
     }
 
     private void openConversation(String address) {
+        SmsNotification.clear(this, address);
+        try {
+            android.content.ContentValues readValues = new android.content.ContentValues();
+            readValues.put(Telephony.Sms.READ, 1);
+            readValues.put(Telephony.Sms.SEEN, 1);
+            getContentResolver().update(Telephony.Sms.Inbox.CONTENT_URI, readValues,
+                "address = ?", new String[]{address});
+        } catch (Exception ignored) {}
         LinearLayout layout = column();
         layout.setPadding(dp(12), dp(8), dp(12), dp(8));
         ScrollView scroller = new ScrollView(this);
@@ -573,6 +601,11 @@ public class MainActivity extends Activity {
                 "SMS অনুমতি DENIED — Settings থেকে SMS permission Allow করুন");
             diagnostics.setText(runtimeDiagnostic());
             loadInbox();
+            if (receive && read) ensureNotificationPermission();
+        } else if (requestCode == 44) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED)
+                toast("SMS Notification চালু হয়েছে");
+            else toast("Notification permission না দিলে নতুন SMS-এর notification দেখা যাবে না");
         }
     }
 
