@@ -3,6 +3,8 @@ package com.autopay.smsmanager;
 import android.Manifest;
 import android.app.Activity;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.net.Uri;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -14,13 +16,19 @@ import android.view.View;
 import android.widget.*;
 import org.json.JSONObject;
 import org.json.JSONArray;
+import java.text.DateFormat;
+import java.util.Date;
+import java.util.LinkedHashMap;
 
 public class MainActivity extends Activity {
     private EditText pairCode;
     private TextView state, count, history, diagnostics;
+    private LinearLayout smsList;
     private Switch listener;
     private boolean updatingSwitch = false;
     private static final int SMS_PERMISSION = 41;
+    private ScrollView mainScroll;
+    private View pairingSection, listenerSection, statusSection, diagnosticsSection;
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private final int ink = Color.rgb(16, 31, 54);
     private final int muted = Color.rgb(105, 121, 143);
@@ -98,6 +106,7 @@ public class MainActivity extends Activity {
         @Override public void run() {
             if (history != null) {
                 history.setText(SmsQueue.historyText(MainActivity.this));
+                loadInbox();
                 diagnostics.setText(runtimeDiagnostic());
                 uiHandler.postDelayed(this, 3000);
             }
@@ -130,12 +139,29 @@ public class MainActivity extends Activity {
 
     private void buildUi() {
         ScrollView scroll = new ScrollView(this);
+        mainScroll = scroll;
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(page);
         LinearLayout root = column();
         root.setPadding(dp(18), dp(20), dp(18), dp(28));
         scroll.addView(root);
-        setContentView(scroll);
+        LinearLayout shell = column();
+        shell.setBackgroundColor(page);
+        shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        HorizontalScrollView navScroll = new HorizontalScrollView(this);
+        navScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout nav = new LinearLayout(this);
+        nav.setGravity(Gravity.CENTER_VERTICAL);
+        nav.setPadding(dp(8), dp(7), dp(8), dp(7));
+        nav.setBackgroundColor(Color.WHITE);
+        addNav(nav, "Inbox", 0);
+        addNav(nav, "Pairing", 1);
+        addNav(nav, "Listener", 2);
+        addNav(nav, "Status", 3);
+        addNav(nav, "Diagnostics", 4);
+        navScroll.addView(nav);
+        shell.addView(navScroll, new LinearLayout.LayoutParams(-1, dp(58)));
+        setContentView(shell);
 
         LinearLayout hero = column();
         hero.setPadding(dp(20), dp(22), dp(20), dp(21));
@@ -165,7 +191,23 @@ public class MainActivity extends Activity {
         subtitle.setLineSpacing(dp(2), 1f);
         hero.addView(subtitle);
 
+        LinearLayout inbox = card(root);
+        LinearLayout inboxHead = new LinearLayout(this);
+        inboxHead.setGravity(Gravity.CENTER_VERTICAL);
+        inboxHead.addView(text("Messages", 21, ink, true), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView refreshInbox = text("Refresh", 13, green, true);
+        refreshInbox.setOnClickListener(v -> loadInbox());
+        inboxHead.addView(refreshInbox);
+        inbox.addView(inboxHead);
+        TextView inboxHint = text("আপনার ফোনের SMS কথোপকথন", 12, muted, false);
+        inboxHint.setPadding(0, dp(4), 0, dp(9));
+        inbox.addView(inboxHint);
+        smsList = column();
+        inbox.addView(smsList);
+        loadInbox();
+
         LinearLayout device = card(root);
+        pairingSection = device;
         device.addView(text("ডিভাইস সংযোগ", 18, ink, true));
         gap(device, 8);
         state = text("ডিভাইস Pair করা নেই", 14, muted, true);
@@ -180,6 +222,7 @@ public class MainActivity extends Activity {
         pair.setOnClickListener(v -> pairDevice());
 
         LinearLayout control = card(root);
+        listenerSection = control;
         control.addView(text("SMS Listener", 18, ink, true));
         TextView controlHint = text("নতুন SMS এলে অ্যাপ সঙ্গে সঙ্গে শনাক্ত করে সার্ভারে পাঠানোর চেষ্টা করবে।", 13, muted, false);
         controlHint.setPadding(0, dp(5), 0, dp(12));
@@ -212,6 +255,7 @@ public class MainActivity extends Activity {
         });
 
         LinearLayout stats = card(root);
+        statusSection = stats;
         stats.addView(text("সার্ভার স্ট্যাটাস", 18, ink, true));
         count = text("Request তথ্য লোড হচ্ছে…", 15, green, true);
         count.setPadding(0, dp(9), 0, dp(4));
@@ -222,6 +266,7 @@ public class MainActivity extends Activity {
         refresh.setOnClickListener(v -> refreshData());
 
         LinearLayout diag = card(root);
+        diagnosticsSection = diag;
         diag.addView(text("SMS Reception Diagnostics", 18, ink, true));
         TextView diagHint = text("ফোন SMS পেয়েছে কি না এবং কেন কোনো SMS বাদ পড়েছে তা এখানে দেখুন।", 12, muted, false);
         diagHint.setPadding(0, dp(4), 0, dp(10));
@@ -251,6 +296,83 @@ public class MainActivity extends Activity {
         warning.addView(warningText);
     }
 
+
+    private void addNav(LinearLayout nav, String label, int target) {
+        TextView item = text(label, 13, ink, true);
+        item.setGravity(Gravity.CENTER);
+        item.setPadding(dp(13), dp(9), dp(13), dp(9));
+        item.setBackground(shape(Color.rgb(239, 247, 244), 0));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(40));
+        lp.setMargins(dp(4), 0, dp(4), 0);
+        nav.addView(item, lp);
+        item.setOnClickListener(v -> {
+            View section = target == 0 ? smsList : target == 1 ? pairingSection :
+                target == 2 ? listenerSection : target == 3 ? statusSection : diagnosticsSection;
+            if (section != null) mainScroll.post(() -> mainScroll.smoothScrollTo(0, section.getTop()));
+        });
+    }
+
+    private void loadInbox() {
+        if (smsList == null) return;
+        smsList.removeAllViews();
+        if (checkSelfPermission(Manifest.permission.READ_SMS) != PackageManager.PERMISSION_GRANTED) {
+            smsList.addView(text("SMS Inbox দেখতে SMS permission Allow করুন।", 14, muted, false));
+            return;
+        }
+        LinkedHashMap<String, String[]> threads = new LinkedHashMap<>();
+        Cursor cursor = null;
+        try {
+            cursor = getContentResolver().query(Uri.parse("content://sms/inbox"),
+                new String[]{"address", "body", "date"}, null, null, "date DESC");
+            if (cursor != null) {
+                int a = cursor.getColumnIndex("address"), b = cursor.getColumnIndex("body"), d = cursor.getColumnIndex("date");
+                while (cursor.moveToNext() && threads.size() < 35) {
+                    String sender = a >= 0 ? cursor.getString(a) : "Unknown";
+                    if (sender == null || sender.trim().isEmpty()) sender = "Unknown";
+                    if (!threads.containsKey(sender)) {
+                        String body = b >= 0 ? cursor.getString(b) : "";
+                        long date = d >= 0 ? cursor.getLong(d) : 0L;
+                        threads.put(sender, new String[]{body == null ? "" : body, String.valueOf(date)});
+                    }
+                }
+            }
+        } catch (Exception e) {
+            smsList.addView(text("Inbox load করা যায়নি: " + e.getMessage(), 13, muted, false));
+            return;
+        } finally { if (cursor != null) cursor.close(); }
+        if (threads.isEmpty()) {
+            smsList.addView(text("এখনো কোনো SMS পাওয়া যায়নি", 14, muted, false));
+            return;
+        }
+        for (java.util.Map.Entry<String, String[]> entry : threads.entrySet()) {
+            String sender = entry.getKey(), body = entry.getValue()[0];
+            long date = 0L;
+            try { date = Long.parseLong(entry.getValue()[1]); } catch (Exception ignored) {}
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(10), 0, dp(10));
+            TextView avatar = text(sender.substring(0, 1).toUpperCase(), 18, Color.WHITE, true);
+            avatar.setGravity(Gravity.CENTER);
+            int[] colors = {Color.rgb(80,174,119), Color.rgb(245,184,55), Color.rgb(65,181,205), Color.rgb(165,91,218)};
+            avatar.setBackground(shape(colors[Math.abs(sender.hashCode()) % colors.length], 0));
+            row.addView(avatar, new LinearLayout.LayoutParams(dp(44), dp(44)));
+            LinearLayout detail = column();
+            detail.setPadding(dp(12), 0, dp(8), 0);
+            detail.addView(text(sender, 15, ink, true));
+            TextView preview = text(body.replace("\n", " "), 13, muted, false);
+            preview.setMaxLines(2);
+            detail.addView(preview);
+            row.addView(detail, new LinearLayout.LayoutParams(0, -2, 1));
+            row.addView(text(date > 0 ? DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(date)) : "", 11, muted, false));
+            row.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+                .setTitle(sender).setMessage(body).setPositiveButton("বন্ধ করুন", null).show());
+            smsList.addView(row);
+            View divider = new View(this);
+            divider.setBackgroundColor(Color.rgb(237,241,245));
+            smsList.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
+        }
+    }
+
     private void setListener(boolean value) {
         updatingSwitch = true;
         listener.setChecked(value);
@@ -265,7 +387,8 @@ public class MainActivity extends Activity {
     }
 
     private String runtimeDiagnostic() {
-        String permission = checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED ? "GRANTED" : "DENIED";
+        String permission = checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED ? "RECEIVE: GRANTED" : "RECEIVE: DENIED";
+        permission += " | READ: " + (checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED ? "GRANTED" : "DENIED");
         String paired = TokenVault.get(this) != null ? "YES" : "NO";
         boolean enabled = getSharedPreferences("settings", MODE_PRIVATE).getBoolean("listener_enabled", false);
         return SmsQueue.diagnostic(this) + "\nSMS Permission: " + permission
@@ -275,16 +398,20 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == SMS_PERMISSION) {
-            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
-            state.setText(granted ? "SMS অনুমতি দেওয়া হয়েছে — এখন Pair করে Listener ON করুন" :
+            boolean receive = checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
+            boolean read = checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED;
+            state.setText(receive && read ? "SMS অনুমতি দেওয়া হয়েছে — Inbox প্রস্তুত" :
                 "SMS অনুমতি DENIED — Settings থেকে SMS permission Allow করুন");
             diagnostics.setText(runtimeDiagnostic());
+            loadInbox();
         }
     }
 
     private void ensureSmsPermission() {
-        if (checkSelfPermission(Manifest.permission.RECEIVE_SMS) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{Manifest.permission.RECEIVE_SMS}, SMS_PERMISSION);
+        boolean receive = checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
+        boolean read = checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED;
+        if (!receive || !read) requestPermissions(new String[]{Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS}, SMS_PERMISSION);
+        else loadInbox();
     }
 
     private void pairDevice() {
