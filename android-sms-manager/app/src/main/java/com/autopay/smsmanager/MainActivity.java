@@ -131,7 +131,6 @@ public class MainActivity extends Activity {
         loadSettings();
         SmsQueue.migrateLegacyQueue(this);
         boolean smsAlreadyAllowed = checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
-        ensureSmsPermission();
         if (smsAlreadyAllowed) ensureNotificationPermission();
         diagnostics.setText(runtimeDiagnostic());
         history.setText(SmsQueue.historyText(this));
