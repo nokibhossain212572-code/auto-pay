@@ -37,5 +37,6 @@ public class SmsDeliverReceiver extends BroadcastReceiver {
         } catch (Exception e) {
             Log.e("AutoPaySms", "Could not save delivered SMS to system inbox", e);
         }
+        SmsNotification.show(context, address, body.toString(), timestamp);
     }
 }
