@@ -22,17 +22,17 @@ public class MainActivity extends Activity {
     private boolean updatingSwitch = false;
     private static final int SMS_PERMISSION = 41;
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
-    private final int ink = Color.rgb(24, 37, 56);
-    private final int muted = Color.rgb(104, 119, 137);
-    private final int green = Color.rgb(18, 135, 91);
-    private final int page = Color.rgb(244, 247, 250);
+    private final int ink = Color.rgb(16, 31, 54);
+    private final int muted = Color.rgb(105, 121, 143);
+    private final int green = Color.rgb(0, 153, 112);
+    private final int page = Color.rgb(239, 244, 250);
 
     private int dp(float n) { return (int)(n * getResources().getDisplayMetrics().density + 0.5f); }
 
     private GradientDrawable shape(int color, int stroke) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
-        d.setCornerRadius(dp(18));
+        d.setCornerRadius(dp(21));
         if (stroke != 0) d.setStroke(dp(1), stroke);
         return d;
     }
@@ -45,8 +45,8 @@ public class MainActivity extends Activity {
 
     private LinearLayout card(LinearLayout parent) {
         LinearLayout c = column();
-        c.setPadding(dp(18), dp(17), dp(18), dp(17));
-        c.setBackground(shape(Color.WHITE, Color.rgb(231, 236, 242)));
+        c.setPadding(dp(18), dp(18), dp(18), dp(18));
+        c.setBackground(shape(Color.WHITE, Color.rgb(226, 233, 242)));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.bottomMargin = dp(14);
         parent.addView(c, p);
@@ -133,22 +133,36 @@ public class MainActivity extends Activity {
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(page);
         LinearLayout root = column();
-        root.setPadding(dp(18), dp(22), dp(18), dp(26));
+        root.setPadding(dp(18), dp(20), dp(18), dp(28));
         scroll.addView(root);
         setContentView(scroll);
 
         LinearLayout hero = column();
         hero.setPadding(dp(20), dp(22), dp(20), dp(21));
-        hero.setBackground(shape(Color.rgb(20, 47, 67), 0));
+        GradientDrawable heroBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{Color.rgb(10, 31, 61), Color.rgb(14, 77, 86), Color.rgb(0, 117, 91)});
+        heroBg.setCornerRadius(dp(26));
+        hero.setBackground(heroBg);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
-        hp.bottomMargin = dp(16);
+        hp.bottomMargin = dp(18);
         root.addView(hero, hp);
-        TextView brand = text("AUTO PAY", 13, Color.rgb(160, 218, 195), true);
-        hero.addView(brand);
-        TextView title = text("SMS Manager", 27, Color.WHITE, true);
+        LinearLayout brandRow = new LinearLayout(this);
+        brandRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView logo = text("A", 22, Color.WHITE, true);
+        logo.setGravity(Gravity.CENTER);
+        logo.setBackground(shape(Color.rgb(0, 174, 130), 0));
+        brandRow.addView(logo, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        LinearLayout brandText = column();
+        brandText.setPadding(dp(11), 0, 0, 0);
+        brandText.addView(text("AUTO PAY", 12, Color.rgb(175, 239, 218), true));
+        brandText.addView(text("PAYMENT AUTOMATION", 9, Color.rgb(216, 235, 244), true));
+        brandRow.addView(brandText);
+        hero.addView(brandRow);
+        gap(hero, 17);
+        TextView title = text("SMS Manager", 29, Color.WHITE, true);
         hero.addView(title);
         TextView subtitle = text("bKash ও Nagad payment SMS নিরাপদে গ্রহণ ও পাঠান", 13, Color.rgb(218, 229, 236), false);
-        subtitle.setPadding(0, dp(5), 0, 0);
+        subtitle.setPadding(0, dp(7), 0, 0);
+        subtitle.setLineSpacing(dp(2), 1f);
         hero.addView(subtitle);
 
         LinearLayout device = card(root);
