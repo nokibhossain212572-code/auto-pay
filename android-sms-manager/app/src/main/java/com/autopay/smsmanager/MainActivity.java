@@ -720,6 +720,7 @@ public class MainActivity extends Activity {
                     state.setText("ডিভাইস সফলভাবে Pair হয়েছে");
                     pairCode.setText("");
                     toast("Pair সফল");
+                    refreshData();
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
@@ -786,10 +787,12 @@ public class MainActivity extends Activity {
         if (requestList == null) return;
         requestList.removeAllViews();
         int active = 0;
+        int total = 0;
         if (requests != null) {
             for (int i = 0; i < requests.length() && i < 30; i++) {
                 JSONObject r = requests.optJSONObject(i);
                 if (r == null) continue;
+                total++;
                 String status = r.optString("status", "unknown");
                 if ("pending".equalsIgnoreCase(status) &&
                     parseDateMillis(r.optString("expires_at")) > System.currentTimeMillis()) active++;
@@ -813,7 +816,7 @@ public class MainActivity extends Activity {
         }
         if (requestList.getChildCount() == 0)
             requestList.addView(text("এখনো Mini App থেকে কোনো Add Balance Request আসেনি।", 13, muted, false));
-        requestSummary.setText(active + " টি Active Request  •  মোট " + requestList.getChildCount() + " টি");
+        requestSummary.setText(active + " টি Active Request  •  মোট " + total + " টি");
     }
 
     private long parseDateMillis(String value) {
