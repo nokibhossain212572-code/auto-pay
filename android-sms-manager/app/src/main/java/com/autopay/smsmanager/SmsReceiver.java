@@ -21,12 +21,15 @@ public class SmsReceiver extends BroadcastReceiver {
 
     @Override public void onReceive(Context context, Intent intent) {
         if (!Telephony.Sms.Intents.SMS_RECEIVED_ACTION.equals(intent.getAction())) return;
+        processIncoming(context, Telephony.Sms.Intents.getMessagesFromIntent(intent));
+    }
+
+    public static void processIncoming(Context context, SmsMessage[] messages) {
         SmsQueue.recordBroadcast(context);
         SharedPreferences p = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
         if (!p.getBoolean("listener_enabled", false)) { SmsQueue.recordIgnored(context, "Listener বন্ধ"); return; }
         if (TokenVault.get(context) == null) { SmsQueue.recordIgnored(context, "ফোন Pair করা নেই"); return; }
 
-        SmsMessage[] messages = Telephony.Sms.Intents.getMessagesFromIntent(intent);
         if (messages == null || messages.length == 0) { SmsQueue.recordIgnored(context, "SMS-এর PDU পাওয়া যায়নি"); return; }
         StringBuilder text = new StringBuilder();
         String origin = "";
