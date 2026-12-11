@@ -104,7 +104,7 @@ router.post('/requests', auth, async (req, res, next) => {
     // created. Locking the event plus the unique provider TxID prevents races
     // and double credits.
     const oldPayment = await client.query(
-      "SELECT id,payment_method,transaction_id,sender_number,amount,status,received_at FROM sms_bridge_events WHERE payment_method=$1 AND sender_number=$2 AND amount=$3 AND status='unmatched' AND request_id IS NULL AND received_at>=NOW()-INTERVAL '24 hours' AND received_at<=$4 ORDER BY received_at DESC LIMIT 1 FOR UPDATE",
+      "SELECT e.id,e.payment_method,e.transaction_id,e.sender_number,e.amount,e.status,e.request_id,e.received_at,oldr.status AS previous_request_status FROM sms_bridge_events e LEFT JOIN add_balance_requests oldr ON oldr.id=e.request_id WHERE e.payment_method=$1 AND e.sender_number=$2 AND e.amount=$3 AND e.received_at>=NOW()-INTERVAL '24 hours' AND e.received_at<=$4 AND ((e.status IN ('unmatched','received') AND e.request_id IS NULL) OR (e.status='matched_pending_review' AND oldr.status='expired')) ORDER BY e.received_at DESC LIMIT 1 FOR UPDATE OF e",
       [method, sender, requestedAmount, request.created_at]
     );
     let reconciliation = null;
@@ -129,7 +129,7 @@ router.post('/requests', auth, async (req, res, next) => {
             [req.user.id, event.amount, wallet.rows[0].balance, reference, method + ' earlier SMS matched Add Balance request', JSON.stringify({ smsBridgeEventId: event.id, transactionId: event.transaction_id, senderNumber: sender, automaticSmsMatch: true, paymentArrivedBeforeRequest: true })]
           );
           await client.query(
-            "UPDATE sms_bridge_events SET status='credited',request_id=$1,review_note='Exact sender and amount matched a new Add Balance request; payment SMS arrived before request.' WHERE id=$2 AND status='unmatched' AND request_id IS NULL",
+            "UPDATE sms_bridge_events SET status='credited',request_id=$1,review_note='Exact sender and amount matched a new Add Balance request; earlier payment SMS reconciled.' WHERE id=$2 AND status IN ('unmatched','received','matched_pending_review')",
             [request.id, event.id]
           );
           await client.query(
@@ -150,7 +150,7 @@ router.post('/requests', auth, async (req, res, next) => {
         }
       } else {
         await client.query(
-          "UPDATE sms_bridge_events SET status='matched_pending_review',request_id=$1,review_note='Earlier SMS matched exact sender and amount; automatic deposit is disabled.' WHERE id=$2 AND status='unmatched' AND request_id IS NULL",
+          "UPDATE sms_bridge_events SET status='matched_pending_review',request_id=$1,review_note='Earlier SMS matched exact sender and amount; automatic deposit is disabled or needs admin verification.' WHERE id=$2 AND status IN ('unmatched','received','matched_pending_review')",
           [request.id, event.id]
         );
         reconciliation = { status: 'PENDING_ADMIN_REVIEW', amount: Number(event.amount), transaction_id: event.transaction_id };
