@@ -32,12 +32,15 @@ public class SmsReceiver extends BroadcastReceiver {
         }
         StringBuilder text = new StringBuilder();
         String origin = "";
+        long receivedAtMs = 0L;
         for (SmsMessage m : messages) {
             if (m == null) continue;
             if (origin.isEmpty() && m.getOriginatingAddress() != null) origin = m.getOriginatingAddress();
+            receivedAtMs = Math.max(receivedAtMs, m.getTimestampMillis());
             text.append(m.getMessageBody()).append('\n');
         }
-        queuePaymentSms(context, origin, text.toString().trim());
+        queuePaymentSms(context, origin, text.toString().trim(),
+            receivedAtMs > 0L ? receivedAtMs : System.currentTimeMillis());
     }
 
     // Scan previously received inbox messages too. This covers payments that
@@ -59,10 +62,12 @@ public class SmsReceiver extends BroadcastReceiver {
             if (cursor == null) return;
             int addressCol = cursor.getColumnIndex(android.provider.Telephony.Sms.ADDRESS);
             int bodyCol = cursor.getColumnIndex(android.provider.Telephony.Sms.BODY);
+            int dateCol = cursor.getColumnIndex(android.provider.Telephony.Sms.DATE);
             while (cursor.moveToNext()) {
                 String address = addressCol >= 0 ? cursor.getString(addressCol) : "";
                 String body = bodyCol >= 0 ? cursor.getString(bodyCol) : "";
-                if (body != null && !body.trim().isEmpty()) queuePaymentSms(context, address, body);
+                long receivedAtMs = dateCol >= 0 ? cursor.getLong(dateCol) : System.currentTimeMillis();
+                if (body != null && !body.trim().isEmpty()) queuePaymentSms(context, address, body, receivedAtMs);
             }
         } catch (Exception e) {
             Log.w(TAG, "Could not scan recent SMS inbox", e);
@@ -72,7 +77,7 @@ public class SmsReceiver extends BroadcastReceiver {
         }
     }
 
-    private static void queuePaymentSms(Context context, String origin, String raw) {
+    private static void queuePaymentSms(Context context, String origin, String raw, long receivedAtMs) {
         SharedPreferences p = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
         if (!p.getBoolean("listener_enabled", false)) { SmsQueue.recordIgnored(context, "Listener বন্ধ"); return; }
         if (TokenVault.get(context) == null) { SmsQueue.recordIgnored(context, "ফোন Pair করা নেই"); return; }
@@ -86,7 +91,8 @@ public class SmsReceiver extends BroadcastReceiver {
         if (trx.isEmpty()) return;
         if (!SmsQueue.recordQueued(context, provider, raw, trx)) return;
         Data data = new Data.Builder().putString("provider", provider)
-            .putString("raw_message", raw).putString("transaction_id", trx).build();
+            .putString("raw_message", raw).putString("transaction_id", trx)
+            .putLong("received_at_ms", receivedAtMs).build();
         Constraints constraints = new Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED).build();
         OneTimeWorkRequest work = new OneTimeWorkRequest.Builder(SmsForwardWorker.class)
