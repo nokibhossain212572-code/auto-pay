@@ -258,6 +258,23 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.WHITE);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
 
+        LinearLayout setupCard = column();
+        setupCard.setPadding(dp(15), dp(14), dp(15), dp(14));
+        setupCard.setBackground(shape(Color.WHITE, 18));
+        TextView setupTitle = text("ফোনে Auto Pay প্রস্তুত করুন", 17, ink, true);
+        setupCard.addView(setupTitle);
+        TextView setupHint = text("SMS ঠিকমতো পাওয়া, Notification দেখা ও Background-এ কাজ চালু রাখতে নিচের অনুমতিগুলো দিন।", 12, muted, false);
+        LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(-1, -2);
+        hintLp.topMargin = dp(5);
+        setupCard.addView(setupHint, hintLp);
+        addSetupAction(setupCard, "SMS Permission", "SMS গ্রহণ ও Inbox পড়ার অনুমতি", 0);
+        addSetupAction(setupCard, "Notification Permission", "নতুন SMS এলে Notification দেখাবে", 1);
+        addSetupAction(setupCard, "Battery Optimization", "Background-এ SMS Forward সচল রাখুন", 2);
+        addSetupAction(setupCard, "Default SMS App", "Auto Pay-কে ফোনের SMS App হিসেবে সেট করুন", 3);
+        LinearLayout.LayoutParams setupLp = new LinearLayout.LayoutParams(-1, -2);
+        setupLp.bottomMargin = dp(12);
+        root.addView(setupCard, setupLp);
+
         LinearLayout hero = column();
         hero.setPadding(dp(18), dp(12), dp(18), dp(13));
         GradientDrawable heroBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{Color.rgb(10, 31, 61), Color.rgb(14, 77, 86), Color.rgb(0, 117, 91)});
@@ -610,6 +627,48 @@ public class MainActivity extends Activity {
                 toast("SMS Notification চালু হয়েছে");
             else toast("Notification permission না দিলে নতুন SMS-এর notification দেখা যাবে না");
         }
+    }
+
+    private void addSetupAction(LinearLayout parent, String title, String detail, int action) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, dp(9), 0, dp(5));
+        LinearLayout labels = column();
+        labels.addView(text(title, 13, ink, true));
+        TextView sub = text(detail, 11, muted, false);
+        labels.addView(sub);
+        row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView button = text("Allow", 12, green, true);
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(dp(13), dp(8), dp(13), dp(8));
+        button.setBackground(shape(Color.rgb(226, 245, 238), 18));
+        row.addView(button, new LinearLayout.LayoutParams(-2, dp(36)));
+        button.setOnClickListener(v -> {
+            try {
+                if (action == 0) {
+                    ensureSmsPermission();
+                } else if (action == 1) {
+                    if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 44);
+                    else toast("Notification ইতিমধ্যে Allow আছে");
+                } else if (action == 2) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                        if (pm != null && !pm.isIgnoringBatteryOptimizations(getPackageName())) {
+                            Intent intent = new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                            intent.setData(Uri.parse("package:" + getPackageName()));
+                            startActivity(intent);
+                        } else toast("Battery Optimization ছাড় দেওয়া আছে");
+                    }
+                } else {
+                    requestDefaultSmsRole();
+                }
+            } catch (Exception e) {
+                toast("এই সেটিংস খোলা যায়নি: " + e.getMessage());
+            }
+        });
+        parent.addView(row);
     }
 
     private void ensureSmsPermission() {
