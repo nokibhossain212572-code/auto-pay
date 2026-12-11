@@ -233,7 +233,7 @@ public class MainActivity extends Activity {
         ViewCompat.requestApplyInsets(shell);
         getWindow().setStatusBarColor(Color.rgb(10, 31, 61));
         getWindow().setNavigationBarColor(Color.WHITE);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
 
         LinearLayout hero = column();
         hero.setPadding(dp(18), dp(12), dp(18), dp(13));
