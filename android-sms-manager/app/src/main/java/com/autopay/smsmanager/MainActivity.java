@@ -2,6 +2,11 @@ package com.autopay.smsmanager;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.role.RoleManager;
+import android.content.Intent;
+import android.os.Build;
+import android.telephony.SmsManager;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
@@ -121,6 +126,7 @@ public class MainActivity extends Activity {
         ensureSmsPermission();
         diagnostics.setText(runtimeDiagnostic());
         history.setText(SmsQueue.historyText(this));
+        handleSendIntent(getIntent());
     }
 
     @Override protected void onResume() {
@@ -130,6 +136,59 @@ public class MainActivity extends Activity {
             uiHandler.post(liveRefresh);
             if (TokenVault.get(this) != null) refreshData();
         }
+    }
+
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleSendIntent(intent);
+    }
+
+    private void requestDefaultSmsRole() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            toast("এই Android সংস্করণে Default SMS নির্বাচন Settings থেকে করতে হবে");
+            return;
+        }
+        RoleManager roles = getSystemService(RoleManager.class);
+        if (roles == null || !roles.isRoleAvailable(RoleManager.ROLE_SMS)) {
+            toast("এই ফোনে SMS Role পাওয়া যাচ্ছে না");
+            return;
+        }
+        if (roles.isRoleHeld(RoleManager.ROLE_SMS)) {
+            toast("Auto Pay ইতিমধ্যে Default SMS App");
+            return;
+        }
+        startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_SMS), 82);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 82) {
+            if (resultCode == RESULT_OK) toast("Auto Pay Default SMS App হয়েছে");
+            else toast("Default SMS নির্বাচন করা হয়নি");
+        }
+    }
+
+    private void handleSendIntent(Intent intent) {
+        if (intent == null || !Intent.ACTION_SENDTO.equals(intent.getAction())) return;
+        android.net.Uri uri = intent.getData();
+        String number = uri == null ? "" : uri.getSchemeSpecificPart();
+        EditText message = new EditText(this);
+        message.setHint("আপনার SMS লিখুন");
+        message.setMinLines(3);
+        new AlertDialog.Builder(this).setTitle("নতুন SMS: " + number).setView(message)
+            .setNegativeButton("বাতিল", null)
+            .setPositiveButton("পাঠান", (dialog, which) -> {
+                String body = message.getText().toString().trim();
+                if (number.isEmpty() || body.isEmpty()) { toast("নম্বর ও SMS লিখুন"); return; }
+                try {
+                    SmsManager manager = SmsManager.getDefault();
+                    java.util.ArrayList<String> parts = manager.divideMessage(body);
+                    manager.sendMultipartTextMessage(number, null, parts, null, null);
+                    toast("SMS পাঠানোর অনুরোধ দেওয়া হয়েছে");
+                } catch (Exception e) { toast("SMS পাঠানো যায়নি: " + e.getMessage()); }
+            }).show();
     }
 
     @Override protected void onPause() {
@@ -190,6 +249,8 @@ public class MainActivity extends Activity {
         subtitle.setPadding(0, dp(7), 0, 0);
         subtitle.setLineSpacing(dp(2), 1f);
         hero.addView(subtitle);
+        Button defaultSms = styledButton(hero, "ফোনের Default SMS App হিসেবে সেট করুন", false);
+        defaultSms.setOnClickListener(v -> requestDefaultSmsRole());
 
         LinearLayout inbox = card(root);
         LinearLayout inboxHead = new LinearLayout(this);
