@@ -133,7 +133,13 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
       [payment.method, payment.trxId]
     );
     if (prior.rows[0]) {
-      await c.query('ROLLBACK');
+      // An app update may re-submit an older Inbox SMS with its real receive time.
+      // Correct only uncredited events; never alter or re-credit a completed transaction.
+      await c.query(
+        "UPDATE sms_bridge_events SET received_at=LEAST(received_at,to_timestamp($2::double precision / 1000.0)) WHERE id=$1 AND status IN ('received','unmatched','matched_pending_review')",
+        [prior.rows[0].id, payment.receivedAt]
+      );
+      await c.query('COMMIT');
       return res.json({ ok: true, duplicate: true, credited: prior.rows[0].status === 'credited', status: prior.rows[0].status });
     }
 
