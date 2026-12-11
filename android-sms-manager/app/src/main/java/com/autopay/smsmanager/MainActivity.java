@@ -33,7 +33,7 @@ public class MainActivity extends Activity {
     private boolean updatingSwitch = false;
     private static final int SMS_PERMISSION = 41;
     private ScrollView mainScroll;
-    private View pairingSection, listenerSection, statusSection, diagnosticsSection;
+    private View pairingSection, listenerSection, statusSection, diagnosticsSection, inboxSection, historySection;
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private final int ink = Color.rgb(16, 31, 54);
     private final int muted = Color.rgb(105, 121, 143);
@@ -202,7 +202,7 @@ public class MainActivity extends Activity {
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(page);
         LinearLayout root = column();
-        root.setPadding(dp(18), dp(20), dp(18), dp(28));
+        root.setPadding(dp(16), dp(7), dp(16), dp(18));
         scroll.addView(root);
         LinearLayout shell = column();
         shell.setBackgroundColor(page);
@@ -213,22 +213,25 @@ public class MainActivity extends Activity {
         nav.setGravity(Gravity.CENTER_VERTICAL);
         nav.setPadding(dp(8), dp(7), dp(8), dp(7));
         nav.setBackgroundColor(Color.WHITE);
-        addNav(nav, "Inbox", 0);
+        addNav(nav, "SMS", 0);
         addNav(nav, "Pairing", 1);
-        addNav(nav, "Listener", 2);
+        addNav(nav, "Auto Forward", 2);
         addNav(nav, "Status", 3);
-        addNav(nav, "Diagnostics", 4);
+        addNav(nav, "More", 4);
         navScroll.addView(nav);
         shell.addView(navScroll, new LinearLayout.LayoutParams(-1, dp(58)));
         setContentView(shell);
+        getWindow().setStatusBarColor(Color.rgb(10, 31, 61));
+        getWindow().setNavigationBarColor(Color.WHITE);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
 
         LinearLayout hero = column();
-        hero.setPadding(dp(20), dp(22), dp(20), dp(21));
+        hero.setPadding(dp(18), dp(12), dp(18), dp(13));
         GradientDrawable heroBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{Color.rgb(10, 31, 61), Color.rgb(14, 77, 86), Color.rgb(0, 117, 91)});
         heroBg.setCornerRadius(dp(26));
         hero.setBackground(heroBg);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
-        hp.bottomMargin = dp(18);
+        hp.bottomMargin = dp(10);
         root.addView(hero, hp);
         LinearLayout brandRow = new LinearLayout(this);
         brandRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -242,17 +245,17 @@ public class MainActivity extends Activity {
         brandText.addView(text("PAYMENT AUTOMATION", 9, Color.rgb(216, 235, 244), true));
         brandRow.addView(brandText);
         hero.addView(brandRow);
-        gap(hero, 17);
-        TextView title = text("SMS Manager", 29, Color.WHITE, true);
+        gap(hero, 7);
+        TextView title = text("SMS", 23, Color.WHITE, true);
         hero.addView(title);
-        TextView subtitle = text("bKash ও Nagad payment SMS নিরাপদে গ্রহণ ও পাঠান", 13, Color.rgb(218, 229, 236), false);
+        TextView subtitle = text("Auto Pay Messages", 11, Color.rgb(218, 229, 236), false);
         subtitle.setPadding(0, dp(7), 0, 0);
         subtitle.setLineSpacing(dp(2), 1f);
         hero.addView(subtitle);
-        Button defaultSms = styledButton(hero, "ফোনের Default SMS App হিসেবে সেট করুন", false);
-        defaultSms.setOnClickListener(v -> requestDefaultSmsRole());
+        
 
         LinearLayout inbox = card(root);
+        inboxSection = inbox;
         LinearLayout inboxHead = new LinearLayout(this);
         inboxHead.setGravity(Gravity.CENTER_VERTICAL);
         inboxHead.addView(text("Messages", 21, ink, true), new LinearLayout.LayoutParams(0, -2, 1));
@@ -260,6 +263,8 @@ public class MainActivity extends Activity {
         refreshInbox.setOnClickListener(v -> loadInbox());
         inboxHead.addView(refreshInbox);
         inbox.addView(inboxHead);
+        Button compose = styledButton(inbox, "+ নতুন মেসেজ", true);
+        compose.setOnClickListener(v -> composeNewMessage());
         TextView inboxHint = text("আপনার ফোনের SMS কথোপকথন", 12, muted, false);
         inboxHint.setPadding(0, dp(4), 0, dp(9));
         inbox.addView(inboxHint);
@@ -339,6 +344,7 @@ public class MainActivity extends Activity {
         diag.addView(diagnostics);
 
         LinearLayout hist = card(root);
+        historySection = hist;
         hist.addView(text("Payment SMS History", 18, ink, true));
         TextView histHint = text("ফোনে পাওয়া SMS এবং সার্ভারের রেকর্ড", 12, muted, false);
         histHint.setPadding(0, dp(4), 0, dp(10));
@@ -369,8 +375,94 @@ public class MainActivity extends Activity {
         item.setOnClickListener(v -> {
             View section = target == 0 ? smsList : target == 1 ? pairingSection :
                 target == 2 ? listenerSection : target == 3 ? statusSection : diagnosticsSection;
-            if (section != null) mainScroll.post(() -> mainScroll.smoothScrollTo(0, section.getTop()));
+            showPage(target);
         });
+    }
+
+
+    private void showPage(int target) {
+        View[] pages = {inboxSection, pairingSection, listenerSection, statusSection, diagnosticsSection};
+        for (int i = 0; i < pages.length; i++) {
+            if (pages[i] != null) pages[i].setVisibility(i == target ? View.VISIBLE : View.GONE);
+        }
+        if (historySection != null) historySection.setVisibility(target == 4 ? View.VISIBLE : View.GONE);
+        if (mainScroll != null) mainScroll.smoothScrollTo(0, 0);
+        if (target == 0) loadInbox();
+    }
+
+    private void composeNewMessage() {
+        EditText number = new EditText(this);
+        number.setHint("মোবাইল নম্বর");
+        number.setInputType(3);
+        new AlertDialog.Builder(this).setTitle("নতুন SMS").setView(number)
+            .setNegativeButton("বাতিল", null).setPositiveButton("পরবর্তী", (d, w) -> {
+                String address = number.getText().toString().trim();
+                if (address.isEmpty()) { toast("নম্বর লিখুন"); return; }
+                showComposeDialog(address);
+            }).show();
+    }
+
+    private void showComposeDialog(String address) {
+        EditText body = new EditText(this);
+        body.setHint("মেসেজ লিখুন");
+        body.setMinLines(3);
+        new AlertDialog.Builder(this).setTitle(address).setView(body)
+            .setNegativeButton("বাতিল", null)
+            .setPositiveButton("পাঠান", (d, w) -> sendSms(address, body.getText().toString())).show();
+    }
+
+    private void sendSms(String address, String body) {
+        if (address == null || address.trim().isEmpty() || body == null || body.trim().isEmpty()) {
+            toast("নম্বর ও মেসেজ লিখুন"); return;
+        }
+        if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.SEND_SMS}, 43); return;
+        }
+        try {
+            SmsManager manager = SmsManager.getDefault();
+            java.util.ArrayList<String> parts = manager.divideMessage(body.trim());
+            manager.sendMultipartTextMessage(address, null, parts, null, null);
+            toast("SMS পাঠানোর অনুরোধ দেওয়া হয়েছে");
+        } catch (Exception e) { toast("SMS পাঠানো যায়নি: " + e.getMessage()); }
+    }
+
+    private void openConversation(String address) {
+        LinearLayout layout = column();
+        layout.setPadding(dp(12), dp(8), dp(12), dp(8));
+        ScrollView scroller = new ScrollView(this);
+        LinearLayout messages = column();
+        Cursor c = null;
+        try {
+            c = getContentResolver().query(Uri.parse("content://sms"),
+                new String[]{"address", "body", "date", "type"}, "address = ?",
+                new String[]{address}, "date ASC");
+            if (c != null) {
+                int bodyCol = c.getColumnIndex("body"), dateCol = c.getColumnIndex("date"), typeCol = c.getColumnIndex("type");
+                while (c.moveToNext()) {
+                    String body = bodyCol >= 0 ? c.getString(bodyCol) : "";
+                    long date = dateCol >= 0 ? c.getLong(dateCol) : 0;
+                    int type = typeCol >= 0 ? c.getInt(typeCol) : 1;
+                    TextView bubble = text((body == null ? "" : body) + "\n" +
+                        (date > 0 ? DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(date)) : ""),
+                        14, ink, false);
+                    bubble.setPadding(dp(12), dp(9), dp(12), dp(9));
+                    bubble.setBackground(shape(type == Telephony.Sms.MESSAGE_TYPE_SENT ? Color.rgb(220, 246, 234) : Color.rgb(240, 244, 249), 0));
+                    LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
+                    bp.bottomMargin = dp(7);
+                    messages.addView(bubble, bp);
+                }
+            }
+        } catch (Exception e) {
+            messages.addView(text("Conversation load হয়নি: " + e.getMessage(), 13, muted, false));
+        } finally { if (c != null) c.close(); }
+        scroller.addView(messages);
+        layout.addView(scroller, new LinearLayout.LayoutParams(-1, dp(300)));
+        EditText reply = new EditText(this);
+        reply.setHint("Reply লিখুন");
+        layout.addView(reply);
+        new AlertDialog.Builder(this).setTitle(address).setView(layout)
+            .setNegativeButton("বন্ধ করুন", null)
+            .setPositiveButton("পাঠান", (d, w) -> sendSms(address, reply.getText().toString())).show();
     }
 
     private void loadInbox() {
@@ -425,8 +517,7 @@ public class MainActivity extends Activity {
             detail.addView(preview);
             row.addView(detail, new LinearLayout.LayoutParams(0, -2, 1));
             row.addView(text(date > 0 ? DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(date)) : "", 11, muted, false));
-            row.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
-                .setTitle(sender).setMessage(body).setPositiveButton("বন্ধ করুন", null).show());
+            row.setOnClickListener(v -> openConversation(sender));
             smsList.addView(row);
             View divider = new View(this);
             divider.setBackgroundColor(Color.rgb(237,241,245));
