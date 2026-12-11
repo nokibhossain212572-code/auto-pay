@@ -144,7 +144,10 @@ public class MainActivity extends Activity {
         if (history != null) {
             uiHandler.removeCallbacks(liveRefresh);
             uiHandler.post(liveRefresh);
-            if (TokenVault.get(this) != null) refreshData();
+            if (TokenVault.get(this) != null) {
+                SmsReceiver.scanRecentInbox(this);
+                refreshData();
+            }
         }
     }
 
