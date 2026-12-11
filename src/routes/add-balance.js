@@ -96,9 +96,77 @@ router.post('/requests', auth, async (req, res, next) => {
       "INSERT INTO add_balance_requests(user_id,payment_method,sender_number,requested_amount,status,expires_at) VALUES($1,$2,$3,$4,'pending',NOW()+INTERVAL '5 minutes') RETURNING id,payment_method,sender_number,requested_amount,status,created_at,expires_at",
       [req.user.id, method, sender, requestedAmount]
     );
+    const request = inserted.rows[0];
+
+    // A payment may arrive before the customer opens Add Balance. In that case
+    // /sms-bridge/verify stores the real incoming SMS as unmatched. Reconcile
+    // one exact, unused event from the previous 24 hours when this request is
+    // created. Locking the event plus the unique provider TxID prevents races
+    // and double credits.
+    const oldPayment = await client.query(
+      "SELECT id,payment_method,transaction_id,sender_number,amount,status,received_at FROM sms_bridge_events WHERE payment_method=$1 AND sender_number=$2 AND amount=$3 AND status='unmatched' AND request_id IS NULL AND received_at>=NOW()-INTERVAL '24 hours' AND received_at<=$4 ORDER BY received_at DESC LIMIT 1 FOR UPDATE",
+      [method, sender, requestedAmount, request.created_at]
+    );
+    let reconciliation = null;
+    if (oldPayment.rows[0]) {
+      const event = oldPayment.rows[0];
+      const autoDepositSetting = await client.query(
+        "SELECT enabled,payload FROM admin_content WHERE kind='features' AND content_key='autoDeposit' LIMIT 1"
+      );
+      const setting = autoDepositSetting.rows[0];
+      const autoDepositEnabled = !setting || (setting.enabled && setting.payload?.enabled !== false);
+      if (autoDepositEnabled) {
+        const reference = ('MFS-' + event.payment_method.toUpperCase() + '-' + event.transaction_id).slice(0, 120);
+        const priorCredit = await client.query('SELECT id FROM wallet_transactions WHERE reference=$1 LIMIT 1', [reference]);
+        if (!priorCredit.rows[0]) {
+          const wallet = await client.query(
+            'UPDATE wallets SET balance=balance+$1,updated_at=NOW() WHERE user_id=$2 RETURNING balance',
+            [event.amount, req.user.id]
+          );
+          if (!wallet.rows[0]) throw new Error('Wallet not found for matched earlier SMS payment');
+          await client.query(
+            "INSERT INTO wallet_transactions(user_id,type,direction,amount,balance_after,reference,status,description,metadata) VALUES($1,'deposit','credit',$2,$3,$4,'successful',$5,$6::jsonb)",
+            [req.user.id, event.amount, wallet.rows[0].balance, reference, method + ' earlier SMS matched Add Balance request', JSON.stringify({ smsBridgeEventId: event.id, transactionId: event.transaction_id, senderNumber: sender, automaticSmsMatch: true, paymentArrivedBeforeRequest: true })]
+          );
+          await client.query(
+            "UPDATE sms_bridge_events SET status='credited',request_id=$1,review_note='Exact sender and amount matched a new Add Balance request; payment SMS arrived before request.' WHERE id=$2 AND status='unmatched' AND request_id IS NULL",
+            [request.id, event.id]
+          );
+          await client.query(
+            "UPDATE add_balance_requests SET status='successful',amount=$1,transaction_id=$2,credited_at=NOW(),updated_at=NOW() WHERE id=$3",
+            [event.amount, event.transaction_id, request.id]
+          );
+          request.status = 'successful';
+          request.amount = event.amount;
+          request.transaction_id = event.transaction_id;
+          request.credited_at = new Date().toISOString();
+          reconciliation = { status: 'SUCCESSFUL', amount: Number(event.amount), transaction_id: event.transaction_id, balance: Number(wallet.rows[0].balance) };
+        } else {
+          // Never attach a transaction that has already been credited elsewhere.
+          await client.query(
+            "UPDATE sms_bridge_events SET review_note='Transaction reference already exists; automatic credit blocked.' WHERE id=$1",
+            [event.id]
+          );
+        }
+      } else {
+        await client.query(
+          "UPDATE sms_bridge_events SET status='matched_pending_review',request_id=$1,review_note='Earlier SMS matched exact sender and amount; automatic deposit is disabled.' WHERE id=$2 AND status='unmatched' AND request_id IS NULL",
+          [request.id, event.id]
+        );
+        reconciliation = { status: 'PENDING_ADMIN_REVIEW', amount: Number(event.amount), transaction_id: event.transaction_id };
+      }
+    }
     await client.query('COMMIT');
-    void notifyAdmin({ event: 'New Add Balance request', amount: Number(requestedAmount), message: method + ' Add Balance request from ' + sender + ' for Tk ' + requestedAmount.toFixed(2) + '. Request ID: ' + inserted.rows[0].id }).catch(() => {});
-    return res.status(201).json({ ok: true, request: inserted.rows[0] });
+    if (reconciliation?.status === 'SUCCESSFUL') {
+      void notifyAdmin({ event: 'Earlier Add Balance payment automatically credited', amount: reconciliation.amount, message: method + ' earlier SMS matched exact sender ' + sender + ', amount Tk ' + reconciliation.amount.toFixed(2) + ', TxID ' + reconciliation.transaction_id }).catch(() => {});
+      return res.status(201).json({ ok: true, request, payment: reconciliation, message: 'আগে পাওয়া SMS-এর নম্বর, Amount ও Transaction ID মিলে যাওয়ায় ব্যালেন্স যোগ হয়েছে।' });
+    }
+    if (reconciliation?.status === 'PENDING_ADMIN_REVIEW') {
+      void notifyAdmin({ event: 'Earlier Add Balance payment needs review', amount: reconciliation.amount, message: method + ' earlier SMS exact-matched sender ' + sender + ' and amount Tk ' + reconciliation.amount.toFixed(2) + ', TxID ' + reconciliation.transaction_id + '. Automatic deposit is disabled.' }).catch(() => {});
+      return res.status(201).json({ ok: true, request, payment: reconciliation, message: 'আগের SMS পাওয়া গেছে; Admin Review-এর জন্য অপেক্ষমাণ।' });
+    }
+    void notifyAdmin({ event: 'New Add Balance request', amount: Number(requestedAmount), message: method + ' Add Balance request from ' + sender + ' for Tk ' + requestedAmount.toFixed(2) + '. Request ID: ' + request.id }).catch(() => {});
+    return res.status(201).json({ ok: true, request, message: 'Request তৈরি হয়েছে। পেমেন্ট SMS এলে নম্বর, Amount ও Transaction ID মিলিয়ে দেখা হবে।' });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     return next(error);
