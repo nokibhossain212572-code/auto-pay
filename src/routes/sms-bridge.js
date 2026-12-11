@@ -111,7 +111,13 @@ function parseMoneySms(body) {
   const amount = Number(String(amountMatch?.[1] || '').replace(/,/g, ''));
   const trxId = String(trxMatch?.[1] || '').toUpperCase();
   if (!/^01[3-9]\d{8}$/.test(payer) || !Number.isFinite(amount) || amount <= 0 || amount > 1000000 || !/^[A-Z0-9_-]{4,40}$/.test(trxId)) return null;
-  return { method, payer, amount: amount.toFixed(2), trxId, raw };
+  // Preserve the provider SMS timestamp when the Android inbox is scanned later.
+  // Only accept a plausible timestamp from the paired device (last 24h, not future).
+  const now = Date.now();
+  const suppliedAt = Number(body.received_at_ms);
+  const receivedAt = Number.isFinite(suppliedAt) && suppliedAt >= now - 24 * 60 * 60 * 1000 && suppliedAt <= now + 120000
+    ? Math.min(suppliedAt, now) : now;
+  return { method, payer, amount: amount.toFixed(2), trxId, raw, receivedAt };
 }
 
 // Android SMS Manager -> server. A matching SMS inside the five-minute request
@@ -136,19 +142,23 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
     // First look for an exact amount match. This prevents a newer request
     // with a different amount from hiding the correct active request.
     const exactMatch = await c.query(
-      "SELECT id,user_id,status,created_at,expires_at,requested_amount,amount FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND requested_amount=$3 AND status IN ('pending','expired') AND created_at<=NOW() AND created_at>NOW()-INTERVAL '24 hours' ORDER BY (status='pending' AND expires_at>=NOW()) DESC, created_at DESC LIMIT 1 FOR UPDATE",
-      [payment.method, payment.payer, payment.amount]
+      "SELECT id,user_id,status,created_at,expires_at,requested_amount,amount FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND requested_amount=$3 AND status IN ('pending','expired') AND created_at<=to_timestamp($4::double precision / 1000.0) AND created_at>to_timestamp($4::double precision / 1000.0)-INTERVAL '24 hours' ORDER BY (status='pending' AND expires_at>=to_timestamp($4::double precision / 1000.0)) DESC, created_at DESC LIMIT 1 FOR UPDATE",
+      [payment.method, payment.payer, payment.amount, payment.receivedAt]
     );
     const fallbackMatch = exactMatch.rows[0] ? null : await c.query(
-      "SELECT id,user_id,status,created_at,expires_at,requested_amount,amount FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND status IN ('pending','expired') AND created_at<=NOW() AND created_at>NOW()-INTERVAL '24 hours' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
-      [payment.method, payment.payer]
+      "SELECT id,user_id,status,created_at,expires_at,requested_amount,amount FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND status IN ('pending','expired') AND created_at<=to_timestamp($3::double precision / 1000.0) AND created_at>to_timestamp($3::double precision / 1000.0)-INTERVAL '24 hours' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+      [payment.method, payment.payer, payment.receivedAt]
     );
     const request = exactMatch.rows[0] || fallbackMatch?.rows[0] || null;
     const amountMatches = Boolean(request && Number(request.requested_amount ?? request.amount) === Number(payment.amount));
     const autoDepositSetting = await c.query("SELECT enabled,payload FROM admin_content WHERE kind='features' AND content_key='autoDeposit' LIMIT 1");
     const autoDepositRow = autoDepositSetting.rows[0];
     const autoDepositEnabled = !autoDepositRow || (autoDepositRow.enabled && autoDepositRow.payload?.enabled !== false);
-    const withinWindow = Boolean(autoDepositEnabled && request && amountMatches && request.status === 'pending' && new Date(request.expires_at).getTime() >= Date.now());
+    const paymentReceivedAt = payment.receivedAt;
+    const requestCreatedAt = request ? new Date(request.created_at).getTime() : 0;
+    const requestExpiresAt = request ? new Date(request.expires_at).getTime() : 0;
+    const withinWindow = Boolean(autoDepositEnabled && request && amountMatches && request.status === 'pending' &&
+      paymentReceivedAt >= requestCreatedAt && paymentReceivedAt <= requestExpiresAt);
 
     if (withinWindow) {
       const reference = ('MFS-' + payment.method.toUpperCase() + '-' + payment.trxId).slice(0, 120);
@@ -189,7 +199,7 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
       });
     }
 
-    const late = Boolean(request && (request.status === 'expired' || new Date(request.expires_at).getTime() < Date.now()));
+    const late = Boolean(request && (request.status === 'expired' || paymentReceivedAt > requestExpiresAt));
     const amountMismatch = Boolean(request && !amountMatches);
     if (late && request.status === 'pending') {
       await c.query("UPDATE add_balance_requests SET status='expired',updated_at=NOW() WHERE id=$1 AND status='pending'", [request.id]);
@@ -197,8 +207,8 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
     const automaticCreditDisabled = Boolean(!autoDepositEnabled && request && amountMatches && request.status === 'pending' && new Date(request.expires_at).getTime() >= Date.now());
     const eventStatus = (late || amountMismatch || automaticCreditDisabled) ? 'matched_pending_review' : 'unmatched';
     const inserted = await c.query(
-      "INSERT INTO sms_bridge_events(payment_method,transaction_id,sender_number,amount,raw_message,status,request_id,review_note) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id",
-      [payment.method, payment.trxId, payment.payer, payment.amount, payment.raw, eventStatus, request?.id || null, amountMismatch ? ('Amount mismatch: requested Tk ' + Number(request.requested_amount ?? request.amount).toFixed(2) + ', SMS Tk ' + Number(payment.amount).toFixed(2)) : null]
+      "INSERT INTO sms_bridge_events(payment_method,transaction_id,sender_number,amount,raw_message,status,request_id,review_note,received_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,to_timestamp($9::double precision / 1000.0)) RETURNING id",
+      [payment.method, payment.trxId, payment.payer, payment.amount, payment.raw, eventStatus, request?.id || null, amountMismatch ? ('Amount mismatch: requested Tk ' + Number(request.requested_amount ?? request.amount).toFixed(2) + ', SMS Tk ' + Number(payment.amount).toFixed(2)) : null, payment.receivedAt]
     );
     await c.query('COMMIT');
     void notifyAdmin({ event: 'Add Balance SMS needs review', amount: Number(payment.amount), message: payment.method + ' SMS needs review. TxID: ' + payment.trxId + ', sender: ' + payment.payer + ', amount: Tk ' + Number(payment.amount).toFixed(2) + ', status: ' + eventStatus }).catch(() => {});
