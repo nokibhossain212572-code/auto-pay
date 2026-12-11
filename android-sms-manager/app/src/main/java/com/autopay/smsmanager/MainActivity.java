@@ -33,8 +33,11 @@ import java.util.LinkedHashMap;
 public class MainActivity extends Activity {
     private EditText pairCode;
     private TextView state, count, history, diagnostics;
-    private LinearLayout smsList;
+    private LinearLayout smsList, requestList;
+    private TextView requestSummary;
     private Switch listener;
+    private volatile boolean serverRefreshInProgress = false;
+    private long lastServerRefreshAt = 0L;
     private boolean updatingSwitch = false;
     private static final int SMS_PERMISSION = 41;
     private ScrollView mainScroll;
@@ -119,6 +122,8 @@ public class MainActivity extends Activity {
                 history.setText(SmsQueue.historyText(MainActivity.this));
                 loadInbox();
                 diagnostics.setText(runtimeDiagnostic());
+                if (TokenVault.get(MainActivity.this) != null &&
+                    System.currentTimeMillis() - lastServerRefreshAt >= 8000L) refreshData();
                 uiHandler.postDelayed(this, 3000);
             }
         }
@@ -286,6 +291,22 @@ public class MainActivity extends Activity {
         subtitle.setLineSpacing(dp(2), 1f);
         hero.addView(subtitle);
         
+
+        LinearLayout requestsCard = card(root);
+        requestsCard.addView(text("Mini App Add Balance Requests", 18, ink, true));
+        TextView requestHint = text("Mini App-এ Submit করা Request এখানে স্বয়ংক্রিয়ভাবে দেখা যাবে।", 12, muted, false);
+        requestHint.setPadding(0, dp(4), 0, dp(8));
+        requestsCard.addView(requestHint);
+        LinearLayout requestHead = new LinearLayout(this);
+        requestHead.setGravity(Gravity.CENTER_VERTICAL);
+        requestSummary = text("Request লোড হচ্ছে…", 13, green, true);
+        requestHead.addView(requestSummary, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView refreshRequests = text("Refresh", 13, green, true);
+        refreshRequests.setOnClickListener(v -> refreshData());
+        requestHead.addView(refreshRequests);
+        requestsCard.addView(requestHead);
+        requestList = column();
+        requestsCard.addView(requestList);
 
         LinearLayout inbox = card(root);
         inboxSection = inbox;
@@ -710,6 +731,9 @@ public class MainActivity extends Activity {
     }
 
     private void refreshData() {
+        if (TokenVault.get(this) == null || serverRefreshInProgress) return;
+        serverRefreshInProgress = true;
+        lastServerRefreshAt = System.currentTimeMillis();
         new Thread(() -> {
             try {
                 JSONObject c = ApiClient.get(this, "/api/sms-bridge/requests/count");
@@ -717,6 +741,7 @@ public class MainActivity extends Activity {
                 JSONObject h = ApiClient.get(this, "/api/sms-bridge/history");
                 StringBuilder out = new StringBuilder("MINI APP SUBMITTED REQUESTS\n");
                 JSONArray requests = submitted.optJSONArray("requests");
+                JSONArray displayRequests = requests == null ? new JSONArray() : requests;
                 if (requests != null) for (int i = 0; i < requests.length(); i++) {
                     JSONObject r = requests.optJSONObject(i);
                     out.append(r.optString("status")).append(" | ")
@@ -740,6 +765,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     count.setText("Active Requests: " + c.optInt("active_requests")
                         + "  |  Admin Review: " + c.optInt("awaiting_verification"));
+                    renderMiniAppRequests(displayRequests);
                     history.setText(result);
                     diagnostics.setText(diagnostic);
                 });
@@ -747,10 +773,68 @@ public class MainActivity extends Activity {
                 String diagnostic = runtimeDiagnostic();
                 runOnUiThread(() -> {
                     diagnostics.setText(diagnostic + "\nAPI Refresh Error: " + e.getMessage());
-                    toast("Refresh ব্যর্থ: " + e.getMessage());
+                    if (requestSummary != null && requestList != null && requestList.getChildCount() == 0)
+                        requestSummary.setText("Request লোড হয়নি — Pairing / Internet পরীক্ষা করুন");
                 });
+            } finally {
+                serverRefreshInProgress = false;
             }
         }, "refresh-data").start();
+    }
+
+    private void renderMiniAppRequests(JSONArray requests) {
+        if (requestList == null) return;
+        requestList.removeAllViews();
+        int active = 0;
+        if (requests != null) {
+            for (int i = 0; i < requests.length() && i < 30; i++) {
+                JSONObject r = requests.optJSONObject(i);
+                if (r == null) continue;
+                String status = r.optString("status", "unknown");
+                if ("pending".equalsIgnoreCase(status) &&
+                    parseDateMillis(r.optString("expires_at")) > System.currentTimeMillis()) active++;
+                LinearLayout item = column();
+                item.setPadding(dp(12), dp(11), dp(12), dp(11));
+                item.setBackground(shape(Color.rgb(246, 249, 252), Color.rgb(232, 237, 243)));
+                TextView title = text(r.optString("payment_method", "Payment") + "  |  Tk " +
+                    r.optString("requested_amount", "0"), 15, ink, true);
+                item.addView(title);
+                TextView details = text("Sender: " + r.optString("sender_number", "—") +
+                    "\nStatus: " + requestStatusLabel(status) +
+                    "\nসময়: " + formatRequestTime(r.optString("created_at")) +
+                    (r.optString("transaction_id").isEmpty() ? "" : "\nTrxID: " + r.optString("transaction_id")),
+                    12, muted, false);
+                details.setPadding(0, dp(5), 0, 0);
+                item.addView(details);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                lp.bottomMargin = dp(8);
+                requestList.addView(item, lp);
+            }
+        }
+        if (requestList.getChildCount() == 0)
+            requestList.addView(text("এখনো Mini App থেকে কোনো Add Balance Request আসেনি।", 13, muted, false));
+        requestSummary.setText(active + " টি Active Request  •  মোট " + requestList.getChildCount() + " টি");
+    }
+
+    private long parseDateMillis(String value) {
+        try { return java.time.OffsetDateTime.parse(value).toInstant().toEpochMilli(); }
+        catch (Exception ignored) {
+            try { return java.time.Instant.parse(value).toEpochMilli(); }
+            catch (Exception ignoredAgain) { return 0L; }
+        }
+    }
+
+    private String formatRequestTime(String value) {
+        long at = parseDateMillis(value);
+        return at > 0 ? DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(at)) : "সময় পাওয়া যায়নি";
+    }
+
+    private String requestStatusLabel(String status) {
+        if ("pending".equalsIgnoreCase(status)) return "অপেক্ষমাণ";
+        if ("successful".equalsIgnoreCase(status)) return "সফল";
+        if ("expired".equalsIgnoreCase(status)) return "সময় শেষ";
+        if ("rejected".equalsIgnoreCase(status)) return "বাতিল";
+        return status;
     }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
