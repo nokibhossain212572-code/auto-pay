@@ -51,6 +51,14 @@ public class SmsReceiver extends BroadcastReceiver {
             context.checkSelfPermission(android.Manifest.permission.READ_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
         android.database.Cursor cursor = null;
         try {
+            // On the first launch after an app update, rescan recent inbox SMS once.
+            // This re-sends previously queued events so the server can correct their
+            // original receive timestamps; provider transaction IDs remain idempotent.
+            int appVersion = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionCode;
+            SharedPreferences queuePrefs = context.getSharedPreferences("sms_queue", Context.MODE_PRIVATE);
+            if (queuePrefs.getInt("inbox_rescan_version", 0) != appVersion) {
+                queuePrefs.edit().remove("seen").putInt("inbox_rescan_version", appVersion).apply();
+            }
             long since = System.currentTimeMillis() - 24L * 60L * 60L * 1000L;
             cursor = context.getContentResolver().query(
                 android.provider.Telephony.Sms.Inbox.CONTENT_URI,
