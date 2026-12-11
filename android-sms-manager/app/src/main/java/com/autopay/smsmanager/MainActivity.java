@@ -18,6 +18,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import android.view.View;
 import android.widget.*;
 import org.json.JSONObject;
@@ -35,6 +39,7 @@ public class MainActivity extends Activity {
     private static final int SMS_PERMISSION = 41;
     private ScrollView mainScroll;
     private View pairingSection, listenerSection, statusSection, diagnosticsSection, inboxSection, historySection;
+    private final TextView[] navItems = new TextView[5];
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private final int ink = Color.rgb(16, 31, 54);
     private final int muted = Color.rgb(105, 121, 143);
@@ -121,7 +126,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) getWindow().setDecorFitsSystemWindows(true);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         buildUi();
         loadSettings();
         SmsQueue.migrateLegacyQueue(this);
@@ -209,23 +214,26 @@ public class MainActivity extends Activity {
         LinearLayout shell = column();
         shell.setBackgroundColor(page);
         shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        HorizontalScrollView navScroll = new HorizontalScrollView(this);
-        navScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER_VERTICAL);
-        nav.setPadding(dp(8), dp(7), dp(8), dp(7));
+        nav.setPadding(dp(4), dp(5), dp(4), dp(5));
         nav.setBackgroundColor(Color.WHITE);
         addNav(nav, "SMS", 0);
         addNav(nav, "Pairing", 1);
-        addNav(nav, "Auto Forward", 2);
+        addNav(nav, "Forward", 2);
         addNav(nav, "Status", 3);
         addNav(nav, "More", 4);
-        navScroll.addView(nav);
-        shell.addView(navScroll, new LinearLayout.LayoutParams(-1, dp(58)));
+        shell.addView(nav, new LinearLayout.LayoutParams(-1, dp(58)));
         setContentView(shell);
+        ViewCompat.setOnApplyWindowInsetsListener(shell, (view, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+            view.setPadding(0, bars.top, 0, bars.bottom);
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(shell);
         getWindow().setStatusBarColor(Color.rgb(10, 31, 61));
         getWindow().setNavigationBarColor(Color.WHITE);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
 
         LinearLayout hero = column();
         hero.setPadding(dp(18), dp(12), dp(18), dp(13));
@@ -370,18 +378,16 @@ public class MainActivity extends Activity {
 
 
     private void addNav(LinearLayout nav, String label, int target) {
-        TextView item = text(label, 13, ink, true);
+        TextView item = text(label, 11, muted, true);
         item.setGravity(Gravity.CENTER);
-        item.setPadding(dp(13), dp(9), dp(13), dp(9));
-        item.setBackground(shape(Color.rgb(239, 247, 244), 0));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(40));
-        lp.setMargins(dp(4), 0, dp(4), 0);
+        item.setSingleLine(true);
+        item.setPadding(dp(2), dp(9), dp(2), dp(9));
+        item.setBackground(shape(Color.rgb(246, 248, 250), 0));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+        lp.setMargins(dp(2), 0, dp(2), 0);
         nav.addView(item, lp);
-        item.setOnClickListener(v -> {
-            View section = target == 0 ? smsList : target == 1 ? pairingSection :
-                target == 2 ? listenerSection : target == 3 ? statusSection : diagnosticsSection;
-            showPage(target);
-        });
+        navItems[target] = item;
+        item.setOnClickListener(v -> showPage(target));
     }
 
 
@@ -391,6 +397,12 @@ public class MainActivity extends Activity {
             if (pages[i] != null) pages[i].setVisibility(i == target ? View.VISIBLE : View.GONE);
         }
         if (historySection != null) historySection.setVisibility(target == 4 ? View.VISIBLE : View.GONE);
+        for (int i = 0; i < navItems.length; i++) {
+            if (navItems[i] != null) {
+                navItems[i].setTextColor(i == target ? green : muted);
+                navItems[i].setBackground(shape(i == target ? Color.rgb(226, 245, 238) : Color.rgb(246, 248, 250), 0));
+            }
+        }
         if (mainScroll != null) mainScroll.smoothScrollTo(0, 0);
         if (target == 0) loadInbox();
     }
