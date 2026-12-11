@@ -26,11 +26,10 @@ public class SmsReceiver extends BroadcastReceiver {
 
     public static void processIncoming(Context context, SmsMessage[] messages) {
         SmsQueue.recordBroadcast(context);
-        SharedPreferences p = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
-        if (!p.getBoolean("listener_enabled", false)) { SmsQueue.recordIgnored(context, "Listener বন্ধ"); return; }
-        if (TokenVault.get(context) == null) { SmsQueue.recordIgnored(context, "ফোন Pair করা নেই"); return; }
-
-        if (messages == null || messages.length == 0) { SmsQueue.recordIgnored(context, "SMS-এর PDU পাওয়া যায়নি"); return; }
+        if (messages == null || messages.length == 0) {
+            SmsQueue.recordIgnored(context, "SMS-এর PDU পাওয়া যায়নি");
+            return;
+        }
         StringBuilder text = new StringBuilder();
         String origin = "";
         for (SmsMessage m : messages) {
@@ -38,21 +37,54 @@ public class SmsReceiver extends BroadcastReceiver {
             if (origin.isEmpty() && m.getOriginatingAddress() != null) origin = m.getOriginatingAddress();
             text.append(m.getMessageBody()).append('\n');
         }
-        String raw = text.toString().trim();
+        queuePaymentSms(context, origin, text.toString().trim());
+    }
+
+    // Scan previously received inbox messages too. This covers payments that
+    // arrived before the customer opened the Mini App and created a request.
+    public static void scanRecentInbox(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
+        if (!prefs.getBoolean("listener_enabled", false) || TokenVault.get(context) == null ||
+            context.checkSelfPermission(android.Manifest.permission.READ_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        android.database.Cursor cursor = null;
+        try {
+            long since = System.currentTimeMillis() - 24L * 60L * 60L * 1000L;
+            cursor = context.getContentResolver().query(
+                android.provider.Telephony.Sms.Inbox.CONTENT_URI,
+                new String[]{android.provider.Telephony.Sms.ADDRESS, android.provider.Telephony.Sms.BODY, android.provider.Telephony.Sms.DATE},
+                android.provider.Telephony.Sms.DATE + ">=?",
+                new String[]{String.valueOf(since)},
+                android.provider.Telephony.Sms.DATE + " DESC LIMIT 500"
+            );
+            if (cursor == null) return;
+            int addressCol = cursor.getColumnIndex(android.provider.Telephony.Sms.ADDRESS);
+            int bodyCol = cursor.getColumnIndex(android.provider.Telephony.Sms.BODY);
+            while (cursor.moveToNext()) {
+                String address = addressCol >= 0 ? cursor.getString(addressCol) : "";
+                String body = bodyCol >= 0 ? cursor.getString(bodyCol) : "";
+                if (body != null && !body.trim().isEmpty()) queuePaymentSms(context, address, body);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Could not scan recent SMS inbox", e);
+            SmsQueue.recordIgnored(context, "পুরোনো SMS scan করা যায়নি: " + e.getClass().getSimpleName());
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+    }
+
+    private static void queuePaymentSms(Context context, String origin, String raw) {
+        SharedPreferences p = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
+        if (!p.getBoolean("listener_enabled", false)) { SmsQueue.recordIgnored(context, "Listener বন্ধ"); return; }
+        if (TokenVault.get(context) == null) { SmsQueue.recordIgnored(context, "ফোন Pair করা নেই"); return; }
+        if (raw == null || raw.trim().isEmpty()) return;
         String source = (origin + " " + raw).toLowerCase(Locale.ROOT);
         String provider = source.contains("nagad") ? "Nagad" : (source.contains("bkash") ? "bKash" :
             (isNagadTemplate(raw) ? "Nagad" : (isBkashTemplate(raw) ? "bKash" : "")));
-        if (!isRelevant(raw)) { SmsQueue.recordIgnored(context, "এটি incoming money SMS নয়"); return; }
-        if (provider.isEmpty()) { SmsQueue.recordIgnored(context, "bKash/Nagad format শনাক্ত হয়নি"); return; }
-
+        if (!isRelevant(raw)) return;
+        if (provider.isEmpty()) return;
         String trx = transactionId(raw);
-        if (trx.isEmpty()) {
-            Log.w(TAG, "Incoming payment-looking SMS did not contain a transaction ID");
-            SmsQueue.recordIgnored(context, "SMS-এ TrxID/TxnID পাওয়া যায়নি");
-            return;
-        }
+        if (trx.isEmpty()) return;
         if (!SmsQueue.recordQueued(context, provider, raw, trx)) return;
-
         Data data = new Data.Builder().putString("provider", provider)
             .putString("raw_message", raw).putString("transaction_id", trx).build();
         Constraints constraints = new Constraints.Builder()
@@ -62,8 +94,7 @@ public class SmsReceiver extends BroadcastReceiver {
             .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS)
             .build();
         WorkManager.getInstance(context).enqueueUniqueWork(
-            "mfs-sms-serial-queue",
-            ExistingWorkPolicy.APPEND_OR_REPLACE, work);
+            "mfs-sms-serial-queue", ExistingWorkPolicy.APPEND_OR_REPLACE, work);
     }
 
     private static boolean isNagadTemplate(String raw) {
