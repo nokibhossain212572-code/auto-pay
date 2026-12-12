@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const { pool } = require('../db');
 const { auth } = require('../middleware/auth');
-const { notifyAdmin } = require('../services/notifications');
+const { notifyAdmin } = require('../services/notifications');\n\nfunction transactionReferences(method, trxId) {\n  const id = String(trxId || '').trim().toUpperCase();\n  return ['MFS-TXN-' + id, 'MFS-NAGAD-' + id, 'MFS-BKASH-' + id];\n}
 
 const normalizePhone = value => String(value || '').replace(/[^0-9]/g, '').slice(-11);
 const validPhone = value => /^01[3-9]\d{8}$/.test(value);
