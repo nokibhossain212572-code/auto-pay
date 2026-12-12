@@ -52,17 +52,23 @@ public class SmsReceiver extends BroadcastReceiver {
     // Scan previously received inbox messages for up to 30 days. This covers payments that
     // arrived before the customer opened the Mini App and created a request.
     public static int scanRecentInbox(Context context) {
-        return scanInbox(context, null, null, null, false);
+        return scanInbox(context, null, null, null, false, false);
+    }
+
+    // Fast path for the foreground monitor / SMS Inbox ContentObserver.
+    // It checks only recent messages and sends unseen payment SMS directly.
+    public static int scanRecentInboxFast(Context context) {
+        return scanInbox(context, null, null, null, false, true);
     }
 
     // Called when the SMS device sees a newly submitted Add Balance request.
     // Replays only old Inbox payments with the exact method + sender + amount.
     public static int scanRecentInboxForRequest(Context context, String method, String sender, String amount) {
-        return scanInbox(context, method, sender, amount, true);
+        return scanInbox(context, method, sender, amount, true, false);
     }
 
     private static int scanInbox(Context context, String targetMethod, String targetSender,
-                                  String targetAmount, boolean forceReplay) {
+                                  String targetAmount, boolean forceReplay, boolean directDelivery) {
         SharedPreferences prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
         if (!prefs.getBoolean("listener_enabled", false) || TokenVault.get(context) == null ||
             context.checkSelfPermission(android.Manifest.permission.READ_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return 0;
@@ -70,13 +76,15 @@ public class SmsReceiver extends BroadcastReceiver {
         int scanned = 0;
         int matched = 0;
         try {
-            long since = System.currentTimeMillis() - 30L * 24L * 60L * 60L * 1000L;
+            long since = System.currentTimeMillis() - (directDelivery
+                ? 24L * 60L * 60L * 1000L
+                : 30L * 24L * 60L * 60L * 1000L);
             cursor = context.getContentResolver().query(
                 android.provider.Telephony.Sms.Inbox.CONTENT_URI,
                 new String[]{android.provider.Telephony.Sms.ADDRESS, android.provider.Telephony.Sms.BODY, android.provider.Telephony.Sms.DATE},
                 android.provider.Telephony.Sms.DATE + ">=?",
                 new String[]{String.valueOf(since)},
-                android.provider.Telephony.Sms.DATE + " DESC LIMIT 5000"
+                android.provider.Telephony.Sms.DATE + (directDelivery ? " DESC LIMIT 100" : " DESC LIMIT 5000")
             );
             if (cursor == null) {
                 SmsQueue.recordIgnored(context, "SMS Inbox query পাওয়া যায়নি");
@@ -93,7 +101,7 @@ public class SmsReceiver extends BroadcastReceiver {
                 if (body == null || body.trim().isEmpty()) continue;
                 if (forceReplay && !matchesRequest(address, body, targetMethod, targetSender, targetAmount)) continue;
                 int before = SmsQueue.pendingCount(context);
-                queuePaymentSms(context, address, body, receivedAtMs, forceReplay);
+                queuePaymentSms(context, address, body, receivedAtMs, forceReplay, directDelivery);
                 if (SmsQueue.pendingCount(context) > before) matched++;
             }
             SmsQueue.recordScan(context, scanned, matched, forceReplay);
