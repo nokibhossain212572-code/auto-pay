@@ -5568,7 +5568,7 @@ function renderHistoryBody(bodyEl) {
                           '<a id="apSupportFooterLink" href="https://t.me/' + encodeURIComponent(handle) + '" target="_blank" rel="noopener noreferrer" class="rounded-lg px-3 py-2 border border-stone-200 dark:border-[#253859] bg-white dark:bg-[#090E1A] flex items-center justify-between gap-2"><span class="flex items-center gap-2 min-w-0"><span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span><span class="text-[11px] font-bold text-zinc-900 dark:text-white">Contact Our Manager</span><span class="text-[10px] text-zinc-500 dark:text-[#94A3B8] truncate">· @' + esc(handle) + ' · সরাসরি টেলিগ্রাম সাপোর্ট</span></span><span class="text-xs font-bold text-zinc-500">↗</span></a>' +
                         '</div>' +
                       '</section>' +
-                      '<div id="apDetailModal" class="hidden rounded-xl border border-stone-200 dark:border-[#253859] bg-white dark:bg-[#090E1A] p-3.5 space-y-2"><div class="flex items-center justify-between"><h3 class="text-xs font-extrabold text-zinc-900 dark:text-white">টিকেটের বিবরণ</h3><button type="button" id="apCloseDetail" class="text-xs font-bold text-zinc-500">বন্ধ করুন ×</button></div><p class="text-[11px] text-zinc-500">বাস্তব টিকেট সংরক্ষণ চালু হলে এখানে তার বিবরণ দেখা যাবে।</p></div>' +
+                      '<div id="apDetailModal" class="hidden fixed inset-0 z-[90] bg-black/55 flex flex-col justify-end p-3"><div class="rounded-2xl border border-stone-200 dark:border-[#253859] bg-white dark:bg-[#090E1A] p-4 space-y-3 shadow-2xl"><div class="flex items-center justify-between pb-2 border-b border-stone-200 dark:border-[#253859]"><div class="flex items-center gap-2"><span id="apDetailId" class="px-2 py-1 rounded bg-stone-100 dark:bg-[#16233A] text-xs font-extrabold text-zinc-900 dark:text-white">টিকেট আইডি</span><span id="apDetailStatus" class="px-2 py-1 rounded bg-amber-500/10 text-amber-600 text-[10px] font-bold">স্ট্যাটাস</span></div><button type="button" id="apCloseDetail" class="w-7 h-7 rounded-lg bg-stone-100 dark:bg-[#16233A] text-zinc-600 dark:text-white">×</button></div><div><p class="text-[10px] text-zinc-500">সমস্যার ধরন</p><p id="apDetailCat" class="text-[12.5px] font-extrabold text-zinc-900 dark:text-white"></p></div><div><p class="text-[10px] text-zinc-500">সমস্যার বিস্তারিত</p><p id="apDetailBody" class="text-[11.5px] text-zinc-700 dark:text-[#CBD5E1] bg-stone-50 dark:bg-[#16233A] p-3 rounded-xl mt-1"></p></div><div class="rounded-xl p-3 border border-sky-200 dark:border-sky-900/60 bg-sky-50 dark:bg-sky-950/20"><div class="flex items-center justify-between mb-1"><span class="text-[10px] font-extrabold text-sky-700 dark:text-sky-300">সাপোর্ট আপডেট</span><span id="apDetailTime" class="text-[9px] text-zinc-500"></span></div><p id="apDetailNote" class="text-[11px] text-zinc-700 dark:text-[#CBD5E1]">বাস্তব টিকেটের আপডেট এখানে দেখা যাবে।</p></div><button type="button" id="apCloseDetailBottom" class="w-full py-2 rounded-xl bg-zinc-950 dark:bg-[#E04F2B] text-white text-xs font-bold">বন্ধ করুন</button></div></div>' +
                     '</div>';
 
                 var trigger = document.getElementById('apIssueTrigger');
@@ -5657,10 +5657,13 @@ function renderHistoryBody(bodyEl) {
                     openTelegramManagerChat(handle, draft);
                 });
                 var closeDetail = document.getElementById('apCloseDetail');
-                if (closeDetail) closeDetail.addEventListener('click', function () {
+                var closeDetailBottom = document.getElementById('apCloseDetailBottom');
+                function hideSupportTicketDetail() {
                     var detail = document.getElementById('apDetailModal');
                     if (detail) detail.classList.add('hidden');
-                });
+                }
+                if (closeDetail) closeDetail.addEventListener('click', hideSupportTicketDetail);
+                if (closeDetailBottom) closeDetailBottom.addEventListener('click', hideSupportTicketDetail);
             }
 
             function renderReferralBody(bodyEl) {
