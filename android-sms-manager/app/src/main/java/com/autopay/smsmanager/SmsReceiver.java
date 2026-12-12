@@ -120,7 +120,7 @@ public class SmsReceiver extends BroadcastReceiver {
     private static boolean isNagadTemplate(String raw) {
         String x = raw == null ? "" : raw.toLowerCase(Locale.ROOT);
         return (x.contains("money received") || x.contains("cash in received")) &&
-            x.contains("amount") && x.contains("sender") && (x.contains("txnid") || x.contains("txn id") || x.contains("trx id") || x.contains("transaction id"));
+            x.contains("amount") && (x.contains("sender") || x.contains("uddokta")) && (x.contains("txnid") || x.contains("txn id") || x.contains("trx id") || x.contains("transaction id"));
     }
 
     private static boolean isBkashTemplate(String raw) {
