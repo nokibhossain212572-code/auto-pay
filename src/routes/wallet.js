@@ -51,7 +51,7 @@ router.post('/deposit', (_req, res) => res.status(410).json({
 router.post('/cashouts',async(req,res,next)=>{let c;try{
  const method=String(req.body.method||''),phone=String(req.body.phone||''),amount=money(req.body.amount),key=String(req.headers['idempotency-key']||req.body.idempotencyKey||'').trim();
  if(!['bKash','Nagad'].includes(method))return res.status(400).json({error:'Choose bKash or Nagad'});
- if(!/^01[3-9]\\d{8}$/.test(phone))return res.status(400).json({error:'Enter a valid Bangladesh mobile number'});
+ if(!/^01[3-9]\d{8}$/.test(phone))return res.status(400).json({error:'Enter a valid Bangladesh mobile number'});
  if(key.length<8||key.length>100)return res.status(400).json({error:'A unique Idempotency-Key is required'});
  c=await pool.connect();await c.query('BEGIN');
  const feature=await c.query("SELECT enabled,payload FROM admin_content WHERE kind='features' AND content_key='cashOut' LIMIT 1");
