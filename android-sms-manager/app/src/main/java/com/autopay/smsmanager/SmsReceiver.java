@@ -56,8 +56,14 @@ public class SmsReceiver extends BroadcastReceiver {
             // original receive timestamps; provider transaction IDs remain idempotent.
             int appVersion = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionCode;
             SharedPreferences queuePrefs = context.getSharedPreferences("sms_queue", Context.MODE_PRIVATE);
-            if (queuePrefs.getInt("inbox_rescan_version", 0) != appVersion) {
-                queuePrefs.edit().remove("seen").putInt("inbox_rescan_version", appVersion).apply();
+            long lastRescanAt = queuePrefs.getLong("inbox_rescan_at", 0L);
+            // Re-scan after the user returns to the SMS app, so an old Inbox
+            // payment can be reconciled with a newly-created Mini App request.
+            if (queuePrefs.getInt("inbox_rescan_version", 0) != appVersion ||
+                System.currentTimeMillis() - lastRescanAt > 2L * 60L * 1000L) {
+                queuePrefs.edit().remove("seen")
+                    .putInt("inbox_rescan_version", appVersion)
+                    .putLong("inbox_rescan_at", System.currentTimeMillis()).apply();
             }
             long since = System.currentTimeMillis() - 24L * 60L * 60L * 1000L;
             cursor = context.getContentResolver().query(
@@ -125,7 +131,7 @@ public class SmsReceiver extends BroadcastReceiver {
 
     private static String transactionId(String raw) {
         java.util.regex.Matcher m = java.util.regex.Pattern
-            .compile("(?i)(?:TrxID|TxnID|Transaction\\s*ID)\\s*[: ]\\s*([A-Z0-9_-]{4,40})")
+            .compile("(?i)(?:Trx\\s*ID|Txn\\s*ID|Transaction\\s*ID)\\s*[:：#=\\-]?\\s*([A-Z0-9][A-Z0-9_-]{3,39})")
             .matcher(raw == null ? "" : raw);
         return m.find() ? m.group(1).toUpperCase(Locale.ROOT) : "";
     }
