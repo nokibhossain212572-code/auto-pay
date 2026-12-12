@@ -105,7 +105,7 @@ function parseMoneySms(body) {
   if (!/(you have received|money received|cash\s*in\s*received)/i.test(raw)) return null;
 
   const amountMatch = raw.match(/(?:received\s+Tk|Amount\s*:\s*Tk|Cash\s*In\s*Received\.?\s*Amount\s*:\s*Tk)\s*([\d,]+(?:\.\d{1,2})?)/i);
-  const trxMatch = raw.match(/(?:TrxID|TxnID|Transaction\s*ID)\s*[: ]\s*([A-Z0-9_-]{4,40})/i);
+  const trxMatch = raw.match(/(?:Trx\s*ID|Txn\s*ID|Transaction\s*ID)\s*[:：#=\-]?\s*([A-Z0-9][A-Z0-9_-]{3,39})/i);
   const payerMatch = raw.match(/(?:from|sender)\s*[: ]?\s*(01[3-9]\d{8})/i);
   const payer = String(payerMatch?.[1] || body.payer_number || '').replace(/\D/g, '').slice(-11);
   const amount = Number(String(amountMatch?.[1] || '').replace(/,/g, ''));
@@ -129,18 +129,53 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
   try {
     await c.query('BEGIN');
     const prior = await c.query(
-      'SELECT id,status,request_id FROM sms_bridge_events WHERE payment_method=$1 AND transaction_id=$2 FOR UPDATE',
+      'SELECT id,status,request_id,amount,sender_number,received_at FROM sms_bridge_events WHERE payment_method=$1 AND transaction_id=$2 FOR UPDATE',
       [payment.method, payment.trxId]
     );
     if (prior.rows[0]) {
-      // An app update may re-submit an older Inbox SMS with its real receive time.
-      // Correct only uncredited events; never alter or re-credit a completed transaction.
+      // A previously forwarded Inbox SMS may become eligible when the user
+      // creates a matching Add Balance request later. Never re-credit a
+      // completed TxID; only reconcile an uncredited event to an exact match.
+      const event = prior.rows[0];
       await c.query(
         "UPDATE sms_bridge_events SET received_at=LEAST(received_at,to_timestamp($2::double precision / 1000.0)) WHERE id=$1 AND status IN ('received','unmatched','matched_pending_review')",
-        [prior.rows[0].id, payment.receivedAt]
+        [event.id, payment.receivedAt]
       );
+      if (event.status !== 'credited' && Number(event.amount) === Number(payment.amount) &&
+          String(event.sender_number || '') === payment.payer) {
+        const match = await c.query(
+          "SELECT id,user_id,requested_amount FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND requested_amount=$3 AND status='pending' AND expires_at>NOW() AND created_at BETWEEN to_timestamp($4::double precision / 1000.0)-INTERVAL '24 hours' AND NOW()+INTERVAL '1 minute' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+          [payment.method, payment.payer, payment.amount, payment.receivedAt]
+        );
+        if (match.rows[0]) {
+          const settingQ = await c.query("SELECT enabled,payload FROM admin_content WHERE kind='features' AND content_key='autoDeposit' LIMIT 1");
+          const setting = settingQ.rows[0];
+          const enabled = !setting || (setting.enabled && setting.payload?.enabled !== false);
+          const reference = ('MFS-' + payment.method.toUpperCase() + '-' + payment.trxId).slice(0, 120);
+          const priorCredit = await c.query('SELECT id FROM wallet_transactions WHERE reference=$1 LIMIT 1', [reference]);
+          if (enabled && !priorCredit.rows[0]) {
+            const wallet = await c.query('UPDATE wallets SET balance=balance+$1,updated_at=NOW() WHERE user_id=$2 RETURNING balance', [payment.amount, match.rows[0].user_id]);
+            if (!wallet.rows[0]) throw new Error('Wallet not found for previously received SMS');
+            await c.query(
+              "INSERT INTO wallet_transactions(user_id,type,direction,amount,balance_after,reference,status,description,metadata) VALUES($1,'deposit','credit',$2,$3,$4,'successful',$5,$6::jsonb)",
+              [match.rows[0].user_id, payment.amount, wallet.rows[0].balance, reference, payment.method + ' earlier Inbox SMS matched Add Balance', JSON.stringify({ smsBridgeEventId: event.id, transactionId: payment.trxId, senderNumber: payment.payer, automaticSmsMatch: true, previouslyForwarded: true, deviceId: req.smsDevice.id })]
+            );
+            await c.query(
+              "UPDATE sms_bridge_events SET status='credited',request_id=$1,review_note='Previously forwarded SMS reconciled to a new exact sender and amount Add Balance request.' WHERE id=$2 AND status IN ('received','unmatched','matched_pending_review')",
+              [match.rows[0].id, event.id]
+            );
+            await c.query(
+              "UPDATE add_balance_requests SET status='successful',amount=$1,transaction_id=$2,credited_at=NOW(),updated_at=NOW() WHERE id=$3",
+              [payment.amount, payment.trxId, match.rows[0].id]
+            );
+            await c.query('COMMIT');
+            void notifyAdmin({ event: 'Earlier SMS automatically credited', amount: Number(payment.amount), message: payment.method + ' earlier Inbox SMS matched new Add Balance request. TxID: ' + payment.trxId }).catch(() => {});
+            return res.status(201).json({ ok: true, duplicate: true, verified: true, matched: true, credited: true, status: 'SUCCESSFUL', transaction_id: payment.trxId, balance: Number(wallet.rows[0].balance), message: 'Previously received SMS matched and credited.' });
+          }
+        }
+      }
       await c.query('COMMIT');
-      return res.json({ ok: true, duplicate: true, credited: prior.rows[0].status === 'credited', status: prior.rows[0].status });
+      return res.json({ ok: true, duplicate: true, credited: event.status === 'credited', status: event.status });
     }
 
     // Prefer a currently active five-minute request. If it has expired,
