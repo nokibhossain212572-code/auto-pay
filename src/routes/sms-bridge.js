@@ -303,7 +303,7 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
 router.get('/requests/list', deviceAuth, async (_req, res, next) => {
   try {
     const q = await pool.query(
-      "SELECT payment_method,sender_number,requested_amount,status,created_at,expires_at,transaction_id,amount FROM add_balance_requests WHERE created_at>=NOW()-INTERVAL '24 hours' ORDER BY created_at DESC LIMIT 50"
+      "SELECT id,payment_method,sender_number,requested_amount,status,created_at,expires_at,transaction_id,amount FROM add_balance_requests WHERE created_at>=NOW()-INTERVAL '30 days' ORDER BY created_at DESC LIMIT 100"
     );
     res.json({ ok: true, requests: q.rows });
   } catch (e) { next(e); }
