@@ -8,7 +8,7 @@ import java.nio.charset.StandardCharsets;
 final class ApiClient {
     static final String BASE = "https://auto-pay-pro-api.nokibhossain212572.workers.dev";
     static JSONObject post(Context c, String path, JSONObject body, boolean paired) throws Exception { return request(c,"POST",path,body,paired,12000,20000); }
-    static JSONObject postFast(Context c, String path, JSONObject body, boolean paired) throws Exception { return request(c,"POST",path,body,paired,2500,5000); }
+    static JSONObject postFast(Context c, String path, JSONObject body, boolean paired) throws Exception { return request(c,"POST",path,body,paired,1500,3500); }
     static JSONObject get(Context c, String path) throws Exception { return request(c,"GET",path,null,true,12000,20000); }
     private static JSONObject request(Context c,String method,String path,JSONObject body,boolean paired,int connectTimeout,int readTimeout) throws Exception {
         HttpURLConnection conn=(HttpURLConnection)new URL(BASE+path).openConnection();
