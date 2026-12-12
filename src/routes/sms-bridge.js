@@ -217,8 +217,7 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
     // request's original five-minute lifetime, remains eligible after request expiry.
     const withinWindow = Boolean(autoDepositEnabled && request && amountMatches &&
       ['pending', 'expired'].includes(request.status) &&
-      paymentReceivedAt <= requestExpiresAt &&
-      (paymentReceivedAt <= requestCreatedAt || paymentReceivedAt >= requestCreatedAt));
+      paymentReceivedAt <= requestExpiresAt);
 
     if (withinWindow) {
       const reference = transactionReferences(payment.method, payment.trxId)[0];
