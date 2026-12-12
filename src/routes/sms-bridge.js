@@ -112,10 +112,10 @@ function parseMoneySms(body) {
   const trxId = String(trxMatch?.[1] || '').toUpperCase();
   if (!/^01[3-9]\d{8}$/.test(payer) || !Number.isFinite(amount) || amount <= 0 || amount > 1000000 || !/^[A-Z0-9_-]{4,40}$/.test(trxId)) return null;
   // Preserve the provider SMS timestamp when the Android inbox is scanned later.
-  // Only accept a plausible timestamp from the paired device (last 24h, not future).
+  // Accept genuine Inbox timestamps for up to 30 days so older payments can be reconciled.
   const now = Date.now();
   const suppliedAt = Number(body.received_at_ms);
-  const receivedAt = Number.isFinite(suppliedAt) && suppliedAt >= now - 24 * 60 * 60 * 1000 && suppliedAt <= now + 120000
+  const receivedAt = Number.isFinite(suppliedAt) && suppliedAt >= now - 30 * 24 * 60 * 60 * 1000 && suppliedAt <= now + 120000
     ? Math.min(suppliedAt, now) : now;
   return { method, payer, amount: amount.toFixed(2), trxId, raw, receivedAt };
 }
@@ -144,7 +144,7 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
       if (event.status !== 'credited' && Number(event.amount) === Number(payment.amount) &&
           String(event.sender_number || '') === payment.payer) {
         const match = await c.query(
-          "SELECT id,user_id,requested_amount FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND requested_amount=$3 AND status='pending' AND expires_at>NOW() AND created_at BETWEEN to_timestamp($4::double precision / 1000.0)-INTERVAL '24 hours' AND NOW()+INTERVAL '1 minute' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+          "SELECT id,user_id,requested_amount FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND requested_amount=$3 AND status='pending' AND expires_at>NOW() AND created_at BETWEEN to_timestamp($4::double precision / 1000.0)-INTERVAL '30 days' AND NOW()+INTERVAL '1 minute' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
           [payment.method, payment.payer, payment.amount, payment.receivedAt]
         );
         if (match.rows[0]) {
@@ -183,11 +183,11 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
     // First look for an exact amount match. This prevents a newer request
     // with a different amount from hiding the correct active request.
     const exactMatch = await c.query(
-      "SELECT id,user_id,status,created_at,expires_at,requested_amount,amount FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND requested_amount=$3 AND status IN ('pending','expired') AND created_at BETWEEN to_timestamp($4::double precision / 1000.0)-INTERVAL '24 hours' AND to_timestamp($4::double precision / 1000.0)+INTERVAL '24 hours' ORDER BY (status='pending' AND expires_at>=NOW()) DESC, ABS(EXTRACT(EPOCH FROM (created_at-to_timestamp($4::double precision / 1000.0)))) ASC, created_at DESC LIMIT 1 FOR UPDATE",
+      "SELECT id,user_id,status,created_at,expires_at,requested_amount,amount FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND requested_amount=$3 AND status IN ('pending','expired') AND created_at BETWEEN to_timestamp($4::double precision / 1000.0)-INTERVAL '30 days' AND to_timestamp($4::double precision / 1000.0)+INTERVAL '30 days' ORDER BY (status='pending' AND expires_at>=NOW()) DESC, ABS(EXTRACT(EPOCH FROM (created_at-to_timestamp($4::double precision / 1000.0)))) ASC, created_at DESC LIMIT 1 FOR UPDATE",
       [payment.method, payment.payer, payment.amount, payment.receivedAt]
     );
     const fallbackMatch = exactMatch.rows[0] ? null : await c.query(
-      "SELECT id,user_id,status,created_at,expires_at,requested_amount,amount FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND status IN ('pending','expired') AND created_at BETWEEN to_timestamp($3::double precision / 1000.0)-INTERVAL '24 hours' AND to_timestamp($3::double precision / 1000.0)+INTERVAL '24 hours' ORDER BY (status='pending' AND expires_at>=NOW()) DESC, ABS(EXTRACT(EPOCH FROM (created_at-to_timestamp($3::double precision / 1000.0)))) ASC, created_at DESC LIMIT 1 FOR UPDATE",
+      "SELECT id,user_id,status,created_at,expires_at,requested_amount,amount FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND status IN ('pending','expired') AND created_at BETWEEN to_timestamp($3::double precision / 1000.0)-INTERVAL '30 days' AND to_timestamp($3::double precision / 1000.0)+INTERVAL '30 days' ORDER BY (status='pending' AND expires_at>=NOW()) DESC, ABS(EXTRACT(EPOCH FROM (created_at-to_timestamp($3::double precision / 1000.0)))) ASC, created_at DESC LIMIT 1 FOR UPDATE",
       [payment.method, payment.payer, payment.receivedAt]
     );
     const request = exactMatch.rows[0] || fallbackMatch?.rows[0] || null;
@@ -201,9 +201,9 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
     // The paired phone can forward an Inbox SMS after the user has already
     // submitted the request. If the SMS was genuinely received before that
     // request, allow the same exact sender + method + amount match for up to
-    // 24 hours (the Add Balance creation route already reconciles this case).
+    // 30 days (the Add Balance creation route already reconciles this case).
     const earlierSmsMatchesNewRequest = Boolean(request && paymentReceivedAt < requestCreatedAt &&
-      requestCreatedAt - paymentReceivedAt <= 24 * 60 * 60 * 1000 && requestExpiresAt >= Date.now());
+      requestCreatedAt - paymentReceivedAt <= 30 * 24 * 60 * 60 * 1000 && requestExpiresAt >= Date.now());
     const withinWindow = Boolean(autoDepositEnabled && request && amountMatches && request.status === 'pending' &&
       ((paymentReceivedAt >= requestCreatedAt && paymentReceivedAt <= requestExpiresAt) || earlierSmsMatchesNewRequest));
 
