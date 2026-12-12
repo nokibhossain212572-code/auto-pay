@@ -55,6 +55,18 @@ public class MainActivity extends Activity {
     private final int green = Color.rgb(0, 153, 112);
     private final int page = Color.rgb(239, 244, 250);
 
+    private void syncRequestMonitor() {
+        boolean active = getSharedPreferences("settings", MODE_PRIVATE)
+            .getBoolean("listener_enabled", false) && TokenVault.get(this) != null;
+        Intent service = new Intent(this, RequestMonitorService.class);
+        if (active) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(service);
+            else startService(service);
+        } else {
+            stopService(service);
+        }
+    }
+
     private void scheduleBackgroundInboxScan() {
         BackgroundScanScheduler.ensureScheduled(this);
     }
@@ -152,6 +164,7 @@ public class MainActivity extends Activity {
         buildUi();
         loadSettings();
         scheduleBackgroundInboxScan();
+        syncRequestMonitor();
         SmsQueue.migrateLegacyQueue(this);
         boolean smsAlreadyAllowed = checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
         if (smsAlreadyAllowed) ensureNotificationPermission();
@@ -167,6 +180,7 @@ public class MainActivity extends Activity {
         if (history != null) {
             uiHandler.removeCallbacks(liveRefresh);
             uiHandler.post(liveRefresh);
+            syncRequestMonitor();
             if (TokenVault.get(this) != null) refreshData();
         }
     }
@@ -409,6 +423,7 @@ public class MainActivity extends Activity {
             getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("listener_enabled", checked).apply();
             state.setText(checked ? "SMS Listener চালু আছে" : "SMS Listener বন্ধ আছে");
             diagnostics.setText(runtimeDiagnostic());
+            syncRequestMonitor();
         });
 
         LinearLayout stats = card(root);
@@ -789,6 +804,7 @@ public class MainActivity extends Activity {
                     state.setText("ডিভাইস সফলভাবে Pair হয়েছে");
                     pairCode.setText("");
                     toast("Pair সফল");
+                    syncRequestMonitor();
                     refreshData();
                 });
             } catch (Exception e) {
