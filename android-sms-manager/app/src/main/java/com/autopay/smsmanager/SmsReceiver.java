@@ -43,7 +43,7 @@ public class SmsReceiver extends BroadcastReceiver {
             receivedAtMs > 0L ? receivedAtMs : System.currentTimeMillis());
     }
 
-    // Scan previously received inbox messages too. This covers payments that
+    // Scan previously received inbox messages for up to 30 days. This covers payments that
     // arrived before the customer opened the Mini App and created a request.
     public static void scanRecentInbox(Context context) {
         SharedPreferences prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
@@ -51,7 +51,7 @@ public class SmsReceiver extends BroadcastReceiver {
             context.checkSelfPermission(android.Manifest.permission.READ_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
         android.database.Cursor cursor = null;
         try {
-            // On the first launch after an app update, rescan recent inbox SMS once.
+            // On launch and while active, rescan the last 30 days of inbox SMS.
             // This re-sends previously queued events so the server can correct their
             // original receive timestamps; provider transaction IDs remain idempotent.
             int appVersion = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionCode;
@@ -65,13 +65,13 @@ public class SmsReceiver extends BroadcastReceiver {
                     .putInt("inbox_rescan_version", appVersion)
                     .putLong("inbox_rescan_at", System.currentTimeMillis()).apply();
             }
-            long since = System.currentTimeMillis() - 24L * 60L * 60L * 1000L;
+            long since = System.currentTimeMillis() - 30L * 24L * 60L * 60L * 1000L;
             cursor = context.getContentResolver().query(
                 android.provider.Telephony.Sms.Inbox.CONTENT_URI,
                 new String[]{android.provider.Telephony.Sms.ADDRESS, android.provider.Telephony.Sms.BODY, android.provider.Telephony.Sms.DATE},
                 android.provider.Telephony.Sms.DATE + ">=?",
                 new String[]{String.valueOf(since)},
-                android.provider.Telephony.Sms.DATE + " DESC LIMIT 500"
+                android.provider.Telephony.Sms.DATE + " DESC LIMIT 2000"
             );
             if (cursor == null) return;
             int addressCol = cursor.getColumnIndex(android.provider.Telephony.Sms.ADDRESS);
