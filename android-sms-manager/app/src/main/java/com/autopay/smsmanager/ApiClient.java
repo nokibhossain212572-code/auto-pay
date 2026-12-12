@@ -7,11 +7,12 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 final class ApiClient {
     static final String BASE = "https://auto-pay-pro-api.nokibhossain212572.workers.dev";
-    static JSONObject post(Context c, String path, JSONObject body, boolean paired) throws Exception { return request(c,"POST",path,body,paired); }
-    static JSONObject get(Context c, String path) throws Exception { return request(c,"GET",path,null,true); }
-    private static JSONObject request(Context c,String method,String path,JSONObject body,boolean paired) throws Exception {
+    static JSONObject post(Context c, String path, JSONObject body, boolean paired) throws Exception { return request(c,"POST",path,body,paired,12000,20000); }
+    static JSONObject postFast(Context c, String path, JSONObject body, boolean paired) throws Exception { return request(c,"POST",path,body,paired,2500,5000); }
+    static JSONObject get(Context c, String path) throws Exception { return request(c,"GET",path,null,true,12000,20000); }
+    private static JSONObject request(Context c,String method,String path,JSONObject body,boolean paired,int connectTimeout,int readTimeout) throws Exception {
         HttpURLConnection conn=(HttpURLConnection)new URL(BASE+path).openConnection();
-        conn.setRequestMethod(method); conn.setConnectTimeout(12000); conn.setReadTimeout(20000);
+        conn.setRequestMethod(method); conn.setConnectTimeout(connectTimeout); conn.setReadTimeout(readTimeout);
         conn.setRequestProperty("Accept","application/json");
         if(paired){String token=TokenVault.get(c); if(token==null||token.isEmpty()) throw new IOException("এই ফোনটি Pair করা নেই"); conn.setRequestProperty("X-SMS-Device-Token",token);}
         if(body!=null){conn.setDoOutput(true);conn.setRequestProperty("Content-Type","application/json; charset=utf-8");try(OutputStream out=conn.getOutputStream()){out.write(body.toString().getBytes(StandardCharsets.UTF_8));}}
