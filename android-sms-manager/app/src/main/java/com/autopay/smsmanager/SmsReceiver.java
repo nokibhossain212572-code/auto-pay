@@ -43,21 +43,21 @@ public class SmsReceiver extends BroadcastReceiver {
 
     // Scan previously received inbox messages for up to 30 days. This covers payments that
     // arrived before the customer opened the Mini App and created a request.
-    public static void scanRecentInbox(Context context) {
-        scanInbox(context, null, null, null, false);
+    public static int scanRecentInbox(Context context) {
+        return scanInbox(context, null, null, null, false);
     }
 
     // Called when the SMS device sees a newly submitted Add Balance request.
     // Replays only old Inbox payments with the exact method + sender + amount.
-    public static void scanRecentInboxForRequest(Context context, String method, String sender, String amount) {
-        scanInbox(context, method, sender, amount, true);
+    public static int scanRecentInboxForRequest(Context context, String method, String sender, String amount) {
+        return scanInbox(context, method, sender, amount, true);
     }
 
-    private static void scanInbox(Context context, String targetMethod, String targetSender,
+    private static int scanInbox(Context context, String targetMethod, String targetSender,
                                   String targetAmount, boolean forceReplay) {
         SharedPreferences prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
         if (!prefs.getBoolean("listener_enabled", false) || TokenVault.get(context) == null ||
-            context.checkSelfPermission(android.Manifest.permission.READ_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+            context.checkSelfPermission(android.Manifest.permission.READ_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return 0;
         android.database.Cursor cursor = null;
         int scanned = 0;
         int matched = 0;
@@ -72,7 +72,7 @@ public class SmsReceiver extends BroadcastReceiver {
             );
             if (cursor == null) {
                 SmsQueue.recordIgnored(context, "SMS Inbox query পাওয়া যায়নি");
-                return;
+                return 0;
             }
             int addressCol = cursor.getColumnIndex(android.provider.Telephony.Sms.ADDRESS);
             int bodyCol = cursor.getColumnIndex(android.provider.Telephony.Sms.BODY);
@@ -89,9 +89,11 @@ public class SmsReceiver extends BroadcastReceiver {
                 if (SmsQueue.pendingCount(context) > before) matched++;
             }
             SmsQueue.recordScan(context, scanned, matched, forceReplay);
+            return matched;
         } catch (Exception e) {
             Log.w(TAG, "Could not scan recent SMS inbox", e);
             SmsQueue.recordIgnored(context, "পুরোনো SMS scan করা যায়নি: " + e.getClass().getSimpleName());
+            return 0;
         } finally {
             if (cursor != null) cursor.close();
         }
