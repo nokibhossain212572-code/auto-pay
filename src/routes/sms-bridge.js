@@ -106,7 +106,7 @@ function parseMoneySms(body) {
 
   const amountMatch = raw.match(/(?:received\s+Tk|Amount\s*:\s*Tk|Cash\s*In\s*Received\.?\s*Amount\s*:\s*Tk)\s*([\d,]+(?:\.\d{1,2})?)/i);
   const trxMatch = raw.match(/(?:Trx\s*ID|Txn\s*ID|Transaction\s*ID)\s*[:：#=\-]?\s*([A-Z0-9][A-Z0-9_-]{3,39})/i);
-  const payerMatch = raw.match(/(?:from|sender)\s*[: ]?\s*(01[3-9]\d{8})/i);
+  const payerMatch = raw.match(/(?:from|sender|uddokta)\s*[: ]?\s*(01[3-9]\d{8})/i);
   const payer = String(payerMatch?.[1] || body.payer_number || '').replace(/\D/g, '').slice(-11);
   const amount = Number(String(amountMatch?.[1] || '').replace(/,/g, ''));
   const trxId = String(trxMatch?.[1] || '').toUpperCase();
