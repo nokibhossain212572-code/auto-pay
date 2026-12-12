@@ -34,7 +34,7 @@ public class InboxScanWorker extends Worker {
             if (requests == null) return Result.success();
 
             SharedPreferences queue = context.getSharedPreferences("sms_queue", Context.MODE_PRIVATE);
-            String previousId = queue.getString("last_reconcile_request_id", "");
+            String previousId = queue.getString("last_reconcile_success_request_id", "");
             for (int i = 0; i < requests.length(); i++) {
                 JSONObject request = requests.optJSONObject(i);
                 if (request == null) continue;
@@ -50,7 +50,7 @@ public class InboxScanWorker extends Worker {
                     request.optString("requested_amount", "")
                 );
                 if (matched > 0) {
-                    queue.edit().putString("last_reconcile_request_id", id).apply();
+                    queue.edit().putString("last_reconcile_success_request_id", id).apply();
                     break;
                 }
                 // No matching Inbox SMS yet: leave the request eligible for the
