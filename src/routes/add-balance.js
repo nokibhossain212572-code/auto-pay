@@ -208,6 +208,7 @@ router.post('/requests', auth, async (req, res, next) => {
     return res.status(201).json({ ok: true, request, message: 'Request তৈরি হয়েছে। পেমেন্ট SMS এলে নম্বর, Amount ও Transaction ID মিলিয়ে দেখা হবে।' });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
+    if (error.code === '23505') return res.status(409).json({ ok: false, duplicate: true, credited: false, status: 'DUPLICATE_TRANSACTION', message: 'এই Transaction ID আগে ব্যবহার হয়েছে; দ্বিতীয়বার ব্যালেন্স যোগ করা যাবে না।' });
     return next(error);
   } finally {
     client.release();
