@@ -180,16 +180,29 @@ public class SmsReceiver extends BroadcastReceiver {
                     SmsQueue.recordResult(context, provider, trx, "Server returned no confirmation; retry queued", false);
                     return;
                 }
-                String status = response.optString("status", response.optBoolean("credited", false) ? "SUCCESSFUL" : "RECEIVED");
-                if (response.optBoolean("credited", false)) status += " — Wallet credited";
-                else if (response.optBoolean("duplicate", false)) status += " — Duplicate ignored";
-                else if ("UNMATCHED".equalsIgnoreCase(status)) status += " — SMS saved; no matching Add Balance request";
-                else if ("PENDING_ADMIN_REVIEW".equalsIgnoreCase(status)) status += " — Admin review required";
-                else status += " — Server received; credit not confirmed";
-                SmsQueue.recordResult(context, provider, trx, status, true);
-                // The direct request is authoritative once the server confirms
-                // it has stored/processed the SMS. Remove the delayed safety-net.
-                workManager.cancelUniqueWork(workName);
+                boolean credited = response.optBoolean("credited", false);
+                String rawStatus = response.optString("status", credited ? "SUCCESSFUL" : "RECEIVED");
+                boolean awaitingMatch = !credited &&
+                    ("UNMATCHED".equalsIgnoreCase(rawStatus) || "RECEIVED".equalsIgnoreCase(rawStatus));
+                if (credited) {
+                    String status = rawStatus + " — Wallet credited";
+                    SmsQueue.recordResult(context, provider, trx, status, true);
+                    workManager.cancelUniqueWork(workName);
+                } else if (awaitingMatch) {
+                    // Do NOT cancel the durable retry merely because the server
+                    // stored the SMS. A request may have been created moments
+                    // later or the first DB lookup may have raced the request.
+                    // Re-verification is idempotent and can match this same TxID.
+                    SmsQueue.recordStatus(context, provider, trx,
+                        "SMS server-এ সংরক্ষিত — Add Balance match retry চলছে");
+                } else {
+                    String status = "PENDING_ADMIN_REVIEW".equalsIgnoreCase(rawStatus) ||
+                        "MATCHED_PENDING_REVIEW".equalsIgnoreCase(rawStatus)
+                        ? rawStatus + " — Admin review required"
+                        : rawStatus + " — Automatic credit not confirmed";
+                    SmsQueue.recordResult(context, provider, trx, status, true);
+                    workManager.cancelUniqueWork(workName);
+                }
             } catch (Exception e) {
                 // Leave the already-persisted safety-net in place. It will retry
                 // when the network is available, even if this process disappears.
