@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
     private Switch listener;
     private volatile boolean serverRefreshInProgress = false;
     private long lastServerRefreshAt = 0L;
+    private long lastInboxRescanAt = 0L;
     private boolean updatingSwitch = false;
     private static final int SMS_PERMISSION = 41;
     private ScrollView mainScroll;
@@ -122,8 +123,14 @@ public class MainActivity extends Activity {
                 history.setText(SmsQueue.historyText(MainActivity.this));
                 loadInbox();
                 diagnostics.setText(runtimeDiagnostic());
-                if (TokenVault.get(MainActivity.this) != null &&
-                    System.currentTimeMillis() - lastServerRefreshAt >= 8000L) refreshData();
+                if (TokenVault.get(MainActivity.this) != null) {
+                    long now = System.currentTimeMillis();
+                    if (now - lastInboxRescanAt >= 120000L) {
+                        lastInboxRescanAt = now;
+                        SmsReceiver.scanRecentInbox(MainActivity.this);
+                    }
+                    if (now - lastServerRefreshAt >= 8000L) refreshData();
+                }
                 uiHandler.postDelayed(this, 3000);
             }
         }
