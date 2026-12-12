@@ -158,8 +158,8 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
           const settingQ = await c.query("SELECT enabled,payload FROM admin_content WHERE kind='features' AND content_key='autoDeposit' LIMIT 1");
           const setting = settingQ.rows[0];
           const enabled = !setting || (setting.enabled && setting.payload?.enabled !== false);
-          const reference = ('MFS-' + payment.method.toUpperCase() + '-' + payment.trxId).slice(0, 120);
-          const priorCredit = await c.query('SELECT id FROM wallet_transactions WHERE reference=$1 LIMIT 1', [reference]);
+          const reference = transactionReferences(payment.method, payment.trxId)[0];
+          const priorCredit = await c.query('SELECT id FROM wallet_transactions WHERE reference = ANY($1::text[]) LIMIT 1', [transactionReferences(payment.method, payment.trxId)]);
           if (enabled && !priorCredit.rows[0]) {
             const wallet = await c.query('UPDATE wallets SET balance=balance+$1,updated_at=NOW() WHERE user_id=$2 RETURNING balance', [payment.amount, match.rows[0].user_id]);
             if (!wallet.rows[0]) throw new Error('Wallet not found for previously received SMS');
@@ -215,8 +215,8 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
       ((paymentReceivedAt >= requestCreatedAt && paymentReceivedAt <= requestExpiresAt) || earlierSmsMatchesNewRequest));
 
     if (withinWindow) {
-      const reference = ('MFS-' + payment.method.toUpperCase() + '-' + payment.trxId).slice(0, 120);
-      const priorCredit = await c.query('SELECT id FROM wallet_transactions WHERE reference=$1 LIMIT 1', [reference]);
+      const reference = transactionReferences(payment.method, payment.trxId)[0];
+          const priorCredit = await c.query('SELECT id FROM wallet_transactions WHERE reference = ANY($1::text[]) LIMIT 1', [transactionReferences(payment.method, payment.trxId)]);
       if (priorCredit.rows[0]) {
         await c.query('ROLLBACK');
         return res.status(409).json({ ok: false, duplicate: true, credited: false, status: 'DUPLICATE_TRANSACTION' });
@@ -355,8 +355,8 @@ router.post('/admin/events/:id/approve', auth, admin, async (req, res, next) => 
       await c.query('ROLLBACK');
       return res.status(409).json({ error: 'The original payment request is no longer eligible.' });
     }
-    const reference = ('MFS-' + event.payment_method.toUpperCase() + '-' + event.transaction_id).slice(0, 120);
-    const duplicate = await c.query('SELECT id FROM wallet_transactions WHERE reference=$1 LIMIT 1', [reference]);
+    const reference = transactionReferences(event.payment_method, event.transaction_id)[0];
+    const duplicate = await c.query('SELECT id FROM wallet_transactions WHERE reference = ANY($1::text[]) LIMIT 1', [transactionReferences(event.payment_method, event.transaction_id)]);
     if (duplicate.rows[0]) {
       await c.query('ROLLBACK');
       return res.status(409).json({ error: 'This provider transaction reference was already credited.' });
