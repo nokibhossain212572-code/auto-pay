@@ -63,7 +63,6 @@ router.post('/requests', auth, async (req, res, next) => {
     await client.query('BEGIN');
     // Serialize requests per user and sender so the five-minute cooldown cannot be bypassed.
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['user:' + req.user.id]);
-    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['sender:' + sender]);
     await client.query("UPDATE add_balance_requests SET status='expired',updated_at=NOW() WHERE user_id=$1 AND status='pending' AND expires_at<=NOW()", [req.user.id]);
     await client.query("UPDATE add_balance_requests SET status='expired',updated_at=NOW() WHERE sender_number=$1 AND status='pending' AND expires_at<=NOW()", [sender]);
 
@@ -123,14 +122,6 @@ router.post('/requests', auth, async (req, res, next) => {
       });
     }
 
-    const existing = await client.query(
-      "SELECT id,user_id,payment_method,expires_at FROM add_balance_requests WHERE sender_number=$1 AND status='pending' AND expires_at>NOW() LIMIT 1",
-      [sender]
-    );
-    if (existing.rows[0]) {
-      await client.query('ROLLBACK');
-      return res.status(409).json({ error: 'এই নম্বরের জন্য অন্য একটি ৫ মিনিটের Request এখনো চালু আছে।', request: { expires_at: existing.rows[0].expires_at } });
-    }
     const inserted = await client.query(
       "INSERT INTO add_balance_requests(user_id,payment_method,sender_number,requested_amount,status,expires_at) VALUES($1,$2,$3,$4,'pending',NOW()+INTERVAL '5 minutes') RETURNING id,payment_method,sender_number,requested_amount,status,created_at,expires_at",
       [req.user.id, method, sender, requestedAmount]
