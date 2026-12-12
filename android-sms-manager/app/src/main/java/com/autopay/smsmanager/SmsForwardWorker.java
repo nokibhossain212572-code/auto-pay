@@ -38,7 +38,10 @@ public class SmsForwardWorker extends Worker {
             boolean retryable = !permanentClientError || lower.contains("timeout") ||
                 lower.contains("unable to resolve host") || lower.contains("network is unreachable") ||
                 lower.contains("connection reset") || lower.contains("connection refused");
-            if (retryable && getRunAttemptCount() < 5) return Result.retry();
+            // Keep transient server failures (including HTTP 5xx) in WorkManager
+            // until the API recovers. A fixed five-attempt cap discarded valid
+            // payment SMS while the backend was temporarily unavailable.
+            if (retryable) return Result.retry();
             SmsQueue.recordResult(getApplicationContext(), provider, trx,
                 "FAILED after " + (getRunAttemptCount() + 1) + " attempts: " + message, false);
             return Result.failure();
