@@ -5274,14 +5274,44 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 if (bkashCard) bkashCard.addEventListener('click', function () { applyCashOutSelection('bKash'); });
 
                 var confirmBtn = document.getElementById('btnConfirmCashOut');
-                if (confirmBtn) confirmBtn.addEventListener('click',async function(){
- const phone=String(document.getElementById('cashOutPhone')?.value||'').trim(),amount=Number(document.getElementById('cashOutAmount')?.value);
- if(!/^01[3-9]\\d{8}$/.test(phone))return notify('Enter a valid Bangladesh mobile number.','সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন।','error');
- if(!Number.isFinite(amount)||amount<50||Math.round(amount*100)!==amount*100)return notify('Minimum Cash Out is ৳50.','সর্বনিম্ন ক্যাশ আউট ৫০ টাকা।','error');
- confirmBtn.disabled=true;confirmBtn.textContent='Submitting…';
- try{const scope=selectedCashOutMethod+'_'+phone+'_'+amount.toFixed(2);await CashdeskBotAPI.request('/api/wallet/cashouts',{method:'POST',headers:{'Idempotency-Key':CashdeskBotAPI.idempotencyKey('cashout',scope)},body:JSON.stringify({method:selectedCashOutMethod,phone,amount})});CashdeskBotAPI.clearIdempotencyKey('cashout',scope);notify('Cash Out request submitted. Waiting for admin approval.','ক্যাশ আউট অনুরোধ জমা হয়েছে। অ্যাডমিন অনুমোদনের অপেক্ষায় আছে।','success');document.getElementById('cashOutAmount').value='';}
- catch(e){notify(e.message||'Cash Out request failed.',e.message||'ক্যাশ আউট অনুরোধ ব্যর্থ হয়েছে।','error');}
- finally{confirmBtn.disabled=false;confirmBtn.textContent='Confirm Cash Out · ক্যাশ আউট নিশ্চিত করুন';}
+                if (confirmBtn) confirmBtn.addEventListener('click', async function () {
+ var phoneInput = document.getElementById('cashOutPhone');
+ var amountInput = document.getElementById('cashOutAmount');
+ // Convert Bangla/Arabic numerals to ASCII and ignore spaces or hyphens.
+ var phone = String(phoneInput && phoneInput.value || '').trim()
+   .replace(/[০-৯]/g, function (d) { return String('০১২৩৪৫৬৭৮৯'.indexOf(d)); })
+   .replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); })
+   .replace(/[\\s-]/g, '');
+ var amount = Number(amountInput && amountInput.value);
+ if (!/^01[3-9]\\d{8}$/.test(phone)) {
+   return notify('Enter a valid 11-digit Bangladesh mobile number (01XXXXXXXXX).', 'সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন (01XXXXXXXXX)।', 'error');
+ }
+ if (!Number.isFinite(amount) || amount < 50 || Math.round(amount * 100) !== amount * 100) {
+   return notify('Enter a valid amount. Minimum Cash Out is ৳50.', 'সঠিক টাকার পরিমাণ দিন। সর্বনিম্ন ক্যাশ আউট ৫০ টাকা।', 'error');
+ }
+ if (!localStorage.getItem('autopay_api_token')) {
+   return notify('Please log in again before submitting Cash Out.', 'ক্যাশ আউট করতে আবার লগইন করুন।', 'error');
+ }
+ confirmBtn.disabled = true;
+ confirmBtn.textContent = 'Submitting…';
+ try {
+   var scope = selectedCashOutMethod + '_' + phone + '_' + amount.toFixed(2);
+   var key = CashdeskBotAPI.idempotencyKey('cashout', scope);
+   var result = await CashdeskBotAPI.request('/api/wallet/cashouts', {
+     method: 'POST',
+     headers: { 'Idempotency-Key': key },
+     body: JSON.stringify({ method: selectedCashOutMethod, phone: phone, amount: amount })
+   });
+   CashdeskBotAPI.clearIdempotencyKey('cashout', scope);
+   notify(result.message || 'Cash Out request submitted. Waiting for admin approval.', 'ক্যাশ আউট অনুরোধ জমা হয়েছে। অ্যাডমিন অনুমোদনের অপেক্ষায় আছে।', 'success');
+   if (amountInput) amountInput.value = '';
+   if (typeof refreshWallet === 'function') await refreshWallet();
+ } catch (e) {
+   notify(e.message || 'Cash Out request failed.', e.message || 'ক্যাশ আউট অনুরোধ ব্যর্থ হয়েছে।', 'error');
+ } finally {
+   confirmBtn.disabled = false;
+   confirmBtn.textContent = 'Confirm Cash Out · ক্যাশ আউট নিশ্চিত করুন';
+ }
 });
 
             }
