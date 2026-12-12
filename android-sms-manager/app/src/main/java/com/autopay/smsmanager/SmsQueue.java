@@ -23,6 +23,13 @@ final class SmsQueue {
     }
 
     static synchronized boolean recordQueued(Context c, String provider, String raw, String trx) {
+        return recordQueued(c, provider, raw, trx, false);
+    }
+
+    // A new Add Balance request may make an older, previously forwarded Inbox SMS
+    // eligible. Force mode deliberately replays that SMS; server TxID idempotency
+    // remains the final protection against duplicate wallet credits.
+    static synchronized boolean recordQueued(Context c, String provider, String raw, String trx, boolean force) {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         JSONArray seen;
         try { seen = new JSONArray(p.getString("seen", "[]")); } catch (Exception e) { seen = new JSONArray(); }
@@ -32,7 +39,11 @@ final class SmsQueue {
         for (int i = 0; i < seen.length(); i++) {
             JSONObject item = seen.optJSONObject(i);
             if (item == null || now - item.optLong("at") > MAX_AGE_MS) continue;
-            if (key.equals(item.optString("key"))) return false;
+            if (key.equals(item.optString("key"))) {
+                if (!force) return false;
+                next.put(item);
+                continue;
+            }
             next.put(item);
         }
         JSONObject marker = new JSONObject();
