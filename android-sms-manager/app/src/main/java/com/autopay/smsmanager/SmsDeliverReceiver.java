@@ -14,7 +14,7 @@ public class SmsDeliverReceiver extends BroadcastReceiver {
         if (!Telephony.Sms.Intents.SMS_DELIVER_ACTION.equals(intent.getAction())) return;
         SmsMessage[] parts = Telephony.Sms.Intents.getMessagesFromIntent(intent);
         if (parts == null || parts.length == 0) return;
-        SmsReceiver.processIncoming(context, parts);
+        SmsReceiver.processIncoming(context, parts, goAsync());
         StringBuilder body = new StringBuilder();
         String address = "";
         long timestamp = System.currentTimeMillis();
