@@ -46,34 +46,51 @@ public class SmsReceiver extends BroadcastReceiver {
     // Scan previously received inbox messages for up to 30 days. This covers payments that
     // arrived before the customer opened the Mini App and created a request.
     public static void scanRecentInbox(Context context) {
+        scanInbox(context, null, null, null, false);
+    }
+
+    // Called when the SMS device sees a newly submitted Add Balance request.
+    // Replays only old Inbox payments with the exact method + sender + amount.
+    public static void scanRecentInboxForRequest(Context context, String method, String sender, String amount) {
+        scanInbox(context, method, sender, amount, true);
+    }
+
+    private static void scanInbox(Context context, String targetMethod, String targetSender,
+                                  String targetAmount, boolean forceReplay) {
         SharedPreferences prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
         if (!prefs.getBoolean("listener_enabled", false) || TokenVault.get(context) == null ||
             context.checkSelfPermission(android.Manifest.permission.READ_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
         android.database.Cursor cursor = null;
+        int scanned = 0;
+        int matched = 0;
         try {
-            // Keep the local delivered/queued ledger intact across scans.
-            // Clearing it on every two-minute rescan re-enqueued every old SMS,
-            // creating hundreds of duplicate WorkManager jobs and hammering the API.
-            // Failed deliveries remove their own marker in SmsQueue.recordResult(),
-            // so they will be picked up again on the next Inbox scan.
             long since = System.currentTimeMillis() - 30L * 24L * 60L * 60L * 1000L;
             cursor = context.getContentResolver().query(
                 android.provider.Telephony.Sms.Inbox.CONTENT_URI,
                 new String[]{android.provider.Telephony.Sms.ADDRESS, android.provider.Telephony.Sms.BODY, android.provider.Telephony.Sms.DATE},
                 android.provider.Telephony.Sms.DATE + ">=?",
                 new String[]{String.valueOf(since)},
-                android.provider.Telephony.Sms.DATE + " DESC LIMIT 2000"
+                android.provider.Telephony.Sms.DATE + " DESC LIMIT 5000"
             );
-            if (cursor == null) return;
+            if (cursor == null) {
+                SmsQueue.recordIgnored(context, "SMS Inbox query পাওয়া যায়নি");
+                return;
+            }
             int addressCol = cursor.getColumnIndex(android.provider.Telephony.Sms.ADDRESS);
             int bodyCol = cursor.getColumnIndex(android.provider.Telephony.Sms.BODY);
             int dateCol = cursor.getColumnIndex(android.provider.Telephony.Sms.DATE);
             while (cursor.moveToNext()) {
+                scanned++;
                 String address = addressCol >= 0 ? cursor.getString(addressCol) : "";
                 String body = bodyCol >= 0 ? cursor.getString(bodyCol) : "";
                 long receivedAtMs = dateCol >= 0 ? cursor.getLong(dateCol) : System.currentTimeMillis();
-                if (body != null && !body.trim().isEmpty()) queuePaymentSms(context, address, body, receivedAtMs);
+                if (body == null || body.trim().isEmpty()) continue;
+                if (forceReplay && !matchesRequest(address, body, targetMethod, targetSender, targetAmount)) continue;
+                int before = SmsQueue.pendingCount(context);
+                queuePaymentSms(context, address, body, receivedAtMs, forceReplay);
+                if (SmsQueue.pendingCount(context) > before) matched++;
             }
+            SmsQueue.recordScan(context, scanned, matched, forceReplay);
         } catch (Exception e) {
             Log.w(TAG, "Could not scan recent SMS inbox", e);
             SmsQueue.recordIgnored(context, "পুরোনো SMS scan করা যায়নি: " + e.getClass().getSimpleName());
@@ -82,7 +99,34 @@ public class SmsReceiver extends BroadcastReceiver {
         }
     }
 
+    private static boolean matchesRequest(String origin, String raw, String method, String sender, String amount) {
+        String source = (String.valueOf(origin) + " " + raw).toLowerCase(Locale.ROOT);
+        String provider = source.contains("nagad") ? "Nagad" : (source.contains("bkash") ? "bKash" :
+            (isNagadTemplate(raw) ? "Nagad" : (isBkashTemplate(raw) ? "bKash" : "")));
+        if (provider.isEmpty() || method == null || !provider.equalsIgnoreCase(method) || !isRelevant(raw)) return false;
+        String trx = transactionId(raw);
+        if (trx.isEmpty()) return false;
+        java.util.regex.Matcher payer = java.util.regex.Pattern
+            .compile("(?i)(?:from|sender|uddokta)\\s*:?\\s*(01[3-9]\\d{8})").matcher(raw);
+        java.util.regex.Matcher value = java.util.regex.Pattern
+            .compile("(?i)(?:received\\s+Tk|Amount\\s*:\\s*Tk)\\s*([\\d,]+(?:\\.\\d{1,2})?)").matcher(raw);
+        if (!payer.find() || !value.find()) return false;
+        String normalizedSender = payer.group(1).replaceAll("\\D", "");
+        String normalizedAmount;
+        try { normalizedAmount = new java.math.BigDecimal(value.group(1).replace(",", "")).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString(); }
+        catch (Exception e) { return false; }
+        String wantedSender = String.valueOf(sender == null ? "" : sender).replaceAll("\\D", "");
+        try {
+            String wantedAmount = new java.math.BigDecimal(String.valueOf(amount)).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString();
+            return normalizedSender.equals(wantedSender) && normalizedAmount.equals(wantedAmount);
+        } catch (Exception e) { return false; }
+    }
+
     private static void queuePaymentSms(Context context, String origin, String raw, long receivedAtMs) {
+        queuePaymentSms(context, origin, raw, receivedAtMs, false);
+    }
+
+    private static void queuePaymentSms(Context context, String origin, String raw, long receivedAtMs, boolean forceReplay) {
         SharedPreferences p = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
         if (!p.getBoolean("listener_enabled", false)) { SmsQueue.recordIgnored(context, "Listener বন্ধ"); return; }
         if (TokenVault.get(context) == null) { SmsQueue.recordIgnored(context, "ফোন Pair করা নেই"); return; }
@@ -94,7 +138,7 @@ public class SmsReceiver extends BroadcastReceiver {
         if (provider.isEmpty()) return;
         String trx = transactionId(raw);
         if (trx.isEmpty()) return;
-        if (!SmsQueue.recordQueued(context, provider, raw, trx)) return;
+        if (!SmsQueue.recordQueued(context, provider, raw, trx, forceReplay)) return;
         Data data = new Data.Builder().putString("provider", provider)
             .putString("raw_message", raw).putString("transaction_id", trx)
             .putLong("received_at_ms", receivedAtMs).build();
