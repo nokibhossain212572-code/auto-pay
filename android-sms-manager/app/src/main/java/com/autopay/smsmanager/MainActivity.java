@@ -24,6 +24,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import android.view.View;
 import android.widget.*;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import org.json.JSONObject;
 import org.json.JSONArray;
 import java.text.DateFormat;
@@ -42,6 +43,8 @@ public class MainActivity extends Activity {
     private boolean updatingSwitch = false;
     private static final int SMS_PERMISSION = 41;
     private ScrollView mainScroll;
+    private SwipeRefreshLayout pullRefresh;
+    private View heroSection, requestsSection, warningSection;
     private View pairingSection, listenerSection, statusSection, diagnosticsSection, inboxSection, historySection;
     private final TextView[] navItems = new TextView[5];
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
@@ -264,7 +267,21 @@ public class MainActivity extends Activity {
         scroll.addView(root);
         LinearLayout shell = column();
         shell.setBackgroundColor(page);
-        shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        pullRefresh = new SwipeRefreshLayout(this);
+        pullRefresh.setColorSchemeColors(green, Color.rgb(14, 77, 86));
+        pullRefresh.setOnRefreshListener(() -> {
+            if (TokenVault.get(this) != null) {
+                SmsReceiver.scanRecentInbox(this);
+                refreshData();
+            }
+            loadInbox();
+            diagnostics.setText(runtimeDiagnostic());
+            uiHandler.postDelayed(() -> {
+                if (pullRefresh != null) pullRefresh.setRefreshing(false);
+            }, 1400);
+        });
+        pullRefresh.addView(scroll, new SwipeRefreshLayout.LayoutParams(-1, -1));
+        shell.addView(pullRefresh, new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER_VERTICAL);
         nav.setPadding(dp(4), dp(5), dp(4), dp(5));
@@ -294,6 +311,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
         hp.bottomMargin = dp(10);
         root.addView(hero, hp);
+        heroSection = hero;
         LinearLayout brandRow = new LinearLayout(this);
         brandRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView logo = text("A", 22, Color.WHITE, true);
@@ -316,6 +334,7 @@ public class MainActivity extends Activity {
         
 
         LinearLayout requestsCard = card(root);
+        requestsSection = requestsCard;
         requestsCard.addView(text("Mini App Add Balance Requests", 18, ink, true));
         TextView requestHint = text("Mini App-এ Submit করা Request এখানে স্বয়ংক্রিয়ভাবে দেখা যাবে।", 12, muted, false);
         requestHint.setPadding(0, dp(4), 0, dp(8));
@@ -435,6 +454,7 @@ public class MainActivity extends Activity {
         hist.addView(history);
 
         LinearLayout warning = card(root);
+        warningSection = warning;
         warning.setBackground(shape(Color.rgb(255, 249, 235), Color.rgb(245, 226, 184)));
         warning.addView(text("নিরাপত্তা সতর্কতা", 15, Color.rgb(132, 88, 20), true));
         TextView warningText = text("SMS spoof করা সম্ভব। SMS-কে একমাত্র চূড়ান্ত পেমেন্ট প্রমাণ ধরে বড় অঙ্কের অটো-ক্রেডিট করবেন না।", 12, Color.rgb(112, 83, 42), false);
@@ -459,11 +479,16 @@ public class MainActivity extends Activity {
 
 
     private void showPage(int target) {
-        View[] pages = {inboxSection, pairingSection, listenerSection, statusSection, diagnosticsSection};
-        for (int i = 0; i < pages.length; i++) {
-            if (pages[i] != null) pages[i].setVisibility(i == target ? View.VISIBLE : View.GONE);
-        }
+        // Dedicated pages for each bottom navigation destination.
+        if (heroSection != null) heroSection.setVisibility(target == 0 ? View.VISIBLE : View.GONE);
+        if (requestsSection != null) requestsSection.setVisibility(target == 0 ? View.VISIBLE : View.GONE);
+        if (inboxSection != null) inboxSection.setVisibility(target == 0 ? View.VISIBLE : View.GONE);
+        if (pairingSection != null) pairingSection.setVisibility(target == 1 ? View.VISIBLE : View.GONE);
+        if (listenerSection != null) listenerSection.setVisibility(target == 2 ? View.VISIBLE : View.GONE);
+        if (statusSection != null) statusSection.setVisibility(target == 3 ? View.VISIBLE : View.GONE);
+        if (diagnosticsSection != null) diagnosticsSection.setVisibility(target == 3 ? View.VISIBLE : View.GONE);
         if (historySection != null) historySection.setVisibility(target == 4 ? View.VISIBLE : View.GONE);
+        if (warningSection != null) warningSection.setVisibility(target == 4 ? View.VISIBLE : View.GONE);
         for (int i = 0; i < navItems.length; i++) {
             if (navItems[i] != null) {
                 navItems[i].setTextColor(i == target ? green : muted);
@@ -472,6 +497,8 @@ public class MainActivity extends Activity {
         }
         if (mainScroll != null) mainScroll.smoothScrollTo(0, 0);
         if (target == 0) loadInbox();
+        if (target == 3 && TokenVault.get(this) != null) refreshData();
+        if (target == 4 && history != null) history.setText(SmsQueue.historyText(this));
     }
 
     private void composeNewMessage() {
