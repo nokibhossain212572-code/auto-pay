@@ -7,10 +7,8 @@ import android.content.SharedPreferences;
 import android.provider.Telephony;
 import android.telephony.SmsMessage;
 import android.util.Log;
-import androidx.work.Constraints;
 import androidx.work.Data;
 import androidx.work.ExistingWorkPolicy;
-import androidx.work.NetworkType;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkManager;
 import java.util.Locale;
@@ -142,11 +140,12 @@ public class SmsReceiver extends BroadcastReceiver {
         Data data = new Data.Builder().putString("provider", provider)
             .putString("raw_message", raw).putString("transaction_id", trx)
             .putLong("received_at_ms", receivedAtMs).build();
-        Constraints constraints = new Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED).build();
+        // Expedited work removes the normal WorkManager scheduling delay for
+        // payment SMS. The worker itself handles offline/5xx retries safely.
         OneTimeWorkRequest work = new OneTimeWorkRequest.Builder(SmsForwardWorker.class)
-            .setInputData(data).setConstraints(constraints)
-            .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS)
+            .setInputData(data)
+            .setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+            .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
             .build();
         WorkManager.getInstance(context).enqueueUniqueWork(
             "mfs-sms-" + provider.toLowerCase(Locale.ROOT) + "-" + trx.toUpperCase(Locale.ROOT),
