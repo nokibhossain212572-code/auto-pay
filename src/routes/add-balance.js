@@ -37,9 +37,9 @@ router.post('/requests', auth, async (req, res, next) => {
     : req.body.payment_method === 'bKash' ? 'bKash' : '';
   const sender = normalizePhone(req.body.sender_number);
   const requestedAmount = Number(req.body.requested_amount);
-  const limitsResult = await pool.query("SELECT payload FROM admin_content WHERE kind='app_settings' AND content_key='platform_limits' LIMIT 1");
-  const limits = limitsResult.rows[0]?.payload || {};
-  const minDeposit = Number.isFinite(Number(limits.minDeposit)) ? Math.max(0, Number(limits.minDeposit)) : 50;
+  // Small-value Add Balance requests are supported; keep the same minimum in
+  // the API and Mini App so a Tk 5 test request is not silently rejected.
+  const minDeposit = 5;
   const maxDeposit = 50000;
   if (!method || !validPhone(sender) || !validAmount(requestedAmount) || requestedAmount < minDeposit || requestedAmount > maxDeposit) return res.status(400).json({ error: 'Choose bKash or Nagad, enter a valid sender number and an amount between Tk ' + minDeposit.toFixed(2) + ' and Tk ' + maxDeposit.toFixed(2) + '.' });
 
