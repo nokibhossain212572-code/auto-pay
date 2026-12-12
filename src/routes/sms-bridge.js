@@ -220,8 +220,8 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
       );
       if (!wallet.rows[0]) throw new Error('Wallet not found for matched Add Balance request');
       const event = await c.query(
-        "INSERT INTO sms_bridge_events(payment_method,transaction_id,sender_number,amount,raw_message,status,request_id) VALUES($1,$2,$3,$4,$5,'credited',$6) RETURNING id",
-        [payment.method, payment.trxId, payment.payer, payment.amount, payment.raw, request.id]
+        "INSERT INTO sms_bridge_events(payment_method,transaction_id,sender_number,amount,raw_message,status,request_id,received_at) VALUES($1,$2,$3,$4,$5,'credited',$6,to_timestamp($7::double precision / 1000.0)) RETURNING id",
+        [payment.method, payment.trxId, payment.payer, payment.amount, payment.raw, request.id, payment.receivedAt]
       );
       await c.query(
         "INSERT INTO wallet_transactions(user_id,type,direction,amount,balance_after,reference,status,description,metadata) VALUES($1,'deposit','credit',$2,$3,$4,'successful',$5,$6::jsonb)",
