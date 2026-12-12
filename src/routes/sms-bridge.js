@@ -286,6 +286,14 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
     });
   } catch (e) {
     await c.query('ROLLBACK').catch(() => {});
+    // Log only structured database diagnostics; never log the raw SMS or device token.
+    console.error('[sms-bridge] verify transaction failed', {
+      code: e.code || null,
+      constraint: e.constraint || null,
+      table: e.table || null,
+      column: e.column || null,
+      message: String(e.message || 'Unknown error').slice(0, 300)
+    });
     if (e.code === '23505') return res.json({ ok: true, duplicate: true, credited: false });
     next(e);
   } finally { c.release(); }
