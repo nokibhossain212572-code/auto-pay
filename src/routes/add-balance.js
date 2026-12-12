@@ -1,7 +1,12 @@
 const router = require('express').Router();
 const { pool } = require('../db');
 const { auth } = require('../middleware/auth');
-const { notifyAdmin } = require('../services/notifications');\n\nfunction transactionReferences(method, trxId) {\n  const id = String(trxId || '').trim().toUpperCase();\n  return ['MFS-TXN-' + id, 'MFS-NAGAD-' + id, 'MFS-BKASH-' + id];\n}
+const { notifyAdmin } = require('../services/notifications');
+
+function transactionReferences(method, trxId) {
+  const id = String(trxId || '').trim().toUpperCase();
+  return ['MFS-TXN-' + id, 'MFS-NAGAD-' + id, 'MFS-BKASH-' + id];
+}
 
 const normalizePhone = value => String(value || '').replace(/[^0-9]/g, '').slice(-11);
 const validPhone = value => /^01[3-9]\d{8}$/.test(value);
@@ -83,8 +88,8 @@ router.post('/requests', auth, async (req, res, next) => {
           const feature = await client.query("SELECT enabled,payload FROM admin_content WHERE kind='features' AND content_key='autoDeposit' LIMIT 1");
           const featureRow = feature.rows[0];
           const autoEnabled = !featureRow || (featureRow.enabled && featureRow.payload?.enabled !== false);
-          const reference = ('MFS-' + event.payment_method.toUpperCase() + '-' + event.transaction_id).slice(0, 120);
-          const priorCredit = await client.query('SELECT id FROM wallet_transactions WHERE reference=$1 LIMIT 1', [reference]);
+          const reference = transactionReferences(event.payment_method, event.transaction_id)[0];
+          const priorCredit = await client.query('SELECT id FROM wallet_transactions WHERE reference = ANY($1::text[]) LIMIT 1', [transactionReferences(event.payment_method, event.transaction_id)]);
           if (autoEnabled && !priorCredit.rows[0]) {
             const wallet = await client.query('UPDATE wallets SET balance=balance+$1,updated_at=NOW() WHERE user_id=$2 RETURNING balance', [event.amount, req.user.id]);
             if (!wallet.rows[0]) throw new Error('Wallet not found for previously received SMS');
@@ -150,8 +155,8 @@ router.post('/requests', auth, async (req, res, next) => {
       const setting = autoDepositSetting.rows[0];
       const autoDepositEnabled = !setting || (setting.enabled && setting.payload?.enabled !== false);
       if (autoDepositEnabled) {
-        const reference = ('MFS-' + event.payment_method.toUpperCase() + '-' + event.transaction_id).slice(0, 120);
-        const priorCredit = await client.query('SELECT id FROM wallet_transactions WHERE reference=$1 LIMIT 1', [reference]);
+        const reference = transactionReferences(event.payment_method, event.transaction_id)[0];
+          const priorCredit = await client.query('SELECT id FROM wallet_transactions WHERE reference = ANY($1::text[]) LIMIT 1', [transactionReferences(event.payment_method, event.transaction_id)]);
         if (!priorCredit.rows[0]) {
           const wallet = await client.query(
             'UPDATE wallets SET balance=balance+$1,updated_at=NOW() WHERE user_id=$2 RETURNING balance',
