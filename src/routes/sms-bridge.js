@@ -190,7 +190,7 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
     // First look for an exact amount match. This prevents a newer request
     // with a different amount from hiding the correct active request.
     const exactMatch = await c.query(
-      "SELECT id,user_id,status,created_at,expires_at,requested_amount,amount FROM add_balance_requests WHERE sender_number=$1 AND requested_amount=$2 AND status IN ('pending','expired') AND created_at BETWEEN to_timestamp($2::double precision / 1000.0)-INTERVAL '30 days' AND to_timestamp($2::double precision / 1000.0)+INTERVAL '30 days' ORDER BY (status='pending' AND expires_at>=NOW()) DESC, ABS(EXTRACT(EPOCH FROM (created_at-to_timestamp($4::double precision / 1000.0)))) ASC, created_at DESC LIMIT 1 FOR UPDATE",
+      "SELECT id,user_id,status,created_at,expires_at,requested_amount,amount FROM add_balance_requests WHERE sender_number=$1 AND requested_amount=$2 AND status IN ('pending','expired') AND created_at BETWEEN to_timestamp($2::double precision / 1000.0)-INTERVAL '30 days' AND to_timestamp($2::double precision / 1000.0)+INTERVAL '30 days' ORDER BY (status='pending' AND expires_at>=NOW()) DESC, ABS(EXTRACT(EPOCH FROM (created_at-to_timestamp($2::double precision / 1000.0)))) ASC, created_at DESC LIMIT 1 FOR UPDATE",
       [payment.payer, payment.amount, payment.receivedAt]
     );
     const fallbackMatch = exactMatch.rows[0] ? null : await c.query(
