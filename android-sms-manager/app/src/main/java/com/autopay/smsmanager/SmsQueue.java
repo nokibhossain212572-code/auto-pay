@@ -77,6 +77,20 @@ final class SmsQueue {
         return true;
     }
 
+    static synchronized void recordStatus(Context c, String provider, String trx, String status) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        JSONArray history = readHistory(p);
+        for (int i = 0; i < history.length(); i++) {
+            JSONObject item = history.optJSONObject(i);
+            if (item != null && provider.equalsIgnoreCase(item.optString("provider")) && trx.equalsIgnoreCase(item.optString("transaction_id"))) {
+                try { item.put("status", status); item.put("updated_at", System.currentTimeMillis()); } catch (Exception ignored) {}
+                break;
+            }
+        }
+        p.edit().putString("history", history.toString())
+            .putString("last_result", provider + " " + trx + ": " + status).apply();
+    }
+
     static synchronized void recordResult(Context c, String provider, String trx, String status, boolean accepted) {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         int pending = Math.max(0, p.getInt("pending_count", 0) - 1);
