@@ -178,10 +178,7 @@ public class MainActivity extends Activity {
         if (history != null) {
             uiHandler.removeCallbacks(liveRefresh);
             uiHandler.post(liveRefresh);
-            if (TokenVault.get(this) != null) {
-                SmsReceiver.scanRecentInbox(this);
-                refreshData();
-            }
+            if (TokenVault.get(this) != null) refreshData();
         }
     }
 
@@ -273,11 +270,11 @@ public class MainActivity extends Activity {
         pullRefresh = new SwipeRefreshLayout(this);
         pullRefresh.setColorSchemeColors(green, Color.rgb(14, 77, 86));
         pullRefresh.setOnRefreshListener(() -> {
-            if (TokenVault.get(this) != null) {
-                SmsReceiver.scanRecentInbox(this);
-                refreshData();
+            if (TokenVault.get(this) != null) refreshData();
+            if (currentPage == 0) {
+                loadInbox();
+                lastInboxUiRefreshAt = System.currentTimeMillis();
             }
-            loadInbox();
             diagnostics.setText(runtimeDiagnostic());
             uiHandler.postDelayed(() -> {
                 if (pullRefresh != null) pullRefresh.setRefreshing(false);
@@ -374,7 +371,6 @@ public class MainActivity extends Activity {
         inbox.addView(inboxHint);
         smsList = column();
         inbox.addView(smsList);
-        loadInbox();
 
         LinearLayout device = card(root);
         pairingSection = device;
