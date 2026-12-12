@@ -65,13 +65,47 @@ router.post('/requests', auth, async (req, res, next) => {
     // Only an actually pending request holds the five-minute window.
     // Once payment is successful, the next Add Balance request can start immediately.
     const userWindow = await client.query(
-      "SELECT id,user_id,payment_method,sender_number,status,requested_amount,expires_at FROM add_balance_requests WHERE user_id=$1 AND status='pending' AND expires_at>NOW() ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+      "SELECT id,user_id,payment_method,sender_number,status,requested_amount,created_at,expires_at FROM add_balance_requests WHERE user_id=$1 AND status='pending' AND expires_at>NOW() ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
       [req.user.id]
     );
     if (userWindow.rows[0]) {
       const active = userWindow.rows[0];
       if (active.status === 'pending' && active.payment_method === method && active.sender_number === sender && Number(active.requested_amount) === Number(requestedAmount)) {
-        await client.query('ROLLBACK');
+        // A request may be retried while its five-minute window is still active.
+        // Do not return "reused" before checking for a payment SMS that was
+        // already received and stored by the paired phone.
+        const earlier = await client.query(
+          "SELECT e.id,e.payment_method,e.transaction_id,e.sender_number,e.amount,e.status,e.request_id,e.received_at FROM sms_bridge_events e LEFT JOIN add_balance_requests oldr ON oldr.id=e.request_id WHERE e.payment_method=$1 AND e.sender_number=$2 AND e.amount=$3 AND e.received_at>=NOW()-INTERVAL '24 hours' AND e.received_at<=$4 AND e.status IN ('unmatched','received','matched_pending_review') AND (e.request_id IS NULL OR oldr.user_id=$5) AND (oldr.id IS NULL OR oldr.created_at < $4) ORDER BY e.received_at DESC LIMIT 1 FOR UPDATE OF e",
+          [method, sender, requestedAmount, active.created_at, req.user.id]
+        );
+        if (earlier.rows[0]) {
+          const event = earlier.rows[0];
+          const feature = await client.query("SELECT enabled,payload FROM admin_content WHERE kind='features' AND content_key='autoDeposit' LIMIT 1");
+          const featureRow = feature.rows[0];
+          const autoEnabled = !featureRow || (featureRow.enabled && featureRow.payload?.enabled !== false);
+          const reference = ('MFS-' + event.payment_method.toUpperCase() + '-' + event.transaction_id).slice(0, 120);
+          const priorCredit = await client.query('SELECT id FROM wallet_transactions WHERE reference=$1 LIMIT 1', [reference]);
+          if (autoEnabled && !priorCredit.rows[0]) {
+            const wallet = await client.query('UPDATE wallets SET balance=balance+$1,updated_at=NOW() WHERE user_id=$2 RETURNING balance', [event.amount, req.user.id]);
+            if (!wallet.rows[0]) throw new Error('Wallet not found for previously received SMS');
+            await client.query(
+              "INSERT INTO wallet_transactions(user_id,type,direction,amount,balance_after,reference,status,description,metadata) VALUES($1,'deposit','credit',$2,$3,$4,'successful',$5,$6::jsonb)",
+              [req.user.id, event.amount, wallet.rows[0].balance, reference, method + ' earlier SMS matched active Add Balance request', JSON.stringify({ smsBridgeEventId: event.id, transactionId: event.transaction_id, senderNumber: sender, automaticSmsMatch: true, reusedRequest: true })]
+            );
+            await client.query("UPDATE sms_bridge_events SET status='credited',request_id=$1,review_note='Previously stored SMS matched the active Add Balance request.' WHERE id=$2 AND status IN ('unmatched','received','matched_pending_review')", [active.id, event.id]);
+            await client.query("UPDATE add_balance_requests SET status='successful',amount=$1,transaction_id=$2,credited_at=NOW(),updated_at=NOW() WHERE id=$3", [event.amount, event.transaction_id, active.id]);
+            active.status = 'successful';
+            active.amount = event.amount;
+            active.transaction_id = event.transaction_id;
+            await client.query('COMMIT');
+            void notifyAdmin({ event: 'Earlier Add Balance SMS automatically credited', amount: Number(event.amount), message: method + ' stored SMS matched active request. TxID: ' + event.transaction_id }).catch(() => {});
+            return res.json({ ok: true, reused: true, request: active, payment: { status: 'SUCCESSFUL', amount: Number(event.amount), transaction_id: event.transaction_id, balance: Number(wallet.rows[0].balance) } });
+          }
+          if (!autoEnabled && !priorCredit.rows[0]) {
+            await client.query("UPDATE sms_bridge_events SET status='matched_pending_review',request_id=$1,review_note='Earlier SMS matched active request; automatic deposit is disabled.' WHERE id=$2 AND status IN ('unmatched','received','matched_pending_review')", [active.id, event.id]);
+          }
+        }
+        await client.query('COMMIT');
         return res.json({ ok: true, reused: true, request: active });
       }
       const remaining = Math.max(1, Math.ceil((new Date(active.expires_at).getTime() - Date.now()) / 1000));
