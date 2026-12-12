@@ -23,6 +23,11 @@ public class SmsReceiver extends BroadcastReceiver {
     }
 
     public static void processIncoming(Context context, SmsMessage[] messages) {
+        final BroadcastReceiver.PendingResult pendingResult = null;
+        processIncomingInternal(context, messages, null);
+    }
+
+    private static void processIncomingInternal(Context context, SmsMessage[] messages, BroadcastReceiver.PendingResult pendingResult) {
         SmsQueue.recordBroadcast(context);
         if (messages == null || messages.length == 0) {
             SmsQueue.recordIgnored(context, "SMS-এর PDU পাওয়া যায়নি");
@@ -38,7 +43,7 @@ public class SmsReceiver extends BroadcastReceiver {
             text.append(m.getMessageBody()).append('\n');
         }
         queuePaymentSms(context, origin, text.toString().trim(),
-            receivedAtMs > 0L ? receivedAtMs : System.currentTimeMillis());
+            receivedAtMs > 0L ? receivedAtMs : System.currentTimeMillis(), false, true);
     }
 
     // Scan previously received inbox messages for up to 30 days. This covers payments that
@@ -123,10 +128,14 @@ public class SmsReceiver extends BroadcastReceiver {
     }
 
     private static void queuePaymentSms(Context context, String origin, String raw, long receivedAtMs) {
-        queuePaymentSms(context, origin, raw, receivedAtMs, false);
+        queuePaymentSms(context, origin, raw, receivedAtMs, false, false);
     }
 
     private static void queuePaymentSms(Context context, String origin, String raw, long receivedAtMs, boolean forceReplay) {
+        queuePaymentSms(context, origin, raw, receivedAtMs, forceReplay, false);
+    }
+
+    private static void queuePaymentSms(Context context, String origin, String raw, long receivedAtMs, boolean forceReplay, boolean directDelivery) {
         SharedPreferences p = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
         if (!p.getBoolean("listener_enabled", false)) { SmsQueue.recordIgnored(context, "Listener বন্ধ"); return; }
         if (TokenVault.get(context) == null) { SmsQueue.recordIgnored(context, "ফোন Pair করা নেই"); return; }
@@ -142,16 +151,44 @@ public class SmsReceiver extends BroadcastReceiver {
         Data data = new Data.Builder().putString("provider", provider)
             .putString("raw_message", raw).putString("transaction_id", trx)
             .putLong("received_at_ms", receivedAtMs).build();
-        // Expedited work removes the normal WorkManager scheduling delay for
-        // payment SMS. The worker itself handles offline/5xx retries safely.
-        OneTimeWorkRequest work = new OneTimeWorkRequest.Builder(SmsForwardWorker.class)
-            .setInputData(data)
-            .setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-            .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
-            .build();
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            "mfs-sms-" + provider.toLowerCase(Locale.ROOT) + "-" + trx.toUpperCase(Locale.ROOT),
-            ExistingWorkPolicy.KEEP, work);
+        String workName = "mfs-sms-" + provider.toLowerCase(Locale.ROOT) + "-" + trx.toUpperCase(Locale.ROOT);
+        if (directDelivery) {
+            // Fast path: send the SMS to the API immediately from the SMS broadcast.
+            // If the network/API is slow or unavailable, fall back to durable WorkManager retry.
+            Context app = context.getApplicationContext();
+            new Thread(() -> {
+                try {
+                    org.json.JSONObject body = new org.json.JSONObject()
+                        .put("provider", provider).put("raw_message", raw)
+                        .put("received_at_ms", receivedAtMs);
+                    org.json.JSONObject response = ApiClient.postFast(app, "/api/sms-bridge/verify", body, true);
+                    boolean ok = response.optBoolean("ok", false);
+                    if (!ok) {
+                        SmsQueue.recordResult(app, provider, trx, "Server returned no confirmation", false);
+                        return;
+                    }
+                    String status = response.optString("status", response.optBoolean("credited", false) ? "SUCCESSFUL" : "RECEIVED");
+                    if (response.optBoolean("credited", false)) status += " — Wallet credited";
+                    else if (response.optBoolean("duplicate", false)) status += " — Duplicate ignored";
+                    else status += " — No automatic credit";
+                    SmsQueue.recordResult(app, provider, trx, status, true);
+                } catch (Exception e) {
+                    OneTimeWorkRequest fallback = new OneTimeWorkRequest.Builder(SmsForwardWorker.class)
+                        .setInputData(data)
+                        .setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                        .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 5, TimeUnit.SECONDS)
+                        .build();
+                    WorkManager.getInstance(app).enqueueUniqueWork(workName, ExistingWorkPolicy.KEEP, fallback);
+                }
+            }, "autopay-fast-sms-verify").start();
+        } else {
+            OneTimeWorkRequest work = new OneTimeWorkRequest.Builder(SmsForwardWorker.class)
+                .setInputData(data)
+                .setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 5, TimeUnit.SECONDS)
+                .build();
+            WorkManager.getInstance(context).enqueueUniqueWork(workName, ExistingWorkPolicy.KEEP, work);
+        }
     }
 
     private static boolean isNagadTemplate(String raw) {
