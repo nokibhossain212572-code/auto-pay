@@ -793,6 +793,30 @@ public class MainActivity extends Activity {
                 StringBuilder out = new StringBuilder("MINI APP SUBMITTED REQUESTS\n");
                 JSONArray requests = submitted.optJSONArray("requests");
                 JSONArray displayRequests = requests == null ? new JSONArray() : requests;
+
+                // When a fresh Add Balance request appears, re-read the phone's
+                // existing Inbox and replay only SMS matching its exact method,
+                // sender and amount. This recovers old payments that were already
+                // marked as seen or previously forwarded without a matching request.
+                if (requests != null && requests.length() > 0 &&
+                    getSharedPreferences("sms_queue", MODE_PRIVATE).getBoolean("listener_enabled", false) &&
+                    TokenVault.get(this) != null) {
+                    JSONObject latest = requests.optJSONObject(0);
+                    if (latest != null) {
+                        String requestId = latest.optString("id", "");
+                        String status = latest.optString("status", "").toLowerCase(java.util.Locale.ROOT);
+                        String previousId = getSharedPreferences("sms_queue", MODE_PRIVATE).getString("last_reconcile_request_id", "");
+                        if (!requestId.isEmpty() && !requestId.equals(previousId) &&
+                            ("pending".equals(status) || "expired".equals(status))) {
+                            SmsReceiver.scanRecentInboxForRequest(this,
+                                latest.optString("payment_method", ""),
+                                latest.optString("sender_number", ""),
+                                latest.optString("requested_amount", ""));
+                            getSharedPreferences("sms_queue", MODE_PRIVATE).edit()
+                                .putString("last_reconcile_request_id", requestId).apply();
+                        }
+                    }
+                }
                 if (requests != null) for (int i = 0; i < requests.length(); i++) {
                     JSONObject r = requests.optJSONObject(i);
                     out.append(r.optString("status")).append(" | ")
