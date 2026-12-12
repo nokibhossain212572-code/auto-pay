@@ -25,10 +25,26 @@ public class SmsForwardWorker extends Worker {
                 SmsQueue.recordResult(getApplicationContext(), provider, trx, "Server returned no confirmation", false);
                 return Result.failure();
             }
-            String status = response.optString("status", response.optBoolean("credited", false) ? "SUCCESSFUL" : "RECEIVED");
-            if (response.optBoolean("credited", false)) status += " — Wallet credited";
-            else if (response.optBoolean("duplicate", false)) status += " — Duplicate ignored";
-            else status += " — No automatic credit";
+            boolean credited = response.optBoolean("credited", false);
+            String rawStatus = response.optString("status", credited ? "SUCCESSFUL" : "RECEIVED");
+            boolean awaitingMatch = !credited &&
+                ("UNMATCHED".equalsIgnoreCase(rawStatus) || "RECEIVED".equalsIgnoreCase(rawStatus));
+            if (awaitingMatch && getRunAttemptCount() < 3) {
+                // The server has stored the TxID safely. Retry a few times so a
+                // just-created Add Balance request can be matched without the
+                // user opening SMS Manager. Repeated verification is idempotent.
+                SmsQueue.recordStatus(getApplicationContext(), provider, trx,
+                    "SMS server-এ সংরক্ষিত — automatic match retry " + (getRunAttemptCount() + 1) + "/3");
+                return Result.retry();
+            }
+            String status;
+            if (credited) status = rawStatus + " — Wallet credited";
+            else if ("PENDING_ADMIN_REVIEW".equalsIgnoreCase(rawStatus) ||
+                     "MATCHED_PENDING_REVIEW".equalsIgnoreCase(rawStatus))
+                status = rawStatus + " — Admin review required";
+            else if (awaitingMatch)
+                status = "SMS server-এ সংরক্ষিত — নতুন matching Add Balance request এলে reconcile হবে";
+            else status = rawStatus + " — Automatic credit not confirmed";
             SmsQueue.recordResult(getApplicationContext(), provider, trx, status, true);
             return Result.success();
         } catch (Exception e) {
