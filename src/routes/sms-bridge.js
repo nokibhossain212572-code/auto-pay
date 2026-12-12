@@ -151,7 +151,7 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
       if (event.status !== 'credited' && Number(event.amount) === Number(payment.amount) &&
           String(event.sender_number || '') === payment.payer) {
         const match = await c.query(
-          "SELECT id,user_id,requested_amount FROM add_balance_requests WHERE sender_number=$1 AND requested_amount=$2 AND status='pending' AND expires_at>NOW() AND created_at BETWEEN to_timestamp($3::double precision / 1000.0)-INTERVAL '30 days' AND NOW()+INTERVAL '1 minute' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+          "SELECT id,user_id,requested_amount FROM add_balance_requests WHERE sender_number=$1 AND requested_amount=$2 AND status IN ('pending','expired') AND to_timestamp($3::double precision / 1000.0)<=expires_at AND created_at BETWEEN to_timestamp($3::double precision / 1000.0)-INTERVAL '30 days' AND NOW()+INTERVAL '1 minute' ORDER BY (status='pending' AND expires_at>NOW()) DESC, created_at DESC LIMIT 1 FOR UPDATE",
           [payment.payer, payment.amount, payment.receivedAt]
         );
         if (match.rows[0]) {
@@ -211,8 +211,14 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
     // 30 days (the Add Balance creation route already reconciles this case).
     const earlierSmsMatchesNewRequest = Boolean(request && paymentReceivedAt < requestCreatedAt &&
       requestCreatedAt - paymentReceivedAt <= 30 * 24 * 60 * 60 * 1000 && requestExpiresAt >= Date.now());
-    const withinWindow = Boolean(autoDepositEnabled && request && amountMatches && request.status === 'pending' &&
-      ((paymentReceivedAt >= requestCreatedAt && paymentReceivedAt <= requestExpiresAt) || earlierSmsMatchesNewRequest));
+    // A request may expire while the Android inbox scan or network queue is delayed.
+    // Trust the original SMS receive timestamp, not the time the server finally sees it:
+    // an SMS received before request creation (up to 30 days earlier), or during the
+    // request's original five-minute lifetime, remains eligible after request expiry.
+    const withinWindow = Boolean(autoDepositEnabled && request && amountMatches &&
+      ['pending', 'expired'].includes(request.status) &&
+      paymentReceivedAt <= requestExpiresAt &&
+      (paymentReceivedAt <= requestCreatedAt || paymentReceivedAt >= requestCreatedAt));
 
     if (withinWindow) {
       const reference = transactionReferences(payment.method, payment.trxId)[0];
