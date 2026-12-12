@@ -91,6 +91,13 @@ router.post('/admin/devices/:id/revoke', auth, admin, async (req, res, next) => 
     res.json({ ok: true, revoked: true });
   } catch (e) { next(e); }
 });
+// One provider transaction ID can credit a wallet only once, even if a duplicate
+// SMS is replayed through another method label or a different Add Balance request.
+function transactionReferences(method, trxId) {
+  const id = String(trxId || '').trim().toUpperCase();
+  return ['MFS-TXN-' + id, 'MFS-NAGAD-' + id, 'MFS-BKASH-' + id];
+}
+
 function parseMoneySms(body) {
   const raw = String(body.raw_message || body.message || '').slice(0, 3000);
   const providerText = String(body.provider || body.payment_method || '').toLowerCase();
@@ -381,5 +388,5 @@ router.post('/admin/events/:id/reject', auth, admin, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-module.exports = router;
+module.exports = router;\nmodule.exports.transactionReferences = transactionReferences;
 module.exports.parseMoneySms = parseMoneySms;
