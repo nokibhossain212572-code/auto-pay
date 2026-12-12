@@ -54,7 +54,7 @@ router.post('/cashouts',async(req,res,next)=>{let c;try{
  if(!/^01[3-9]\\d{8}$/.test(phone))return res.status(400).json({error:'Enter a valid Bangladesh mobile number'});
  if(key.length<8||key.length>100)return res.status(400).json({error:'A unique Idempotency-Key is required'});
  c=await pool.connect();await c.query('BEGIN');
- const feature=await c.query("SELECT enabled,payload FROM admin_content WHERE kind='features' AND content_key='cashOut' LIMIT 1');
+ const feature=await c.query("SELECT enabled,payload FROM admin_content WHERE kind='features' AND content_key='cashOut' LIMIT 1");
  if(feature.rows[0]&&(!feature.rows[0].enabled||feature.rows[0].payload?.enabled===false)){await c.query('ROLLBACK');return res.status(403).json({error:'Cash Out is disabled'});}
  const prior=await c.query('SELECT * FROM payment_requests WHERE user_id=$1 AND idempotency_key=$2',[req.user.id,key]);
  if(prior.rows[0]){await c.query('ROLLBACK');return res.json({request:prior.rows[0],duplicate:true});}
