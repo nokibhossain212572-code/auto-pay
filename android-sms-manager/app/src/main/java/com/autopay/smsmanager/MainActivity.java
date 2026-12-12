@@ -574,6 +574,11 @@ public class MainActivity extends Activity {
                         14, ink, false);
                     bubble.setPadding(dp(12), dp(9), dp(12), dp(9));
                     bubble.setBackground(shape(type == Telephony.Sms.MESSAGE_TYPE_SENT ? Color.rgb(220, 246, 234) : Color.rgb(240, 244, 249), 0));
+                    final String copyBody = body == null ? "" : body;
+                    bubble.setOnLongClickListener(v -> {
+                        copySmsText(copyBody);
+                        return true;
+                    });
                     LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
                     bp.bottomMargin = dp(7);
                     messages.addView(bubble, bp);
@@ -645,10 +650,27 @@ public class MainActivity extends Activity {
             row.addView(detail, new LinearLayout.LayoutParams(0, -2, 1));
             row.addView(text(date > 0 ? DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(date)) : "", 11, muted, false));
             row.setOnClickListener(v -> openConversation(sender));
+            row.setOnLongClickListener(v -> {
+                copySmsText(body);
+                return true;
+            });
             smsList.addView(row);
             View divider = new View(this);
             divider.setBackgroundColor(Color.rgb(237,241,245));
             smsList.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
+        }
+    }
+
+    private void copySmsText(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            Toast.makeText(this, "কপি করার মতো SMS নেই", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        android.content.ClipboardManager clipboard =
+            (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard != null) {
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("SMS", value));
+            Toast.makeText(this, "SMS কপি হয়েছে", Toast.LENGTH_SHORT).show();
         }
     }
 
