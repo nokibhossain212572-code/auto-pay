@@ -5281,9 +5281,9 @@ html.dark .ap-copy-full-btn{background:#2563eb}
  var phone = String(phoneInput && phoneInput.value || '').trim()
    .replace(/[০-৯]/g, function (d) { return String('০১২৩৪৫৬৭৮৯'.indexOf(d)); })
    .replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); })
-   .replace(/[\\s-]/g, '');
+   .replace(/[\s-]/g, '');
  var amount = Number(amountInput && amountInput.value);
- if (!/^01[3-9]\\d{8}$/.test(phone)) {
+ if (!/^01[3-9]\d{8}$/.test(phone)) {
    return notify('Enter a valid 11-digit Bangladesh mobile number (01XXXXXXXXX).', 'সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন (01XXXXXXXXX)।', 'error');
  }
  if (!Number.isFinite(amount) || amount < 50 || Math.round(amount * 100) !== amount * 100) {
