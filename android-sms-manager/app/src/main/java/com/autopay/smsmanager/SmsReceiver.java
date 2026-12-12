@@ -156,8 +156,20 @@ public class SmsReceiver extends BroadcastReceiver {
             .putLong("received_at_ms", receivedAtMs).build();
         String workName = "mfs-sms-" + provider.toLowerCase(Locale.ROOT) + "-" + trx.toUpperCase(Locale.ROOT);
         if (directDelivery) {
-            // Fast path runs on the receiver's goAsync thread; finish the
-            // broadcast only after the API response or durable fallback is queued.
+            // Persist a delayed WorkManager safety-net BEFORE attempting the fast
+            // HTTP path. If Android kills this process after the broadcast is
+            // received (for example, the user swipes the app away), the SMS is
+            // still delivered later. The server's TxID idempotency prevents a
+            // second wallet credit if the fast request already committed.
+            OneTimeWorkRequest fallback = new OneTimeWorkRequest.Builder(SmsForwardWorker.class)
+                .setInputData(data)
+                .setConstraints(new androidx.work.Constraints.Builder()
+                    .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).build())
+                .setInitialDelay(8, TimeUnit.SECONDS)
+                .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 5, TimeUnit.SECONDS)
+                .build();
+            WorkManager workManager = WorkManager.getInstance(context);
+            workManager.enqueueUniqueWork(workName, ExistingWorkPolicy.KEEP, fallback);
             try {
                 org.json.JSONObject body = new org.json.JSONObject()
                     .put("provider", provider).put("raw_message", raw)
@@ -165,21 +177,23 @@ public class SmsReceiver extends BroadcastReceiver {
                 org.json.JSONObject response = ApiClient.postFast(context, "/api/sms-bridge/verify", body, true);
                 boolean ok = response.optBoolean("ok", false);
                 if (!ok) {
-                    SmsQueue.recordResult(context, provider, trx, "Server returned no confirmation", false);
+                    SmsQueue.recordResult(context, provider, trx, "Server returned no confirmation; retry queued", false);
                     return;
                 }
                 String status = response.optString("status", response.optBoolean("credited", false) ? "SUCCESSFUL" : "RECEIVED");
                 if (response.optBoolean("credited", false)) status += " — Wallet credited";
                 else if (response.optBoolean("duplicate", false)) status += " — Duplicate ignored";
-                else status += " — No automatic credit";
+                else if ("UNMATCHED".equalsIgnoreCase(status)) status += " — SMS saved; no matching Add Balance request";
+                else if ("PENDING_ADMIN_REVIEW".equalsIgnoreCase(status)) status += " — Admin review required";
+                else status += " — Server received; credit not confirmed";
                 SmsQueue.recordResult(context, provider, trx, status, true);
+                // The direct request is authoritative once the server confirms
+                // it has stored/processed the SMS. Remove the delayed safety-net.
+                workManager.cancelUniqueWork(workName);
             } catch (Exception e) {
-                OneTimeWorkRequest fallback = new OneTimeWorkRequest.Builder(SmsForwardWorker.class)
-                    .setInputData(data)
-                    .setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-                    .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 5, TimeUnit.SECONDS)
-                    .build();
-                WorkManager.getInstance(context).enqueueUniqueWork(workName, ExistingWorkPolicy.KEEP, fallback);
+                // Leave the already-persisted safety-net in place. It will retry
+                // when the network is available, even if this process disappears.
+                Log.w(TAG, "Fast SMS verification failed; durable retry remains queued", e);
             }
         } else {
             OneTimeWorkRequest work = new OneTimeWorkRequest.Builder(SmsForwardWorker.class)
