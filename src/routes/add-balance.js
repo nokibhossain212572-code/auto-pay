@@ -80,7 +80,7 @@ router.post('/requests', auth, async (req, res, next) => {
         // Do not return "reused" before checking for a payment SMS that was
         // already received and stored by the paired phone.
         const earlier = await client.query(
-          "SELECT e.id,e.payment_method,e.transaction_id,e.sender_number,e.amount,e.status,e.request_id,e.received_at FROM sms_bridge_events e LEFT JOIN add_balance_requests oldr ON oldr.id=e.request_id WHERE e.sender_number=$1 AND e.amount=$2 AND e.received_at>=NOW()-INTERVAL '30 days' AND e.received_at<=$4 AND e.status IN ('unmatched','received','matched_pending_review') AND (e.request_id IS NULL OR oldr.user_id=$5) AND (oldr.id IS NULL OR oldr.created_at < $4) ORDER BY e.received_at DESC LIMIT 1 FOR UPDATE OF e",
+          "SELECT e.id,e.payment_method,e.transaction_id,e.sender_number,e.amount,e.status,e.request_id,e.received_at FROM sms_bridge_events e LEFT JOIN add_balance_requests oldr ON oldr.id=e.request_id WHERE e.sender_number=$1 AND e.amount=$2 AND e.received_at>=NOW()-INTERVAL '30 days' AND e.received_at<=$3 AND e.status IN ('unmatched','received','matched_pending_review') AND (e.request_id IS NULL OR oldr.user_id=$4) AND (oldr.id IS NULL OR oldr.created_at < $3) ORDER BY e.received_at DESC LIMIT 1 FOR UPDATE OF e",
           [sender, requestedAmount, active.created_at, req.user.id]
         );
         if (earlier.rows[0]) {
@@ -143,7 +143,7 @@ router.post('/requests', auth, async (req, res, next) => {
     // created. Locking the event plus the unique provider TxID prevents races
     // and double credits.
     const oldPayment = await client.query(
-      "SELECT e.id,e.payment_method,e.transaction_id,e.sender_number,e.amount,e.status,e.request_id,e.received_at,oldr.status AS previous_request_status FROM sms_bridge_events e LEFT JOIN add_balance_requests oldr ON oldr.id=e.request_id WHERE e.payment_method=$1 AND e.sender_number=$2 AND e.amount=$3 AND e.received_at>=NOW()-INTERVAL '30 days' AND e.received_at<=$4 AND e.status IN ('unmatched','received','matched_pending_review') AND (e.request_id IS NULL OR oldr.user_id=$5) AND (oldr.id IS NULL OR oldr.created_at < $4) ORDER BY e.received_at DESC LIMIT 1 FOR UPDATE OF e",
+      "SELECT e.id,e.payment_method,e.transaction_id,e.sender_number,e.amount,e.status,e.request_id,e.received_at,oldr.status AS previous_request_status FROM sms_bridge_events e LEFT JOIN add_balance_requests oldr ON oldr.id=e.request_id WHERE e.sender_number=$1 AND e.amount=$2 AND e.received_at>=NOW()-INTERVAL '30 days' AND e.received_at<=$3 AND e.status IN ('unmatched','received','matched_pending_review') AND (e.request_id IS NULL OR oldr.user_id=$4) AND (oldr.id IS NULL OR oldr.created_at < $3) ORDER BY e.received_at DESC LIMIT 1 FOR UPDATE OF e",
       [sender, requestedAmount, request.created_at, req.user.id]
     );
     let reconciliation = null;
