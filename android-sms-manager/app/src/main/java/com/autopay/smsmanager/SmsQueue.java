@@ -7,7 +7,7 @@ import org.json.JSONObject;
 
 final class SmsQueue {
     private static final String PREFS = "sms_queue";
-    private static final long MAX_AGE_MS = 24L * 60L * 60L * 1000L;
+    private static final long MAX_AGE_MS = 30L * 24L * 60L * 60L * 1000L;
     private static final int MAX_SEEN = 2000;
     private static final int MAX_HISTORY = 50;
 
@@ -144,8 +144,8 @@ final class SmsQueue {
                 .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 15, java.util.concurrent.TimeUnit.SECONDS)
                 .build();
             androidx.work.WorkManager.getInstance(c).enqueueUniqueWork(
-                "mfs-sms-serial-queue",
-                androidx.work.ExistingWorkPolicy.APPEND_OR_REPLACE, work);
+                "mfs-sms-" + provider.toLowerCase(java.util.Locale.ROOT) + "-" + trx,
+                androidx.work.ExistingWorkPolicy.KEEP, work);
         }
         p.edit().remove("items").apply();
     }
