@@ -46,7 +46,9 @@ public class MainActivity extends Activity {
     private SwipeRefreshLayout pullRefresh;
     private View heroSection, requestsSection, warningSection;
     private View pairingSection, listenerSection, statusSection, diagnosticsSection, inboxSection, historySection;
-    private final TextView[] navItems = new TextView[5];
+    private final TextView[] navItems = new TextView[6];
+    private int currentPage = 0;
+    private long lastInboxUiRefreshAt = 0L;
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private final int ink = Color.rgb(16, 31, 54);
     private final int muted = Color.rgb(105, 121, 143);
@@ -138,18 +140,19 @@ public class MainActivity extends Activity {
     private final Runnable liveRefresh = new Runnable() {
         @Override public void run() {
             if (history != null) {
-                history.setText(SmsQueue.historyText(MainActivity.this));
-                loadInbox();
-                diagnostics.setText(runtimeDiagnostic());
-                if (TokenVault.get(MainActivity.this) != null) {
-                    long now = System.currentTimeMillis();
-                    if (now - lastInboxRescanAt >= 120000L) {
-                        lastInboxRescanAt = now;
-                        SmsReceiver.scanRecentInbox(MainActivity.this);
-                    }
-                    if (now - lastServerRefreshAt >= 8000L) refreshData();
+                long now = System.currentTimeMillis();
+                // Do not repeatedly query the entire SMS Inbox while the UI is idle.
+                // The SMS broadcast receiver and periodic worker handle new/background SMS.
+                if (currentPage == 0 && now - lastInboxUiRefreshAt >= 30000L) {
+                    lastInboxUiRefreshAt = now;
+                    loadInbox();
                 }
-                uiHandler.postDelayed(this, 3000);
+                if ((currentPage == 3 || currentPage == 5) && diagnostics != null)
+                    diagnostics.setText(runtimeDiagnostic());
+                if (currentPage == 4) history.setText(SmsQueue.historyText(MainActivity.this));
+                if (TokenVault.get(MainActivity.this) != null && now - lastServerRefreshAt >= 15000L)
+                    refreshData();
+                uiHandler.postDelayed(this, 10000);
             }
         }
     };
@@ -282,16 +285,21 @@ public class MainActivity extends Activity {
         });
         pullRefresh.addView(scroll, new SwipeRefreshLayout.LayoutParams(-1, -1));
         shell.addView(pullRefresh, new LinearLayout.LayoutParams(-1, 0, 1));
+        HorizontalScrollView navScroll = new HorizontalScrollView(this);
+        navScroll.setHorizontalScrollBarEnabled(false);
+        navScroll.setFillViewport(true);
+        navScroll.setBackgroundColor(Color.WHITE);
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER_VERTICAL);
         nav.setPadding(dp(4), dp(5), dp(4), dp(5));
-        nav.setBackgroundColor(Color.WHITE);
         addNav(nav, "SMS", 0);
         addNav(nav, "Pairing", 1);
         addNav(nav, "Forward", 2);
         addNav(nav, "Status", 3);
         addNav(nav, "More", 4);
-        shell.addView(nav, new LinearLayout.LayoutParams(-1, dp(58)));
+        addNav(nav, "Requests", 5);
+        navScroll.addView(nav, new HorizontalScrollView.LayoutParams(-2, -1));
+        shell.addView(navScroll, new LinearLayout.LayoutParams(-1, dp(58)));
         setContentView(shell);
         ViewCompat.setOnApplyWindowInsetsListener(shell, (view, windowInsets) -> {
             Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -470,7 +478,7 @@ public class MainActivity extends Activity {
         item.setSingleLine(true);
         item.setPadding(dp(2), dp(9), dp(2), dp(9));
         item.setBackground(shape(Color.rgb(246, 248, 250), 0));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(76), dp(42));
         lp.setMargins(dp(2), 0, dp(2), 0);
         nav.addView(item, lp);
         navItems[target] = item;
@@ -481,7 +489,7 @@ public class MainActivity extends Activity {
     private void showPage(int target) {
         // Dedicated pages for each bottom navigation destination.
         if (heroSection != null) heroSection.setVisibility(target == 0 ? View.VISIBLE : View.GONE);
-        if (requestsSection != null) requestsSection.setVisibility(target == 0 ? View.VISIBLE : View.GONE);
+        if (requestsSection != null) requestsSection.setVisibility(target == 5 ? View.VISIBLE : View.GONE);
         if (inboxSection != null) inboxSection.setVisibility(target == 0 ? View.VISIBLE : View.GONE);
         if (pairingSection != null) pairingSection.setVisibility(target == 1 ? View.VISIBLE : View.GONE);
         if (listenerSection != null) listenerSection.setVisibility(target == 2 ? View.VISIBLE : View.GONE);
@@ -495,9 +503,13 @@ public class MainActivity extends Activity {
                 navItems[i].setBackground(shape(i == target ? Color.rgb(226, 245, 238) : Color.rgb(246, 248, 250), 0));
             }
         }
-        if (mainScroll != null) mainScroll.smoothScrollTo(0, 0);
-        if (target == 0) loadInbox();
-        if (target == 3 && TokenVault.get(this) != null) refreshData();
+        currentPage = target;
+        if (mainScroll != null) mainScroll.scrollTo(0, 0);
+        if (target == 0) {
+            lastInboxUiRefreshAt = System.currentTimeMillis();
+            loadInbox();
+        }
+        if ((target == 3 || target == 5) && TokenVault.get(this) != null) refreshData();
         if (target == 4 && history != null) history.setText(SmsQueue.historyText(this));
     }
 
@@ -595,7 +607,7 @@ public class MainActivity extends Activity {
         Cursor cursor = null;
         try {
             cursor = getContentResolver().query(Uri.parse("content://sms/inbox"),
-                new String[]{"address", "body", "date"}, null, null, "date DESC");
+                new String[]{"address", "body", "date"}, null, null, "date DESC LIMIT 250");
             if (cursor != null) {
                 int a = cursor.getColumnIndex("address"), b = cursor.getColumnIndex("body"), d = cursor.getColumnIndex("date");
                 while (cursor.moveToNext() && threads.size() < 35) {
