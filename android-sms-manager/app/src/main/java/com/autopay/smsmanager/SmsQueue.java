@@ -11,6 +11,18 @@ final class SmsQueue {
     private static final int MAX_SEEN = 2000;
     private static final int MAX_HISTORY = 50;
 
+    static synchronized int pendingCount(Context c) {
+        return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("pending_count", 0);
+    }
+
+    static synchronized void recordScan(Context c, int scanned, int matched, boolean targeted) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        p.edit().putString("last_scan",
+            (targeted ? "Request rescan" : "Inbox scan") + ": " + scanned +
+            " SMS checked, " + matched + " matching payment(s) queued")
+            .putLong("last_scan_at", System.currentTimeMillis()).apply();
+    }
+
     static synchronized void recordBroadcast(Context c) {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         p.edit().putInt("broadcast_count", p.getInt("broadcast_count", 0) + 1)
