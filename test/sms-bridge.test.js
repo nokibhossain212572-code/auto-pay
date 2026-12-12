@@ -80,3 +80,29 @@ test('uses one provider-independent wallet reference for a transaction ID', () =
   ]);
   assert.deepEqual(transactionReferences('bKash', '76G6MNLO'), transactionReferences('Nagad', '76G6MNLO'));
 });
+
+test('parses the second real bKash SMS with the same sender but a different TxID', () => {
+  const result = parseMoneySms({
+    provider: 'bKash',
+    received_at_ms: Date.now() - 5 * 24 * 60 * 60 * 1000,
+    raw_message: 'You have received Tk 4,500.00 from 01980858927. Fee Tk 0.00. Balance Tk 14,308.91. TrxID DL76HYMTK4 at 07/12/2026 12:26'
+  });
+  assert.equal(result.method, 'bKash');
+  assert.equal(result.payer, '01980858927');
+  assert.equal(result.amount, '4500.00');
+  assert.equal(result.trxId, 'DL76HYMTK4');
+});
+
+test('same sender can make multiple payments with independent transaction IDs', () => {
+  const first = parseMoneySms({
+    provider: 'bKash',
+    raw_message: 'You have received Tk 9,800.00 from 01980858927. TrxID DL70HYDOSE'
+  });
+  const second = parseMoneySms({
+    provider: 'bKash',
+    raw_message: 'You have received Tk 4,500.00 from 01980858927. TrxID DL76HYMTK4'
+  });
+  assert.equal(first.payer, second.payer);
+  assert.notEqual(first.trxId, second.trxId);
+  assert.notEqual(first.amount, second.amount);
+});
