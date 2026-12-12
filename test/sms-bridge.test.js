@@ -69,3 +69,14 @@ test('parses the supplied Nagad Cash In SMS using Uddokta as sender label', () =
   assert.equal(result.trxId, '76G6MNLO');
 });
 
+
+
+test('uses one provider-independent wallet reference for a transaction ID', () => {
+  const { transactionReferences } = require('../src/routes/sms-bridge');
+  assert.deepEqual(transactionReferences('Nagad', '76G6MNLO'), [
+    'MFS-TXN-76G6MNLO',
+    'MFS-NAGAD-76G6MNLO',
+    'MFS-BKASH-76G6MNLO'
+  ]);
+  assert.deepEqual(transactionReferences('bKash', '76G6MNLO'), transactionReferences('Nagad', '76G6MNLO'));
+});
