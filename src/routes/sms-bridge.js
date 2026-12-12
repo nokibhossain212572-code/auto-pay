@@ -151,8 +151,8 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
       if (event.status !== 'credited' && Number(event.amount) === Number(payment.amount) &&
           String(event.sender_number || '') === payment.payer) {
         const match = await c.query(
-          "SELECT id,user_id,requested_amount FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND requested_amount=$3 AND status='pending' AND expires_at>NOW() AND created_at BETWEEN to_timestamp($4::double precision / 1000.0)-INTERVAL '30 days' AND NOW()+INTERVAL '1 minute' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
-          [payment.method, payment.payer, payment.amount, payment.receivedAt]
+          "SELECT id,user_id,requested_amount FROM add_balance_requests WHERE sender_number=$1 AND requested_amount=$2 AND status='pending' AND expires_at>NOW() AND created_at BETWEEN to_timestamp($4::double precision / 1000.0)-INTERVAL '30 days' AND NOW()+INTERVAL '1 minute' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+          [payment.payer, payment.amount, payment.receivedAt]
         );
         if (match.rows[0]) {
           const settingQ = await c.query("SELECT enabled,payload FROM admin_content WHERE kind='features' AND content_key='autoDeposit' LIMIT 1");
@@ -190,12 +190,12 @@ router.post('/verify', deviceAuth, async (req, res, next) => {
     // First look for an exact amount match. This prevents a newer request
     // with a different amount from hiding the correct active request.
     const exactMatch = await c.query(
-      "SELECT id,user_id,status,created_at,expires_at,requested_amount,amount FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND requested_amount=$3 AND status IN ('pending','expired') AND created_at BETWEEN to_timestamp($4::double precision / 1000.0)-INTERVAL '30 days' AND to_timestamp($4::double precision / 1000.0)+INTERVAL '30 days' ORDER BY (status='pending' AND expires_at>=NOW()) DESC, ABS(EXTRACT(EPOCH FROM (created_at-to_timestamp($4::double precision / 1000.0)))) ASC, created_at DESC LIMIT 1 FOR UPDATE",
-      [payment.method, payment.payer, payment.amount, payment.receivedAt]
+      "SELECT id,user_id,status,created_at,expires_at,requested_amount,amount FROM add_balance_requests WHERE sender_number=$1 AND requested_amount=$2 AND status IN ('pending','expired') AND created_at BETWEEN to_timestamp($4::double precision / 1000.0)-INTERVAL '30 days' AND to_timestamp($4::double precision / 1000.0)+INTERVAL '30 days' ORDER BY (status='pending' AND expires_at>=NOW()) DESC, ABS(EXTRACT(EPOCH FROM (created_at-to_timestamp($4::double precision / 1000.0)))) ASC, created_at DESC LIMIT 1 FOR UPDATE",
+      [payment.payer, payment.amount, payment.receivedAt]
     );
     const fallbackMatch = exactMatch.rows[0] ? null : await c.query(
-      "SELECT id,user_id,status,created_at,expires_at,requested_amount,amount FROM add_balance_requests WHERE payment_method=$1 AND sender_number=$2 AND status IN ('pending','expired') AND created_at BETWEEN to_timestamp($3::double precision / 1000.0)-INTERVAL '30 days' AND to_timestamp($3::double precision / 1000.0)+INTERVAL '30 days' ORDER BY (status='pending' AND expires_at>=NOW()) DESC, ABS(EXTRACT(EPOCH FROM (created_at-to_timestamp($3::double precision / 1000.0)))) ASC, created_at DESC LIMIT 1 FOR UPDATE",
-      [payment.method, payment.payer, payment.receivedAt]
+      "SELECT id,user_id,status,created_at,expires_at,requested_amount,amount FROM add_balance_requests WHERE sender_number=$1 AND status IN ('pending','expired') AND created_at BETWEEN to_timestamp($3::double precision / 1000.0)-INTERVAL '30 days' AND to_timestamp($3::double precision / 1000.0)+INTERVAL '30 days' ORDER BY (status='pending' AND expires_at>=NOW()) DESC, ABS(EXTRACT(EPOCH FROM (created_at-to_timestamp($3::double precision / 1000.0)))) ASC, created_at DESC LIMIT 1 FOR UPDATE",
+      [payment.payer, payment.receivedAt]
     );
     const request = exactMatch.rows[0] || fallbackMatch?.rows[0] || null;
     const amountMatches = Boolean(request && Number(request.requested_amount ?? request.amount) === Number(payment.amount));
@@ -351,7 +351,7 @@ router.post('/admin/events/:id/approve', auth, admin, async (req, res, next) => 
     }
     const rq = await c.query("SELECT * FROM add_balance_requests WHERE id=$1 FOR UPDATE", [event.request_id]);
     const request = rq.rows[0];
-    if (!request || !['pending','expired'].includes(request.status) || request.payment_method !== event.payment_method || request.sender_number !== event.sender_number || new Date(request.created_at) > new Date(event.received_at)) {
+    if (!request || !['pending','expired'].includes(request.status) || request.sender_number !== event.sender_number || new Date(request.created_at) > new Date(event.received_at)) {
       await c.query('ROLLBACK');
       return res.status(409).json({ error: 'The original payment request is no longer eligible.' });
     }
