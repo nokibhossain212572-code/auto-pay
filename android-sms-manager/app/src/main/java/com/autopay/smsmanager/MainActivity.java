@@ -799,7 +799,7 @@ public class MainActivity extends Activity {
                 // sender and amount. This recovers old payments that were already
                 // marked as seen or previously forwarded without a matching request.
                 if (requests != null && requests.length() > 0 &&
-                    getSharedPreferences("sms_queue", MODE_PRIVATE).getBoolean("listener_enabled", false) &&
+                    getSharedPreferences("settings", MODE_PRIVATE).getBoolean("listener_enabled", false) &&
                     TokenVault.get(this) != null) {
                     JSONObject latest = requests.optJSONObject(0);
                     if (latest != null) {
