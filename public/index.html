@@ -5274,11 +5274,16 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 if (bkashCard) bkashCard.addEventListener('click', function () { applyCashOutSelection('bKash'); });
 
                 var confirmBtn = document.getElementById('btnConfirmCashOut');
-                if (confirmBtn) {
-                    confirmBtn.addEventListener('click', function () {
-                        notify('bKash/Nagad Cash Out is disabled until a real payout provider is connected. No balance was deducted.', 'বাস্তব পেআউট গেটওয়ে যুক্ত না হওয়া পর্যন্ত bKash/Nagad Cash Out বন্ধ। কোনো টাকা কাটা হয়নি।', 'error');
-                    });
-                }
+                if (confirmBtn) confirmBtn.addEventListener('click',async function(){
+ const phone=String(document.getElementById('cashOutPhone')?.value||'').trim(),amount=Number(document.getElementById('cashOutAmount')?.value);
+ if(!/^01[3-9]\\d{8}$/.test(phone))return notify('Enter a valid Bangladesh mobile number.','সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন।','error');
+ if(!Number.isFinite(amount)||amount<50||Math.round(amount*100)!==amount*100)return notify('Minimum Cash Out is ৳50.','সর্বনিম্ন ক্যাশ আউট ৫০ টাকা।','error');
+ confirmBtn.disabled=true;confirmBtn.textContent='Submitting…';
+ try{const scope=selectedCashOutMethod+'_'+phone+'_'+amount.toFixed(2);await CashdeskBotAPI.request('/api/wallet/cashouts',{method:'POST',headers:{'Idempotency-Key':CashdeskBotAPI.idempotencyKey('cashout',scope)},body:JSON.stringify({method:selectedCashOutMethod,phone,amount})});CashdeskBotAPI.clearIdempotencyKey('cashout',scope);notify('Cash Out request submitted. Waiting for admin approval.','ক্যাশ আউট অনুরোধ জমা হয়েছে। অ্যাডমিন অনুমোদনের অপেক্ষায় আছে।','success');document.getElementById('cashOutAmount').value='';}
+ catch(e){notify(e.message||'Cash Out request failed.',e.message||'ক্যাশ আউট অনুরোধ ব্যর্থ হয়েছে।','error');}
+ finally{confirmBtn.disabled=false;confirmBtn.textContent='Confirm Cash Out · ক্যাশ আউট নিশ্চিত করুন';}
+});
+
             }
 
             function getFilteredTransactions() {
@@ -5557,14 +5562,7 @@ function renderHistoryBody(bodyEl) {
                 // Cash Out is not connected to a real payout provider yet.
                 // Show the disabled notice without opening an overlay modal,
                 // so the dashboard remains immediately usable after the tap.
-                if (serviceKey === 'cash-out') {
-                    notify(
-                        'bKash/Nagad Cash Out is disabled until a real payout provider is connected. No balance was deducted.',
-                        'বাস্তব পেআউট গেটওয়ে যুক্ত না হওয়া পর্যন্ত bKash/Nagad Cash Out বন্ধ। কোনো টাকা কাটা হয়নি।',
-                        'error'
-                    );
-                    return;
-                }
+                
                 if (serviceKey === 'add-balance') {
                     openAddFundsModal();
                     return;
