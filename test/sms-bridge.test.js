@@ -55,3 +55,17 @@ test('preserves and accepts an older Nagad Inbox SMS timestamp for reconciliatio
   assert.equal(result.trxId, 'OLD7DAY123');
   assert.ok(Math.abs(result.receivedAt - receivedAt) < 1000);
 });
+
+
+test('parses the supplied Nagad Cash In SMS using Uddokta as sender label', () => {
+  const result = parseMoneySms({
+    provider: 'Nagad',
+    received_at_ms: Date.now() - 4 * 24 * 60 * 60 * 1000,
+    raw_message: 'NAGAD\\nCash In Received.\\nAmount: Tk 1010.00\\nUddokta: 01805825127\\nTxnID: 76G6MNLO\\nBalance: 1018.65\\n08/12/2026 09:10'
+  });
+  assert.equal(result.method, 'Nagad');
+  assert.equal(result.payer, '01805825127');
+  assert.equal(result.amount, '1010.00');
+  assert.equal(result.trxId, '76G6MNLO');
+});
+
