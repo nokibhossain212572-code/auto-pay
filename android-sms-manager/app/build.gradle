@@ -7,8 +7,8 @@ android {
         applicationId 'com.autopay.smsmanager'
         minSdk 26
         targetSdk 35
-        versionCode 19
-        versionName '1.7.6'
+        versionCode 20
+        versionName '1.7.7'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -19,4 +19,5 @@ android {
 dependencies {
     implementation 'androidx.core:core:1.15.0'
     implementation 'androidx.work:work-runtime:2.10.0'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
 }
