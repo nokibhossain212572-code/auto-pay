@@ -19,11 +19,10 @@ public class SmsReceiver extends BroadcastReceiver {
 
     @Override public void onReceive(Context context, Intent intent) {
         if (!Telephony.Sms.Intents.SMS_RECEIVED_ACTION.equals(intent.getAction())) return;
-        processIncoming(context, Telephony.Sms.Intents.getMessagesFromIntent(intent));
+        processIncoming(context, Telephony.Sms.Intents.getMessagesFromIntent(intent), goAsync());
     }
 
-    public static void processIncoming(Context context, SmsMessage[] messages) {
-        final BroadcastReceiver.PendingResult pending = ((BroadcastReceiver) new SmsReceiver()).goAsync();
+    public static void processIncoming(Context context, SmsMessage[] messages, BroadcastReceiver.PendingResult pending) {
         Context app = context.getApplicationContext();
         new Thread(() -> {
             try { processIncomingInternal(app, messages); }
