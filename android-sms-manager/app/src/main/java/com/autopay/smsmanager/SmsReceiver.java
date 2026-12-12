@@ -51,20 +51,11 @@ public class SmsReceiver extends BroadcastReceiver {
             context.checkSelfPermission(android.Manifest.permission.READ_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
         android.database.Cursor cursor = null;
         try {
-            // On launch and while active, rescan the last 30 days of inbox SMS.
-            // This re-sends previously queued events so the server can correct their
-            // original receive timestamps; provider transaction IDs remain idempotent.
-            int appVersion = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionCode;
-            SharedPreferences queuePrefs = context.getSharedPreferences("sms_queue", Context.MODE_PRIVATE);
-            long lastRescanAt = queuePrefs.getLong("inbox_rescan_at", 0L);
-            // Re-scan after the user returns to the SMS app, so an old Inbox
-            // payment can be reconciled with a newly-created Mini App request.
-            if (queuePrefs.getInt("inbox_rescan_version", 0) != appVersion ||
-                System.currentTimeMillis() - lastRescanAt > 2L * 60L * 1000L) {
-                queuePrefs.edit().remove("seen")
-                    .putInt("inbox_rescan_version", appVersion)
-                    .putLong("inbox_rescan_at", System.currentTimeMillis()).apply();
-            }
+            // Keep the local delivered/queued ledger intact across scans.
+            // Clearing it on every two-minute rescan re-enqueued every old SMS,
+            // creating hundreds of duplicate WorkManager jobs and hammering the API.
+            // Failed deliveries remove their own marker in SmsQueue.recordResult(),
+            // so they will be picked up again on the next Inbox scan.
             long since = System.currentTimeMillis() - 30L * 24L * 60L * 60L * 1000L;
             cursor = context.getContentResolver().query(
                 android.provider.Telephony.Sms.Inbox.CONTENT_URI,
@@ -114,7 +105,8 @@ public class SmsReceiver extends BroadcastReceiver {
             .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS)
             .build();
         WorkManager.getInstance(context).enqueueUniqueWork(
-            "mfs-sms-serial-queue", ExistingWorkPolicy.APPEND_OR_REPLACE, work);
+            "mfs-sms-" + provider.toLowerCase(Locale.ROOT) + "-" + trx.toUpperCase(Locale.ROOT),
+            ExistingWorkPolicy.KEEP, work);
     }
 
     private static boolean isNagadTemplate(String raw) {
