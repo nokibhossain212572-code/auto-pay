@@ -23,11 +23,15 @@ public class SmsReceiver extends BroadcastReceiver {
     }
 
     public static void processIncoming(Context context, SmsMessage[] messages) {
-        final BroadcastReceiver.PendingResult pendingResult = null;
-        processIncomingInternal(context, messages, null);
+        final BroadcastReceiver.PendingResult pending = ((BroadcastReceiver) new SmsReceiver()).goAsync();
+        Context app = context.getApplicationContext();
+        new Thread(() -> {
+            try { processIncomingInternal(app, messages); }
+            finally { pending.finish(); }
+        }, "autopay-sms-broadcast").start();
     }
 
-    private static void processIncomingInternal(Context context, SmsMessage[] messages, BroadcastReceiver.PendingResult pendingResult) {
+    private static void processIncomingInternal(Context context, SmsMessage[] messages) {
         SmsQueue.recordBroadcast(context);
         if (messages == null || messages.length == 0) {
             SmsQueue.recordIgnored(context, "SMS-এর PDU পাওয়া যায়নি");
@@ -153,34 +157,31 @@ public class SmsReceiver extends BroadcastReceiver {
             .putLong("received_at_ms", receivedAtMs).build();
         String workName = "mfs-sms-" + provider.toLowerCase(Locale.ROOT) + "-" + trx.toUpperCase(Locale.ROOT);
         if (directDelivery) {
-            // Fast path: send the SMS to the API immediately from the SMS broadcast.
-            // If the network/API is slow or unavailable, fall back to durable WorkManager retry.
-            Context app = context.getApplicationContext();
-            new Thread(() -> {
-                try {
-                    org.json.JSONObject body = new org.json.JSONObject()
-                        .put("provider", provider).put("raw_message", raw)
-                        .put("received_at_ms", receivedAtMs);
-                    org.json.JSONObject response = ApiClient.postFast(app, "/api/sms-bridge/verify", body, true);
-                    boolean ok = response.optBoolean("ok", false);
-                    if (!ok) {
-                        SmsQueue.recordResult(app, provider, trx, "Server returned no confirmation", false);
-                        return;
-                    }
-                    String status = response.optString("status", response.optBoolean("credited", false) ? "SUCCESSFUL" : "RECEIVED");
-                    if (response.optBoolean("credited", false)) status += " — Wallet credited";
-                    else if (response.optBoolean("duplicate", false)) status += " — Duplicate ignored";
-                    else status += " — No automatic credit";
-                    SmsQueue.recordResult(app, provider, trx, status, true);
-                } catch (Exception e) {
-                    OneTimeWorkRequest fallback = new OneTimeWorkRequest.Builder(SmsForwardWorker.class)
-                        .setInputData(data)
-                        .setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-                        .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 5, TimeUnit.SECONDS)
-                        .build();
-                    WorkManager.getInstance(app).enqueueUniqueWork(workName, ExistingWorkPolicy.KEEP, fallback);
+            // Fast path runs on the receiver's goAsync thread; finish the
+            // broadcast only after the API response or durable fallback is queued.
+            try {
+                org.json.JSONObject body = new org.json.JSONObject()
+                    .put("provider", provider).put("raw_message", raw)
+                    .put("received_at_ms", receivedAtMs);
+                org.json.JSONObject response = ApiClient.postFast(context, "/api/sms-bridge/verify", body, true);
+                boolean ok = response.optBoolean("ok", false);
+                if (!ok) {
+                    SmsQueue.recordResult(context, provider, trx, "Server returned no confirmation", false);
+                    return;
                 }
-            }, "autopay-fast-sms-verify").start();
+                String status = response.optString("status", response.optBoolean("credited", false) ? "SUCCESSFUL" : "RECEIVED");
+                if (response.optBoolean("credited", false)) status += " — Wallet credited";
+                else if (response.optBoolean("duplicate", false)) status += " — Duplicate ignored";
+                else status += " — No automatic credit";
+                SmsQueue.recordResult(context, provider, trx, status, true);
+            } catch (Exception e) {
+                OneTimeWorkRequest fallback = new OneTimeWorkRequest.Builder(SmsForwardWorker.class)
+                    .setInputData(data)
+                    .setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                    .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 5, TimeUnit.SECONDS)
+                    .build();
+                WorkManager.getInstance(context).enqueueUniqueWork(workName, ExistingWorkPolicy.KEEP, fallback);
+            }
         } else {
             OneTimeWorkRequest work = new OneTimeWorkRequest.Builder(SmsForwardWorker.class)
                 .setInputData(data)
