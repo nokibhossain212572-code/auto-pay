@@ -42,3 +42,16 @@ test('parses the supplied Nagad money received SMS', () => {
   assert.equal(result.amount, '50.00');
   assert.equal(result.trxId, '76FMTHMF');
 });
+
+
+test('preserves and accepts an older Nagad Inbox SMS timestamp for reconciliation', () => {
+  const receivedAt = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const result = parseMoneySms({
+    provider: 'Nagad',
+    received_at_ms: receivedAt,
+    raw_message: 'Money Received.\\nAmount: Tk 50.00\\nSender: 01633030041\\nTxnID: OLD7DAY123\\nBalance: Tk 60.10'
+  });
+  assert.equal(result.method, 'Nagad');
+  assert.equal(result.trxId, 'OLD7DAY123');
+  assert.ok(Math.abs(result.receivedAt - receivedAt) < 1000);
+});
