@@ -827,12 +827,16 @@ public class MainActivity extends Activity {
                         String previousId = getSharedPreferences("sms_queue", MODE_PRIVATE).getString("last_reconcile_request_id", "");
                         if (!requestId.isEmpty() && !requestId.equals(previousId) &&
                             ("pending".equals(status) || "expired".equals(status))) {
-                            SmsReceiver.scanRecentInboxForRequest(this,
+                            int matched = SmsReceiver.scanRecentInboxForRequest(this,
                                 latest.optString("payment_method", ""),
                                 latest.optString("sender_number", ""),
                                 latest.optString("requested_amount", ""));
-                            getSharedPreferences("sms_queue", MODE_PRIVATE).edit()
-                                .putString("last_reconcile_request_id", requestId).apply();
+                            // Do not permanently mark a request as scanned when the
+                            // matching payment SMS has not arrived in the Inbox yet.
+                            if (matched > 0) {
+                                getSharedPreferences("sms_queue", MODE_PRIVATE).edit()
+                                    .putString("last_reconcile_request_id", requestId).apply();
+                            }
                         }
                     }
                 }
