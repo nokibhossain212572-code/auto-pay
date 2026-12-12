@@ -388,5 +388,6 @@ router.post('/admin/events/:id/reject', auth, admin, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-module.exports = router;\nmodule.exports.transactionReferences = transactionReferences;
+module.exports = router;
+module.exports.transactionReferences = transactionReferences;
 module.exports.parseMoneySms = parseMoneySms;
