@@ -50,6 +50,21 @@ public class MainActivity extends Activity {
     private final int green = Color.rgb(0, 153, 112);
     private final int page = Color.rgb(239, 244, 250);
 
+    private void scheduleBackgroundInboxScan() {
+        androidx.work.Constraints constraints = new androidx.work.Constraints.Builder()
+            .setRequiredNetworkType(androidx.work.NetworkType.NOT_REQUIRED)
+            .build();
+        androidx.work.PeriodicWorkRequest scan = new androidx.work.PeriodicWorkRequest.Builder(
+            InboxScanWorker.class, 15, java.util.concurrent.TimeUnit.MINUTES)
+            .setConstraints(constraints)
+            .build();
+        androidx.work.WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "autopay-background-inbox-scan",
+            androidx.work.ExistingPeriodicWorkPolicy.UPDATE,
+            scan
+        );
+    }
+
     private int dp(float n) { return (int)(n * getResources().getDisplayMetrics().density + 0.5f); }
 
     private GradientDrawable shape(int color, int stroke) {
@@ -141,6 +156,7 @@ public class MainActivity extends Activity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         buildUi();
         loadSettings();
+        scheduleBackgroundInboxScan();
         SmsQueue.migrateLegacyQueue(this);
         boolean smsAlreadyAllowed = checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
         if (smsAlreadyAllowed) ensureNotificationPermission();
