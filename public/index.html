@@ -4272,8 +4272,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 try {
                     var amountField = document.getElementById('addBalRequestedAmount');
                     addBalRequestedAmount = Number(amountField && amountField.value);
-                    var adminLimits = window.ADMIN_PLATFORM_LIMITS || { minDeposit: 50 };
-                    var minimumAddBalance = Number.isFinite(Number(adminLimits.minDeposit)) ? Math.max(0, Number(adminLimits.minDeposit)) : 50;
+                    var minimumAddBalance = 5;
                     if (!Number.isFinite(addBalRequestedAmount) || addBalRequestedAmount < minimumAddBalance || addBalRequestedAmount > 50000) throw new Error('কমপক্ষে ৳' + minimumAddBalance.toFixed(2) + ' এবং সর্বোচ্চ ৳৫০,০০০ লিখুন।');
                     var result = await CashdeskBotAPI.createAddBalanceRequest(addBalMethod, addBalSenderNumber, addBalRequestedAmount);
                     var request = result.request || {};
