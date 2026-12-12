@@ -824,7 +824,7 @@ public class MainActivity extends Activity {
                     if (latest != null) {
                         String requestId = latest.optString("id", "");
                         String status = latest.optString("status", "").toLowerCase(java.util.Locale.ROOT);
-                        String previousId = getSharedPreferences("sms_queue", MODE_PRIVATE).getString("last_reconcile_request_id", "");
+                        String previousId = getSharedPreferences("sms_queue", MODE_PRIVATE).getString("last_reconcile_success_request_id", "");
                         if (!requestId.isEmpty() && !requestId.equals(previousId) &&
                             ("pending".equals(status) || "expired".equals(status))) {
                             int matched = SmsReceiver.scanRecentInboxForRequest(this,
@@ -835,7 +835,7 @@ public class MainActivity extends Activity {
                             // matching payment SMS has not arrived in the Inbox yet.
                             if (matched > 0) {
                                 getSharedPreferences("sms_queue", MODE_PRIVATE).edit()
-                                    .putString("last_reconcile_request_id", requestId).apply();
+                                    .putString("last_reconcile_success_request_id", requestId).apply();
                             }
                         }
                     }
