@@ -1387,10 +1387,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                             <span>Replay</span>
                         </button>
 
-                        <button type="button" id="btnOpenApiModal" title="API Gateway Connection" class="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-xl bg-white hover:bg-slate-50 dark:bg-[#1C2C48] dark:hover:bg-[#23375A] border border-slate-200/90 dark:border-[#253859] text-[10.5px] font-bold text-zinc-700 dark:text-[#F1F5F9] whitespace-nowrap transition-transform duration-150 active:scale-[0.98] cursor-pointer shrink-0">
-                            <span id="apiConfigDot" class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
-                            <span>API</span>
-                        </button>
+
 
                         <div role="group" aria-label="Theme Switcher" class="inline-flex items-center p-0.5 rounded-xl bg-slate-200/70 dark:bg-[#1C2C48] border border-slate-300/60 dark:border-[#253859] shrink-0">
                             <button type="button" id="themeBtnLight" class="inline-flex items-center gap-1 px-2 py-1 rounded-[10px] text-[10.5px] font-extrabold transition-transform duration-150 whitespace-nowrap cursor-pointer bg-zinc-950 text-white">
@@ -1974,37 +1971,6 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     <button type="button" id="btnUnlinkAccount" class="px-3.5 py-2.5 rounded-xl bg-[#F3EFE8] dark:bg-[#1C2C48] text-xs font-bold text-zinc-700 dark:text-[#F1F5F9] cursor-pointer">Unlink</button>
                     <button type="button" id="btnSaveLinkAccount" class="flex-1 py-2.5 rounded-xl bg-zinc-950 dark:bg-[#FAF8F5] text-[#FAF8F5] dark:text-zinc-950 text-xs font-extrabold cursor-pointer transition-transform duration-150 active:scale-[0.98]">
                         Save Account · সংরক্ষণ করুন
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- CENTERED MODAL 3: CASHDESK BOT API CONFIG -->
-        <div id="modalApiConfig" class="center-modal fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-            <div class="center-modal-panel w-full max-w-[396px] rounded-3xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-200 dark:border-[#253859] p-4 space-y-3 max-h-[88vh] overflow-y-auto custom-scroll shadow-2xl">
-                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-stone-200 dark:border-[#253859]">
-                    <div>
-                        <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#E04F2B]">CASHDESK BOT API</span>
-                        <h3 class="text-base font-extrabold text-zinc-950 dark:text-[#F1F5F9]">Signature Credentials</h3>
-                        <p class="font-bangla text-[11px] font-semibold text-zinc-500 dark:text-[#94A3B8]">MD5 &amp; SHA-256 সিগনেচার সেটিংস</p>
-                    </div>
-                    <button type="button" data-close-modal="modalApiConfig" aria-label="Close" class="w-8 h-8 rounded-xl bg-[#F3EFE8] dark:bg-[#1C2C48] flex items-center justify-center text-zinc-700 dark:text-[#F1F5F9] cursor-pointer">
-                        ✕
-                    </button>
-                </div>
-
-                <div class="space-y-2 text-xs">
-                    <p class="font-bangla text-[11px] text-zinc-500 dark:text-[#94A3B8]">API সার্ভার স্বয়ংক্রিয়ভাবে সংযুক্ত থাকবে। URL পরিবর্তনের প্রয়োজন নেই।</p>
-                    <div>
-                        <label for="apiHash" class="block text-[10px] font-extrabold uppercase text-zinc-500 dark:text-[#94A3B8] mb-1">Gateway Access Key</label>
-                        <input id="apiHash" type="password" placeholder="Enter APP_ACCESS_KEY" class="w-full rounded-xl bg-white dark:bg-[#090E1A] border border-stone-300 dark:border-[#253859] px-3 py-2 font-mono text-xs font-semibold text-zinc-950 dark:text-[#F1F5F9]" />
-                    </div>
-                    <div>
-                        <label for="apiTelegramManager" class="block text-[10px] font-extrabold uppercase text-zinc-500 dark:text-[#94A3B8] mb-1">Telegram Manager ID · টেলিগ্রাম ম্যানেজার</label>
-                        <input id="apiTelegramManager" type="text" placeholder="@autopay_manager or username" class="w-full rounded-xl bg-white dark:bg-[#090E1A] border border-stone-300 dark:border-[#253859] px-3 py-2 font-mono text-xs font-semibold text-zinc-950 dark:text-[#F1F5F9]" />
-                    </div>
-                    <button type="button" id="btnSaveApiConfig" class="w-full py-2.5 rounded-xl bg-[#E04F2B] hover:bg-[#C43E1D] text-white font-extrabold text-xs cursor-pointer mt-1">
-                        Save Credentials · সংরক্ষণ করুন
                     </button>
                 </div>
             </div>
@@ -6055,38 +6021,6 @@ function renderHistoryBody(bodyEl) {
                         renderDashboard();
                         closeModal('modalLinkAccount');
                         notify('Account unlinked.', 'অ্যাকাউন্ট আনলিঙ্ক করা হয়েছে।', 'info');
-                    });
-                }
-
-                var btnOpenApi = document.getElementById('btnOpenApiModal');
-                if (btnOpenApi) {
-                    btnOpenApi.addEventListener('click', function () {
-                        var cfg = state.apiConfig || DEFAULT_API;
-                        var h = document.getElementById('apiHash');
-                        var tg = document.getElementById('apiTelegramManager');
-                        if (tg) tg.value = cfg.telegramManager || 'autopay_manager';
-                        openModal('modalApiConfig');
-                    });
-                }
-
-                var btnSaveApi = document.getElementById('btnSaveApiConfig');
-                if (btnSaveApi) {
-                    btnSaveApi.addEventListener('click', function () {
-                        var h = document.getElementById('apiHash');
-                        var tg = document.getElementById('apiTelegramManager');
-                        var keyVal = h ? h.value.trim() : '';
-                        var tgHandle = sanitizeTelegramUsername(tg ? tg.value : '');
-                        state.apiConfig = Object.assign({}, state.apiConfig, {
-                            baseUrl: DEFAULT_API.baseUrl,
-                            gatewayKey: keyVal,
-                            hash: keyVal,
-                            telegramManager: tgHandle
-                        });
-                        if (tg) tg.value = tgHandle;
-                        saveState();
-                        renderDashboard();
-                        closeModal('modalApiConfig');
-                        notify('Gateway & Telegram settings saved.', 'গেটওয়ে ও টেলিগ্রাম সেটিংস সংরক্ষিত হয়েছে।', 'success');
                     });
                 }
 
