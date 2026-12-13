@@ -3949,33 +3949,12 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         dashInputEl.value = activeHandle;
                     }
 
-                    renderRecentFeed();
                 } catch (_) {
                     // Safe guard
                 }
             }
 
             window.__renderAutoPayDashboard = renderDashboard;
-
-            function renderRecentFeed() {
-                var listEl = document.getElementById('recentActivityList');
-                if (!listEl) return;
-
-                if (!state.transactions.length) {
-                    listEl.innerHTML =
-                        '<div class="rounded-xl bg-[#FAF8F5] dark:bg-[#1C2C48] border border-dashed border-slate-300 dark:border-[#253859] px-3 py-3 text-center">' +
-                            '<p class="text-[11px] font-semibold text-zinc-600 dark:text-[#F1F5F9]">No activity yet. Tap <span class="font-extrabold text-[#E04F2B]">+ Add Funds</span> or any card above.</p>' +
-                            '<p class="font-bangla text-[10.5px] text-zinc-400 dark:text-[#94A3B8] mt-0.5">এখনো কোনো লেনদেন হয়নি। শুরু করতে + Add Funds চাপুন।</p>' +
-                        '</div>';
-                    return;
-                }
-
-                listEl.innerHTML = state.transactions.slice(0, 4).map(function (tx) {
-                    return renderTransactionRowCard(tx, { compact: true });
-                }).join('');
-
-                bindTxnCopyButtons(listEl);
-            }
 
             function renderTransactionRowCard(tx, options) {
                 var opts = options || {};
@@ -6301,9 +6280,6 @@ function renderHistoryBody(bodyEl) {
                     });
                 }
 
-                var btnViewAll = document.getElementById('btnViewAllHistory');
-                if (btnViewAll) btnViewAll.addEventListener('click', function () { openServiceWorkflow('history'); });
-
                 document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
                     btn.addEventListener('click', function () {
                         closeModal(btn.getAttribute('data-close-modal'));
@@ -6431,7 +6407,7 @@ function renderHistoryBody(bodyEl) {
                         withdraw: ['[data-service="withdraw"]'],
                         add_balance: ['[data-service="add-balance"]'],
                         cash_out: ['[data-service="cash-out"]'],
-                        history: ['[data-service="history"]', '#btnViewAllHistory'],
+                        history: ['[data-service="history"]'],
                         support: ['[data-service="support"]', '#btnDashOpenSupportModal'],
                         referral: ['[data-service="referral"]']
                     };
