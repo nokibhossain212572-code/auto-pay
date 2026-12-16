@@ -6234,7 +6234,7 @@ function renderHistoryBody(bodyEl) {
                 try {
                     var apiBase = String(DEFAULT_API.baseUrl || '').replace(/\/+$/, '');
                     if (!apiBase) return;
-                    var response = await fetch(apiBase + '/api/app-config', {
+                    var response = await fetch(apiBase + '/api/app-config?_=' + Date.now(), {
                         method: 'GET', credentials: 'omit', cache: 'no-store',
                         headers: { 'Accept': 'application/json' }
                     });
@@ -6435,10 +6435,13 @@ function renderHistoryBody(bodyEl) {
             loadAdminManagedConfig();
             window.setInterval(function () {
                 if (document.visibilityState !== 'visible') return;
-                var addFundsModal = document.getElementById('modalAddFunds');
-                if (addFundsModal && addFundsModal.classList.contains('is-open')) loadAdminManagedConfig();
-            }, 2500);
+                loadAdminManagedConfig();
+            }, 10000);
             window.addEventListener('focus', loadAdminManagedConfig);
+            window.addEventListener('pageshow', loadAdminManagedConfig);
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState === 'visible') loadAdminManagedConfig();
+            });
             if (localStorage.getItem('autopay_api_token') && authStore.activeUserId) {
                 state.balanceBDT = 0;
                 state.transactions = [];
