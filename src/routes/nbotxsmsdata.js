@@ -55,7 +55,9 @@ function sendResponse(res, httpStatus, { ok, status, trxid = '', details = 'Powe
 router.post('/', async (req, res, next) => {
   const rawTrx = String(req.get('x-trx') || '').trim().toUpperCase();
   const suppliedApiKey = String(req.get('x-api') || '').trim();
-  const expectedApiKey = String(getEnv('NBOTX_SMS_API_KEY') || '').trim();
+const DEFAULT_API_KEY = 'nBOTxSmsxApi';
+
+  const expectedApiKey = String(getEnv('NBOTX_SMS_API_KEY') || DEFAULT_API_KEY).trim();
 
   if (!suppliedApiKey || !secureEqual(suppliedApiKey, expectedApiKey)) {
     return sendResponse(res, 401, {
