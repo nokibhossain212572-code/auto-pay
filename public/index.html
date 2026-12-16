@@ -751,7 +751,7 @@
 
 
 
-</style>
+/* Exact supplied animation styling */@keyframes shimmerMove{0%{transform:translateX(-100%)}100%{transform:translateX(220%)}}@keyframes progressFill{0%{width:0%}45%{width:62%}75%{width:84%}100%{width:100%}}.progress-track-fill{background:linear-gradient(90deg,#0D9488 0%,#10B981 55%,#EA580C 100%);animation:progressFill 3.2s cubic-bezier(.22,1,.36,1) forwards;position:relative;overflow:hidden}.progress-track-fill::after{content:'';position:absolute;top:0;left:0;bottom:0;width:55%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);animation:shimmerMove 1.4s infinite linear}@keyframes spinSlow{from{transform:rotate(0)}to{transform:rotate(360deg)}}@keyframes spinReverse{from{transform:rotate(360deg)}to{transform:rotate(0)}}@keyframes corePulse{0%,100%{transform:scale(1);box-shadow:0 0 24px rgba(13,148,136,.25)}50%{transform:scale(1.06);box-shadow:0 0 38px rgba(16,185,129,.4)}}.orbit-ring-outer{animation:spinSlow 4s linear infinite;background:conic-gradient(from 0deg,transparent 0deg,#0D9488 120deg,#10B981 200deg,transparent 260deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px))}.orbit-ring-mid{animation:spinReverse 2.8s linear infinite;background:conic-gradient(from 180deg,transparent 0deg,#EA580C 90deg,rgba(234,88,12,.2) 150deg,transparent 220deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 1.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 1.5px))}.core-glow{animation:corePulse 2.2s ease-in-out infinite}@keyframes radarExpand{0%{transform:scale(.55);opacity:.75}100%{transform:scale(2.1);opacity:0}}@keyframes eqBounce{0%,100%{height:6px;opacity:.45}50%{height:22px;opacity:1}}.radar-circle{position:absolute;border-radius:9999px;border:1.5px solid #0D9488;animation:radarExpand 2.4s cubic-bezier(.16,1,.3,1) infinite}.radar-circle-2{border-color:#10B981;animation-delay:.8s}.radar-circle-3{border-color:#EA580C;animation-delay:1.6s}.eq-bar{width:4px;border-radius:9999px;background:linear-gradient(180deg,#0D9488,#10B981);animation:eqBounce 1.1s ease-in-out infinite}@keyframes floatCard{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-7px) rotate(1deg)}}@keyframes waveBar{0%,100%{transform:scaleX(.35);opacity:.4;transform-origin:left}50%{transform:scaleX(1);opacity:1;transform-origin:left}}@keyframes particleSlide{0%{transform:translateX(-16px);opacity:0}50%{opacity:1}100%{transform:translateX(16px);opacity:0}}.floating-wallet{animation:floatCard 2.8s ease-in-out infinite}.wave-line-1{animation:waveBar 1.8s ease-in-out infinite}.wave-line-2{animation:waveBar 1.8s ease-in-out infinite .3s}.wave-line-3{animation:waveBar 1.8s ease-in-out infinite .6s}.flow-dot{animation:particleSlide 1.4s ease-in-out infinite}.anim-stage{transition:opacity .28s ease,transform .28s ease}.anim-stage.hidden-stage{display:none;opacity:0;transform:scale(.96)}#wdPanel3 .anim-stage.active-stage{display:flex;opacity:1;transform:scale(1)}#wdPanel3 .wd-animation-choice:focus-visible{outline:2px solid #0D9488;outline-offset:2px}#wdPanel3 .wd-animation-choice.active{background:#fff!important;color:#0f172a!important;box-shadow:0 1px 4px rgba(0,0,0,.15)}@media(prefers-reduced-motion:reduce){.anim-stage,.orbit-ring-outer,.orbit-ring-mid,.core-glow,.radar-circle,.eq-bar,.floating-wallet,.wave-line-1,.wave-line-2,.wave-line-3,.progress-track-fill{animation-duration:8s}}</style>
 
     <!-- Immediate Non-Blocking Startup Splash Loader (~1.0s, 35ms interval, 1150ms finish, 1800ms hard safety fallback) -->
     <script>
@@ -2692,33 +2692,12 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             ></div>
           </div>
 
-          <div id="wdAnimationStyleControls" class="grid grid-cols-3 gap-1.5 mb-2" role="group" aria-label="Withdrawal processing animation style">
-            <button type="button" data-wd-animation="orbital" class="wd-animation-choice active rounded-full px-2 py-2 text-[10px] sm:text-xs font-semibold transition-all bg-teal-600 text-white shadow-sm">Orbital Ring</button>
-            <button type="button" data-wd-animation="pulse" class="wd-animation-choice rounded-full px-2 py-2 text-[10px] sm:text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Pulse Wave</button>
-            <button type="button" data-wd-animation="flow" class="wd-animation-choice rounded-full px-2 py-2 text-[10px] sm:text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Flow Progress</button>
-          </div>
-          <div class="wd-animation-stage relative flex flex-col items-center justify-center py-5 text-center" aria-live="polite">
-            <div class="wd-anim wd-orbit" aria-hidden="true">
-              <span class="wd-orbit-outer"></span><span class="wd-orbit-inner"></span>
-              <span class="wd-orbit-core"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
-            </div>
-            <div class="wd-anim wd-pulse" aria-hidden="true">
-              <span class="wd-ripple"></span><span class="wd-ripple wd-ripple-two"></span><span class="wd-ripple wd-ripple-three"></span>
-              <span class="wd-shield"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
-              <span class="wd-equalizer"><i></i><i></i><i></i><i></i><i></i></span>
-            </div>
-            <div class="wd-anim wd-flow" aria-hidden="true">
-              <span class="wd-wallet-card"><i></i><b></b><em></em></span>
-              <span class="wd-wave wd-wave-one"></span><span class="wd-wave wd-wave-two"></span><span class="wd-wave wd-wave-three"></span>
-            </div>
-            <p class="mt-3 text-sm font-bold text-slate-800 dark:text-slate-100">Your withdrawal is being processed</p>
-            <p class="mt-1 max-w-xs text-xs leading-relaxed text-slate-500 dark:text-slate-400">Please wait. Your confirmed result will appear here automatically.</p>
-            <div class="mt-4 w-full h-1.5 rounded-full bg-[#E8E2D6] dark:bg-slate-700 overflow-hidden"><span class="wd-shimmer"></span></div>
-            <button id="wdAnimationReplay" type="button" class="mt-3 inline-flex items-center gap-1.5 rounded-full bg-teal-600/90 hover:bg-teal-500 active:scale-95 text-white px-3.5 py-2 text-[11px] font-semibold border border-teal-400/30 shadow-sm transition-all">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-              Replay
-            </button>
-          </div>
+          <div class="px-1 pt-1 pb-3"><div class="relative w-full min-h-[268px] rounded-[22px] bg-[#FAF7F2] border border-[#EDE7DC]/80 flex flex-col items-center justify-between p-6 overflow-hidden"><div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(13,148,136,0.08)_0%,rgba(234,88,12,0.03)_45%,transparent_72%)]"></div><div class="h-1"></div>
+<div id="stage-orbital" class="anim-stage relative flex items-center justify-center w-36 h-36 my-auto"><div class="orbit-ring-outer absolute inset-0 rounded-full"></div><div class="orbit-ring-mid absolute inset-3.5 rounded-full"></div><div class="absolute inset-6 rounded-full border border-slate-200/70"></div><div class="core-glow relative w-16 h-16 rounded-full bg-white border border-emerald-100 flex items-center justify-center z-10"><svg class="w-7 h-7 text-[#0D9488]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" fill="rgba(16,185,129,0.14)"/></svg></div></div>
+<div id="stage-pulse" class="anim-stage hidden-stage relative flex flex-col items-center justify-center w-40 h-36 my-auto"><div class="relative flex items-center justify-center w-20 h-20"><span class="radar-circle w-20 h-20"></span><span class="radar-circle radar-circle-2 w-20 h-20"></span><span class="radar-circle radar-circle-3 w-20 h-20"></span><div class="relative z-10 w-14 h-14 rounded-2xl bg-white shadow-sm border border-emerald-100 flex items-center justify-center"><svg class="w-6 h-6 text-[#0D9488]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="rgba(13,148,136,0.12)"/><path d="m9 12 2 2 4-4"/></svg></div></div><div class="mt-6 flex items-end gap-1.5 h-6"><div class="eq-bar" style="animation-delay:0s"></div><div class="eq-bar" style="animation-delay:.15s;background:linear-gradient(180deg,#10B981,#0D9488)"></div><div class="eq-bar" style="animation-delay:.3s;background:linear-gradient(180deg,#EA580C,#F97316)"></div><div class="eq-bar" style="animation-delay:.45s;background:linear-gradient(180deg,#10B981,#0D9488)"></div><div class="eq-bar" style="animation-delay:.6s"></div></div></div>
+<div id="stage-flow" class="anim-stage hidden-stage relative flex flex-col items-center justify-center w-full max-w-[210px] h-36 my-auto"><div class="floating-wallet relative w-24 h-16 rounded-2xl bg-white shadow-[0_12px_28px_-8px_rgba(13,148,136,0.22)] border border-emerald-100/90 flex flex-col justify-between p-3 mb-5"><div class="flex items-center justify-between"><div class="w-5 h-3.5 rounded bg-gradient-to-br from-[#0D9488] to-[#10B981]"></div><div class="w-2 h-2 rounded-full bg-orange-400"></div></div><div class="flex items-center gap-1.5"><div class="h-1.5 w-8 rounded-full bg-slate-200"></div><div class="h-1.5 w-4 rounded-full bg-emerald-200"></div></div></div><div class="w-full space-y-2 px-2"><div class="h-1.5 w-full rounded-full bg-slate-200/70 overflow-hidden"><div class="wave-line-1 h-full w-full rounded-full bg-gradient-to-r from-[#0D9488] to-[#10B981]"></div></div><div class="h-1.5 w-4/5 mx-auto rounded-full bg-slate-200/70 overflow-hidden"><div class="wave-line-2 h-full w-full rounded-full bg-gradient-to-r from-[#10B981] to-[#EA580C]"></div></div><div class="h-1.5 w-3/5 mx-auto rounded-full bg-slate-200/70 overflow-hidden"><div class="wave-line-3 h-full w-full rounded-full bg-gradient-to-r from-[#0F766E] to-[#0D9488]"></div></div></div></div>
+<div class="w-full relative z-10 mt-2"><div class="h-[5px] w-full rounded-full bg-[#E8E2D6] overflow-hidden"><div id="shimmerBar" class="progress-track-fill h-full rounded-full"></div></div></div></div></div>
+<div class="flex flex-wrap items-center justify-center gap-2 pb-1"><div class="inline-flex items-center p-1 rounded-full bg-slate-900/55 backdrop-blur-md border border-white/10 shadow-lg"><button type="button" data-wd-animation="orbital" class="wd-animation-choice px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all bg-white text-slate-900 shadow-sm">Orbital Ring</button><button type="button" data-wd-animation="pulse" class="wd-animation-choice px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all text-slate-200 hover:text-white">Pulse Wave</button><button type="button" data-wd-animation="flow" class="wd-animation-choice px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all text-slate-200 hover:text-white">Flow Progress</button></div><button id="wdAnimationReplay" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-teal-600/90 hover:bg-teal-500 active:scale-95 text-white text-[12px] font-medium backdrop-blur-md border border-teal-400/30 shadow-lg transition-all"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Replay</button></div>
           <!-- 4-Item Animated Verification Checklist -->
           <ul class="hidden space-y-2.5 pt-1" aria-label="Verification Checklist">
             <li id="chkItem1" class="flex items-center gap-3 p-2.5 rounded-xl bg-white dark:bg-[#17253E] border border-[#E6DFD5] dark:border-[#2A3B59] transition-all">
@@ -6614,52 +6593,6 @@ function renderHistoryBody(bodyEl) {
             }
         })();
     </script>
-<script>
-(function () {
-  'use strict';
-  var root = document.getElementById('wdPanel3');
-  if (!root || root.dataset.animationControlsReady === '1') return;
-  root.dataset.animationControlsReady = '1';
-  var choices = root.querySelectorAll('[data-wd-animation]');
-  var stages = {
-    orbital: root.querySelector('.wd-anim.wd-orbit'),
-    pulse: root.querySelector('.wd-anim.wd-pulse'),
-    flow: root.querySelector('.wd-anim.wd-flow')
-  };
-  var replay = root.querySelector('#wdAnimationReplay');
-  function restartAnimation(el) {
-    if (!el) return;
-    var nodes = [el].concat(Array.prototype.slice.call(el.querySelectorAll('*')));
-    nodes.forEach(function (node) {
-      var previous = node.style.animation;
-      node.style.animation = 'none';
-      void node.offsetWidth;
-      node.style.animation = previous || '';
-    });
-  }
-  function selectStyle(name) {
-    Object.keys(stages).forEach(function (key) {
-      if (stages[key]) stages[key].classList.toggle('wd-selected', key === name);
-    });
-    choices.forEach(function (btn) {
-      var active = btn.getAttribute('data-wd-animation') === name;
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
-    restartAnimation(stages[name]);
-    var shimmer = root.querySelector('.wd-shimmer');
-    restartAnimation(shimmer);
-  }
-  choices.forEach(function (btn) {
-    btn.addEventListener('click', function () { selectStyle(btn.getAttribute('data-wd-animation')); });
-  });
-  if (replay) replay.addEventListener('click', function () {
-    var selected = root.querySelector('.wd-anim.wd-selected');
-    restartAnimation(selected);
-    restartAnimation(root.querySelector('.wd-shimmer'));
-  });
-  selectStyle('orbital');
-})();
-</script>
+<script>(function(){'use strict';var r=document.getElementById('wdPanel3');if(!r||r.dataset.animationControlsReady==='1')return;r.dataset.animationControlsReady='1';var bs=r.querySelectorAll('[data-wd-animation]'),st={orbital:r.querySelector('#stage-orbital'),pulse:r.querySelector('#stage-pulse'),flow:r.querySelector('#stage-flow')},sh=r.querySelector('#shimmerBar');function restart(el){if(!el)return;[el].concat(Array.prototype.slice.call(el.querySelectorAll('*'))).forEach(function(n){var a=n.style.animation;n.style.animation='none';void n.offsetWidth;n.style.animation=a||'';});}function select(name){Object.keys(st).forEach(function(k){if(st[k]){st[k].classList.toggle('hidden-stage',k!==name);st[k].classList.toggle('active-stage',k===name);}});bs.forEach(function(b){var on=b.getAttribute('data-wd-animation')===name;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});restart(st[name]);restart(sh);}bs.forEach(function(b){b.addEventListener('click',function(){select(b.getAttribute('data-wd-animation'));});});var replay=r.querySelector('#wdAnimationReplay');if(replay)replay.addEventListener('click',function(){restart(r.querySelector('.anim-stage.active-stage'));restart(sh);});select('orbital');})();</script>
 </body>
 </html>
