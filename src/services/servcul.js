@@ -220,7 +220,8 @@ async function payout(userId, code) {
     `/Deposit/${encodeURIComponent(userId)}/Payout`,
     'POST',
     { cashdeskid: Number(c.cashdeskid), lng, code, confirm },
-    sign
+    sign,
+    true
   );
 }
 
