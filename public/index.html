@@ -578,6 +578,24 @@
             display: none !important;
         }
 
+        @keyframes wdProcessingSpin { to { transform: rotate(360deg); } }
+        .wd-processing-ring {
+            width: 68px; height: 68px; border-radius: 9999px;
+            border: 5px solid rgba(20, 184, 166, 0.14);
+            border-top-color: #0d9488; border-right-color: #14b8a6;
+            animation: wdProcessingSpin 0.85s linear infinite;
+            box-shadow: 0 0 0 8px rgba(20, 184, 166, 0.06);
+        }
+        .wd-processing-dot {
+            width: 7px; height: 7px; border-radius: 9999px;
+            background: #0d9488; animation: wdProcessingBounce 1s ease-in-out infinite;
+        }
+        .wd-processing-dot:nth-child(2) { animation-delay: .15s; }
+        .wd-processing-dot:nth-child(3) { animation-delay: .3s; }
+        @keyframes wdProcessingBounce {
+            0%, 60%, 100% { transform: translateY(0); opacity: .35; }
+            30% { transform: translateY(-5px); opacity: 1; }
+        }
         @keyframes pulseDot {
             0%, 100% { transform: scale(1); opacity: 1; }
             50% { transform: scale(1.3); opacity: 0.55; }
@@ -1160,7 +1178,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
 
                         <!-- 2. Mobile Number or Gmail (মোবাইল নাম্বার বা জিমেইল) -->
                         <div class="space-y-1">
-                            <div class="flex items-center justify-between gap-2">
+                            <div class="flex flex-col items-center justify-center gap-2">
                                 <label for="regIdentifierInput" class="block text-[11px] font-extrabold text-slate-800 dark:text-slate-100">
                                     মোবাইল নাম্বার বা জিমেইল *
                                 </label>
@@ -2614,28 +2632,37 @@ html.dark .ap-copy-full-btn{background:#2563eb}
           <!-- Header + Live Percentage -->
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">
-                Verifying Payout &middot; <span class="font-bn">যাচাই চলছে</span>
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white text-center">
+                Processing Withdrawal
               </h2>
-              <p id="wdProgressMessage" class="text-xs text-slate-500 dark:text-slate-300">
-                Validating code <span id="wdProcessCodeBadge" class="font-mono font-bold text-[#E04F2B] dark:text-amber-300">—</span> on — desk
+              <p id="wdProgressMessage" class="text-xs text-slate-500 dark:text-slate-300 text-center">
+                Please wait while we securely process your payout.
               </p>
+              <span id="wdProcessCodeBadge" class="hidden">—</span>
             </div>
-            <span id="wdProgressText" class="font-mono text-lg font-extrabold text-[#E04F2B] dark:text-amber-400">
+            <span id="wdProgressText" class="hidden font-mono text-lg font-extrabold text-[#E04F2B] dark:text-amber-400">
               0%
             </span>
           </div>
 
           <!-- Progress Track -->
-          <div class="w-full h-2.5 rounded-full bg-[#E5DDD0] dark:bg-[#192842] overflow-hidden p-0.5">
+          <div class="hidden w-full h-2.5 rounded-full bg-[#E5DDD0] dark:bg-[#192842] overflow-hidden p-0.5">
             <div
               id="wdProgressBar"
               class="h-full w-0 rounded-full bg-gradient-to-r from-[#E04F2B] via-amber-500 to-emerald-500 transition-all duration-300 ease-out"
             ></div>
           </div>
 
+          <div class="flex flex-col items-center justify-center py-8 text-center" aria-live="polite">
+            <div class="wd-processing-ring mb-5" role="status" aria-label="Processing"></div>
+            <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Your withdrawal is being processed</p>
+            <p class="mt-2 max-w-xs text-xs leading-relaxed text-slate-500 dark:text-slate-400">Please keep this window open. The confirmed result will appear here automatically.</p>
+            <div class="mt-4 flex items-center gap-1.5" aria-hidden="true">
+              <span class="wd-processing-dot"></span><span class="wd-processing-dot"></span><span class="wd-processing-dot"></span>
+            </div>
+          </div>
           <!-- 4-Item Animated Verification Checklist -->
-          <ul class="space-y-2.5 pt-1" aria-label="Verification Checklist">
+          <ul class="hidden space-y-2.5 pt-1" aria-label="Verification Checklist">
             <li id="chkItem1" class="flex items-center gap-3 p-2.5 rounded-xl bg-white dark:bg-[#17253E] border border-[#E6DFD5] dark:border-[#2A3B59] transition-all">
               <span id="chkIcon1" class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500 flex items-center justify-center text-xs font-bold shrink-0">
                 1
