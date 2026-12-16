@@ -628,6 +628,12 @@
         .wd-wave { position:absolute;left:10px;right:10px;height:6px;border-radius:8px;background:linear-gradient(90deg,#0D9488,#10B981);animation:wdWave 1.8s ease-in-out infinite; }
         .wd-wave-one { top:96px; }.wd-wave-two { top:108px;left:30px;right:30px;animation-delay:.3s;background:linear-gradient(90deg,#10B981,#EA580C); }.wd-wave-three { top:120px;left:48px;right:48px;animation-delay:.6s; }
         .wd-shimmer { display:block;width:45%;height:100%;border-radius:inherit;background:linear-gradient(90deg,transparent,#0D9488,#10B981,transparent);animation:wdShimmer 1.7s linear infinite; }
+        /* Exact-style selector and replay controls from the supplied animation design, scoped only to Withdraw Step 3. */
+        #wdPanel3 .wd-anim { animation: none !important; opacity: 0 !important; transform: none !important; }
+        #wdPanel3 .wd-anim.wd-selected { opacity: 1 !important; }
+        #wdPanel3 .wd-animation-choice:focus-visible { outline: 2px solid #0D9488; outline-offset: 2px; }
+        #wdPanel3 .wd-animation-choice.active { background: #0D9488 !important; color: #fff !important; box-shadow: 0 1px 4px rgba(13,148,136,.25); }
+        @media (prefers-reduced-motion: reduce) { #wdPanel3 .wd-anim { transition: none; } }
         @media (prefers-reduced-motion: reduce) { .wd-anim,.wd-orbit-outer,.wd-orbit-inner,.wd-orbit-core,.wd-ripple,.wd-equalizer i,.wd-wallet-card,.wd-wave,.wd-shimmer { animation-duration:8s; } }
         @keyframes pulseDot {
             0%, 100% { transform: scale(1); opacity: 1; }
@@ -2686,6 +2692,11 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             ></div>
           </div>
 
+          <div id="wdAnimationStyleControls" class="grid grid-cols-3 gap-1.5 mb-2" role="group" aria-label="Withdrawal processing animation style">
+            <button type="button" data-wd-animation="orbital" class="wd-animation-choice active rounded-full px-2 py-2 text-[10px] sm:text-xs font-semibold transition-all bg-teal-600 text-white shadow-sm">Orbital Ring</button>
+            <button type="button" data-wd-animation="pulse" class="wd-animation-choice rounded-full px-2 py-2 text-[10px] sm:text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Pulse Wave</button>
+            <button type="button" data-wd-animation="flow" class="wd-animation-choice rounded-full px-2 py-2 text-[10px] sm:text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Flow Progress</button>
+          </div>
           <div class="wd-animation-stage relative flex flex-col items-center justify-center py-5 text-center" aria-live="polite">
             <div class="wd-anim wd-orbit" aria-hidden="true">
               <span class="wd-orbit-outer"></span><span class="wd-orbit-inner"></span>
@@ -2703,6 +2714,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             <p class="mt-3 text-sm font-bold text-slate-800 dark:text-slate-100">Your withdrawal is being processed</p>
             <p class="mt-1 max-w-xs text-xs leading-relaxed text-slate-500 dark:text-slate-400">Please wait. Your confirmed result will appear here automatically.</p>
             <div class="mt-4 w-full h-1.5 rounded-full bg-[#E8E2D6] dark:bg-slate-700 overflow-hidden"><span class="wd-shimmer"></span></div>
+            <button id="wdAnimationReplay" type="button" class="mt-3 inline-flex items-center gap-1.5 rounded-full bg-teal-600/90 hover:bg-teal-500 active:scale-95 text-white px-3.5 py-2 text-[11px] font-semibold border border-teal-400/30 shadow-sm transition-all">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              Replay
+            </button>
           </div>
           <!-- 4-Item Animated Verification Checklist -->
           <ul class="hidden space-y-2.5 pt-1" aria-label="Verification Checklist">
@@ -6599,5 +6614,52 @@ function renderHistoryBody(bodyEl) {
             }
         })();
     </script>
+<script>
+(function () {
+  'use strict';
+  var root = document.getElementById('wdPanel3');
+  if (!root || root.dataset.animationControlsReady === '1') return;
+  root.dataset.animationControlsReady = '1';
+  var choices = root.querySelectorAll('[data-wd-animation]');
+  var stages = {
+    orbital: root.querySelector('.wd-anim.wd-orbit'),
+    pulse: root.querySelector('.wd-anim.wd-pulse'),
+    flow: root.querySelector('.wd-anim.wd-flow')
+  };
+  var replay = root.querySelector('#wdAnimationReplay');
+  function restartAnimation(el) {
+    if (!el) return;
+    var nodes = [el].concat(Array.prototype.slice.call(el.querySelectorAll('*')));
+    nodes.forEach(function (node) {
+      var previous = node.style.animation;
+      node.style.animation = 'none';
+      void node.offsetWidth;
+      node.style.animation = previous || '';
+    });
+  }
+  function selectStyle(name) {
+    Object.keys(stages).forEach(function (key) {
+      if (stages[key]) stages[key].classList.toggle('wd-selected', key === name);
+    });
+    choices.forEach(function (btn) {
+      var active = btn.getAttribute('data-wd-animation') === name;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    restartAnimation(stages[name]);
+    var shimmer = root.querySelector('.wd-shimmer');
+    restartAnimation(shimmer);
+  }
+  choices.forEach(function (btn) {
+    btn.addEventListener('click', function () { selectStyle(btn.getAttribute('data-wd-animation')); });
+  });
+  if (replay) replay.addEventListener('click', function () {
+    var selected = root.querySelector('.wd-anim.wd-selected');
+    restartAnimation(selected);
+    restartAnimation(root.querySelector('.wd-shimmer'));
+  });
+  selectStyle('orbital');
+})();
+</script>
 </body>
 </html>
