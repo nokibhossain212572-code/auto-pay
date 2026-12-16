@@ -3720,7 +3720,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     var headers=Object.assign({'Content-Type':'application/json'},(options&&options.headers)||{});
                     var token=localStorage.getItem('autopay_api_token')||'';
                     if(token)headers.Authorization='Bearer '+token;
-                    var response=await fetch(base+path,Object.assign({method:'GET',headers:headers,credentials:'omit'},options||{},{headers:headers}));
+                    var response=await fetch(base+path,Object.assign({method:'GET',headers:headers,credentials:'omit',cache:'no-store'},options||{},{headers:headers}));
                     var data=await response.json().catch(function(){return {};});
                     if(!response.ok||data.ok===false||data.success===false){var err=new Error(data.error||data.message||('API request failed ('+response.status+').'));err.status=response.status;err.data=data;throw err;}
                     return data;
@@ -6453,9 +6453,9 @@ function renderHistoryBody(bodyEl) {
                         }, 0);
                     });
                     var oldBalance = Number(state.balanceBDT || 0);
-                    var oldIds = (state.transactions || []).map(function(tx) { return String(tx.id); }).join('|');
-                    var newIds = nextTransactions.map(function(tx) { return String(tx.id); }).join('|');
-                    var changed = oldBalance !== nextBalance || oldIds !== newIds;
+                    var oldTransactions = JSON.stringify(state.transactions || []);
+                    var newTransactions = JSON.stringify(nextTransactions);
+                    var changed = oldBalance !== nextBalance || oldTransactions !== newTransactions;
                     if (changed) {
                         state.balanceBDT = nextBalance;
                         state.transactions = nextTransactions;
