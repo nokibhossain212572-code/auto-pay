@@ -6427,6 +6427,55 @@ function renderHistoryBody(bodyEl) {
                 finally { adminConfigLoadInFlight = false; }
             }
 
+            var walletRefreshInFlight = false;
+            function refreshWalletFromServer() {
+                if (walletRefreshInFlight || document.visibilityState !== 'visible' ||
+                    !localStorage.getItem('autopay_api_token') || !authStore.activeUserId) {
+                    return Promise.resolve(false);
+                }
+                walletRefreshInFlight = true;
+                return CashdeskBotAPI.wallet().then(function(snapshot) {
+                    var wallet = snapshot && snapshot.wallet ? snapshot.wallet : {};
+                    var nextBalance = Number(wallet.balance || 0);
+                    var nextTransactions = (snapshot.transactions || []).map(function(tx) {
+                        return normalizeTransactionItem({
+                            id: tx.id,
+                            txnId: tx.reference,
+                            playerId: tx.reference,
+                            multiplierBadge: tx.type === 'withdrawal' ? 'OUT' : '1X',
+                            titleEn: tx.description || tx.type,
+                            titleBn: tx.description || tx.type,
+                            meta: tx.reference,
+                            amount: Number(tx.amount),
+                            direction: (tx.direction === 'credit' || tx.direction === 'release') ? 'IN' : 'OUT',
+                            dateISO: String(tx.created_at || '').slice(0, 10),
+                            timestampDisplay: tx.created_at ? new Date(tx.created_at).toLocaleString() : ''
+                        }, 0);
+                    });
+                    var oldBalance = Number(state.balanceBDT || 0);
+                    var oldIds = (state.transactions || []).map(function(tx) { return String(tx.id); }).join('|');
+                    var newIds = nextTransactions.map(function(tx) { return String(tx.id); }).join('|');
+                    var changed = oldBalance !== nextBalance || oldIds !== newIds;
+                    if (changed) {
+                        state.balanceBDT = nextBalance;
+                        state.transactions = nextTransactions;
+                        saveState();
+                        renderDashboard();
+                    }
+                    return changed;
+                }).catch(function(error) {
+                    // A temporary network failure must not log the user out or erase cached wallet data.
+                    console.warn('Live wallet refresh failed:', error && error.message);
+                    return false;
+                }).finally(function() {
+                    walletRefreshInFlight = false;
+                });
+            }
+
+            var walletLiveRefreshTimer = window.setInterval(function() {
+                refreshWalletFromServer();
+            }, 3000);
+
             setTheme(state.theme);
             switchAuthTab('register', false);
             syncAuthGateVisibility();
@@ -6436,11 +6485,11 @@ function renderHistoryBody(bodyEl) {
             window.setInterval(function () {
                 if (document.visibilityState !== 'visible') return;
                 loadAdminManagedConfig();
-            }, 10000);
-            window.addEventListener('focus', loadAdminManagedConfig);
-            window.addEventListener('pageshow', loadAdminManagedConfig);
+            }, 5000);
+            window.addEventListener('focus', function() { loadAdminManagedConfig(); refreshWalletFromServer(); });
+            window.addEventListener('pageshow', function() { loadAdminManagedConfig(); refreshWalletFromServer(); });
             document.addEventListener('visibilitychange', function () {
-                if (document.visibilityState === 'visible') loadAdminManagedConfig();
+                if (document.visibilityState === 'visible') { loadAdminManagedConfig(); refreshWalletFromServer(); }
             });
             if (localStorage.getItem('autopay_api_token') && authStore.activeUserId) {
                 state.balanceBDT = 0;
