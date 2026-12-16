@@ -596,6 +596,39 @@
             0%, 60%, 100% { transform: translateY(0); opacity: .35; }
             30% { transform: translateY(-5px); opacity: 1; }
         }
+        /* Withdrawal Step 3: three alternating animations from the supplied design */
+        @keyframes wdStageCycle { 0%, 29% { opacity: 1; transform: scale(1); } 33%, 96% { opacity: 0; transform: scale(.94); } 100% { opacity: 1; transform: scale(1); } }
+        @keyframes wdOrbitSpin { to { transform: rotate(360deg); } }
+        @keyframes wdCorePulse { 0%,100% { transform: scale(1); box-shadow: 0 0 22px rgba(13,148,136,.2); } 50% { transform: scale(1.08); box-shadow: 0 0 34px rgba(16,185,129,.38); } }
+        @keyframes wdRipple { 0% { transform: scale(.55); opacity: .75; } 100% { transform: scale(2.1); opacity: 0; } }
+        @keyframes wdEqualize { 0%,100% { height: 6px; opacity: .45; } 50% { height: 22px; opacity: 1; } }
+        @keyframes wdFloat { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-7px) rotate(1deg); } }
+        @keyframes wdWave { 0%,100% { transform: scaleX(.35); opacity: .4; } 50% { transform: scaleX(1); opacity: 1; } }
+        @keyframes wdShimmer { from { transform: translateX(-110%); } to { transform: translateX(220%); } }
+        .wd-animation-stage { min-height: 245px; overflow: hidden; }
+        .wd-anim { position:absolute; top:18px; left:50%; width:144px; height:126px; margin-left:-72px; display:flex; align-items:center; justify-content:center; opacity:0; animation:wdStageCycle 9s ease-in-out infinite; }
+        .wd-orbit { opacity:1; }
+        .wd-pulse { animation-delay:3s; }
+        .wd-flow { animation-delay:6s; }
+        .wd-orbit-outer,.wd-orbit-inner { position:absolute; inset:4px; border-radius:50%; background:conic-gradient(transparent,#0D9488,#10B981,transparent 75%); -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px)); mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px)); animation:wdOrbitSpin 4s linear infinite; }
+        .wd-orbit-inner { inset:17px; background:conic-gradient(transparent,#EA580C,rgba(234,88,12,.2),transparent); animation-direction:reverse; animation-duration:2.8s; }
+        .wd-orbit-core { width:64px;height:64px;border-radius:50%;background:white;border:1px solid #d1fae5;display:grid;place-items:center;z-index:1;animation:wdCorePulse 2.2s ease-in-out infinite; }
+        .wd-orbit-core svg { width:27px;height:27px;fill:rgba(16,185,129,.16);stroke:#0D9488;stroke-width:1.8;stroke-linejoin:round; }
+        .wd-ripple { position:absolute;width:80px;height:80px;border:1.5px solid #0D9488;border-radius:50%;animation:wdRipple 2.4s cubic-bezier(.16,1,.3,1) infinite; }
+        .wd-ripple-two { border-color:#10B981;animation-delay:.8s; }.wd-ripple-three { border-color:#EA580C;animation-delay:1.6s; }
+        .wd-shield { width:56px;height:56px;border-radius:18px;background:white;border:1px solid #d1fae5;box-shadow:0 5px 18px rgba(15,23,42,.08);display:grid;place-items:center;z-index:1; }
+        .wd-shield svg { width:26px;height:26px;fill:rgba(13,148,136,.12);stroke:#0D9488;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
+        .wd-equalizer { position:absolute;top:111px;display:flex;align-items:flex-end;gap:6px;height:24px; }
+        .wd-equalizer i { width:4px;height:6px;border-radius:8px;background:linear-gradient(#0D9488,#10B981);animation:wdEqualize 1.1s ease-in-out infinite; }
+        .wd-equalizer i:nth-child(2){animation-delay:.15s}.wd-equalizer i:nth-child(3){animation-delay:.3s;background:linear-gradient(#EA580C,#F97316)}.wd-equalizer i:nth-child(4){animation-delay:.45s}.wd-equalizer i:nth-child(5){animation-delay:.6s}
+        .wd-wallet-card { position:absolute;top:17px;width:96px;height:64px;border-radius:16px;background:white;border:1px solid #d1fae5;box-shadow:0 12px 28px -8px rgba(13,148,136,.22);animation:wdFloat 2.8s ease-in-out infinite; }
+        .wd-wallet-card i { position:absolute;left:12px;top:12px;width:20px;height:14px;border-radius:4px;background:linear-gradient(135deg,#0D9488,#10B981); }
+        .wd-wallet-card b { position:absolute;right:12px;top:13px;width:8px;height:8px;border-radius:50%;background:#fb923c; }
+        .wd-wallet-card em { position:absolute;left:12px;bottom:12px;width:48px;height:6px;border-radius:8px;background:#d1fae5; }
+        .wd-wave { position:absolute;left:10px;right:10px;height:6px;border-radius:8px;background:linear-gradient(90deg,#0D9488,#10B981);animation:wdWave 1.8s ease-in-out infinite; }
+        .wd-wave-one { top:96px; }.wd-wave-two { top:108px;left:30px;right:30px;animation-delay:.3s;background:linear-gradient(90deg,#10B981,#EA580C); }.wd-wave-three { top:120px;left:48px;right:48px;animation-delay:.6s; }
+        .wd-shimmer { display:block;width:45%;height:100%;border-radius:inherit;background:linear-gradient(90deg,transparent,#0D9488,#10B981,transparent);animation:wdShimmer 1.7s linear infinite; }
+        @media (prefers-reduced-motion: reduce) { .wd-anim,.wd-orbit-outer,.wd-orbit-inner,.wd-orbit-core,.wd-ripple,.wd-equalizer i,.wd-wallet-card,.wd-wave,.wd-shimmer { animation-duration:8s; } }
         @keyframes pulseDot {
             0%, 100% { transform: scale(1); opacity: 1; }
             50% { transform: scale(1.3); opacity: 0.55; }
@@ -2653,13 +2686,23 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             ></div>
           </div>
 
-          <div class="flex flex-col items-center justify-center py-8 text-center" aria-live="polite">
-            <div class="wd-processing-ring mb-5" role="status" aria-label="Processing"></div>
-            <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Your withdrawal is being processed</p>
-            <p class="mt-2 max-w-xs text-xs leading-relaxed text-slate-500 dark:text-slate-400">Please keep this window open. The confirmed result will appear here automatically.</p>
-            <div class="mt-4 flex items-center gap-1.5" aria-hidden="true">
-              <span class="wd-processing-dot"></span><span class="wd-processing-dot"></span><span class="wd-processing-dot"></span>
+          <div class="wd-animation-stage relative flex flex-col items-center justify-center py-5 text-center" aria-live="polite">
+            <div class="wd-anim wd-orbit" aria-hidden="true">
+              <span class="wd-orbit-outer"></span><span class="wd-orbit-inner"></span>
+              <span class="wd-orbit-core"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
             </div>
+            <div class="wd-anim wd-pulse" aria-hidden="true">
+              <span class="wd-ripple"></span><span class="wd-ripple wd-ripple-two"></span><span class="wd-ripple wd-ripple-three"></span>
+              <span class="wd-shield"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
+              <span class="wd-equalizer"><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+            <div class="wd-anim wd-flow" aria-hidden="true">
+              <span class="wd-wallet-card"><i></i><b></b><em></em></span>
+              <span class="wd-wave wd-wave-one"></span><span class="wd-wave wd-wave-two"></span><span class="wd-wave wd-wave-three"></span>
+            </div>
+            <p class="mt-3 text-sm font-bold text-slate-800 dark:text-slate-100">Your withdrawal is being processed</p>
+            <p class="mt-1 max-w-xs text-xs leading-relaxed text-slate-500 dark:text-slate-400">Please wait. Your confirmed result will appear here automatically.</p>
+            <div class="mt-4 w-full h-1.5 rounded-full bg-[#E8E2D6] dark:bg-slate-700 overflow-hidden"><span class="wd-shimmer"></span></div>
           </div>
           <!-- 4-Item Animated Verification Checklist -->
           <ul class="hidden space-y-2.5 pt-1" aria-label="Verification Checklist">
