@@ -2363,7 +2363,29 @@ html.dark .ap-copy-full-btn{background:#2563eb}
     .active-check-ring {
       animation: pulseRing 1.4s infinite;
     }
-  </style><main
+  
+/* Uploaded index (1).html visual system — scoped to Withdraw only */
+#modalWithdrawFlow .center-modal-panel{background:rgba(255,255,255,.96)!important;backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.9)!important;border-radius:24px!important;box-shadow:0 24px 60px -15px rgba(15,23,42,.22),0 8px 24px -8px rgba(37,99,235,.14)!important;max-width:408px!important}
+#modalWithdrawFlow .center-modal-panel>div:first-child{border-radius:24px!important}
+#modalWithdrawFlow [id^="wdPanel"]{animation:wdSourceStepIn .36s cubic-bezier(.22,1,.36,1) both}
+@keyframes wdSourceStepIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+#modalWithdrawFlow .center-modal-panel button:not(:disabled){transition:transform .16s ease,box-shadow .2s ease,background-color .2s ease}
+#modalWithdrawFlow #btnWdVerifyId,#modalWithdrawFlow #btnWdSubmitCode,#modalWithdrawFlow #btnWdCheckResult,#modalWithdrawFlow #btnWdRetry{background:linear-gradient(135deg,#2563EB 0%,#1D4ED8 55%,#0EA5E9 100%)!important;box-shadow:0 10px 22px -6px rgba(37,99,235,.4)!important;border:0!important}
+#modalWithdrawFlow #btnWdVerifyId:hover:not(:disabled),#modalWithdrawFlow #btnWdSubmitCode:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 14px 26px -6px rgba(37,99,235,.48)!important}
+#modalWithdrawFlow #wdPlayerIdInput,#modalWithdrawFlow #wdCodeInput{border-radius:16px!important;background:#F8FAFC!important;border:2px solid #E2E8F0!important}
+#modalWithdrawFlow #wdPlayerIdInput:focus,#modalWithdrawFlow #wdCodeInput:focus{border-color:#2563EB!important;box-shadow:0 0 0 4px rgba(37,99,235,.14)!important}
+#modalWithdrawFlow #playerPlateCard{border-radius:18px!important;box-shadow:0 14px 30px -12px rgba(30,58,138,.3)!important}
+#modalWithdrawFlow #wdPanel3 .card-stage,#modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radial-gradient(circle at 50% 45%,rgba(56,189,248,.18),transparent 62%),linear-gradient(180deg,#F0F7FF 0%,#F8FAFC 100%)!important;border:1px solid rgba(37,99,235,.14)!important;border-radius:20px!important}
+#modalWithdrawFlow #wdPanel3 .progress-track-fill{background:linear-gradient(90deg,#2563EB,#38BDF8,#10B981)!important}
+#modalWithdrawFlow #wdPanel4 #resultSuccessView>div:first-child{border-color:rgba(16,185,129,.3)!important}
+#modalWithdrawFlow #wdPanel4 #resultRejectedView>div:first-child{border-color:rgba(244,63,94,.35)!important}
+#modalWithdrawFlow .wd-step-pill{border-radius:999px!important}
+#modalWithdrawFlow .text-royal{color:#2563EB!important}
+html.dark #modalWithdrawFlow .center-modal-panel{background:rgba(15,23,42,.97)!important;border-color:#253859!important}
+html.dark #modalWithdrawFlow #wdPlayerIdInput,html.dark #modalWithdrawFlow #wdCodeInput{background:#16233A!important;border-color:#2A3B59!important;color:#F8FAFC!important}
+html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radial-gradient(circle at 50% 45%,rgba(56,189,248,.12),transparent 62%),linear-gradient(180deg,#131E33 0%,#0F172A 100%)!important}
+@media(prefers-reduced-motion:reduce){#modalWithdrawFlow [id^="wdPanel"]{animation:none!important}}
+</style><main
     id="wdNewShell"
     class="w-full max-w-[420px] rounded-[32px] bg-white dark:bg-[#16233A] border border-[#E6DFD5] dark:border-[#23324D] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.16)] dark:shadow-[0_28px_70px_-15px_rgba(0,0,0,0.68)] overflow-hidden transition-colors duration-300"
   >
