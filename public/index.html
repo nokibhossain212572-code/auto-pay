@@ -5138,7 +5138,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     var summaryText = '৳' + fmtBDT(creditedAmount) + ' confirmed by Servcul for ' + resultPlayerName + '.';
                     if (sumEl) sumEl.textContent = summaryText;
                     setWithdrawResultState(true, summaryText);
-                    notify('Withdraw successful: ৳' + fmtBDT(creditedAmount) + ' added to your wallet.', 'উত্তোলন সফল! ৳' + fmtBDT(creditedAmount) + ' আপনার ওয়ালেটে যোগ হয়েছে।', 'success');
+                    showStatusPopup({ tone: 'success', titleBn: 'উইথড্র সফল', titleEn: 'WITHDRAW SUCCESSFUL', desc: 'Servcul নিশ্চিত করেছে। ৳' + fmtBDT(creditedAmount) + ' আপনার ওয়ালেটে যোগ হয়েছে।' });
                     // Keep Step 4 visible with a clear success result.
                 } catch (error) {
                     if (error.status === 400 || error.status === 422 || (error.data && ['failed','rejected'].includes(String(error.data.status || '').toLowerCase()))) CashdeskBotAPI.clearIdempotencyKey('payout');
@@ -5169,7 +5169,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                         var failureSummary = document.getElementById('wdRejectedSummary');
                         if (failureSummary) failureSummary.textContent = failureText;
                         setWithdrawResultState(false, failureText);
-                        notify('Withdraw failed: ' + (error.message || 'Request rejected.'), 'উত্তোলন ব্যর্থ: ' + (error.message || 'অনুরোধ প্রত্যাখ্যান হয়েছে।'), 'error');
+                        showStatusPopup({ tone: 'error', titleBn: 'উইথড্র বাতিল', titleEn: 'WITHDRAW REJECTED', desc: (error.message || 'অনুরোধ প্রত্যাখ্যান হয়েছে।') + ' কোনো টাকা ওয়ালেটে যোগ হয়নি।' });
                         // Keep the rejected Step 4 result visible.
                     } else {
                         setWithdrawStep(2);
