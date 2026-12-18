@@ -5122,12 +5122,30 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     if(txnEl)txnEl.textContent=txnValue; if(txnRow)txnRow.classList.toggle('hidden',!txnValue);
                     var cashdeskEl=document.getElementById('wdReceiptCashdesk'); if(cashdeskEl)cashdeskEl.textContent=((state.apiConfig&&state.apiConfig.city)||'Cashdesk')+' · '+((state.apiConfig&&state.apiConfig.street)||'');
                     CashdeskBotAPI.clearIdempotencyKey('payout');
-                    state.balanceBDT = Number(result.balance);
+                    // Refresh the authoritative wallet snapshot so balance AND transaction history
+                    // reflect the confirmed payout from the server.
                     try {
+                        await refreshWalletFromServer();
                         var snapshot = await CashdeskBotAPI.wallet();
-                        state.balanceBDT = Number(snapshot.wallet && snapshot.wallet.balance || state.balanceBDT);
+                        var freshBalance = Number(snapshot && snapshot.wallet && snapshot.wallet.balance);
+                        if (Number.isFinite(freshBalance) && freshBalance >= 0) state.balanceBDT = freshBalance;
+                        state.transactions = (snapshot.transactions || []).map(function(tx) {
+                            return normalizeTransactionItem({
+                                id: tx.id,
+                                txnId: tx.reference,
+                                playerId: tx.reference,
+                                multiplierBadge: tx.type === 'withdrawal' ? 'OUT' : '1X',
+                                titleEn: tx.description || tx.type,
+                                titleBn: tx.description || tx.type,
+                                meta: tx.reference,
+                                amount: Number(tx.amount),
+                                direction: (tx.direction === 'credit' || tx.direction === 'release') ? 'IN' : 'OUT',
+                                dateISO: String(tx.created_at || '').slice(0, 10),
+                                timestampDisplay: tx.created_at ? new Date(tx.created_at).toLocaleString() : ''
+                            }, 0);
+                        });
                     } catch (balanceRefreshError) {
-                        notify('Withdraw confirmed. Wallet balance refresh will retry later.', 'উইথড্র সফল হয়েছে। ব্যালেন্স আপডেট পরে আবার চেষ্টা হবে।', 'info');
+                        notify('Withdraw confirmed. Wallet and history refresh will retry later.', 'উইথড্র সফল হয়েছে। ব্যালেন্স ও হিসাব পরে আবার আপডেট হবে।', 'info');
                     }
                     saveState();
                     renderDashboard();
@@ -5163,6 +5181,33 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                         try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
                         if (checkResultBtn) checkResultBtn.classList.add('hidden');
                         var pendingActions = document.getElementById('wdPendingActions'); if (pendingActions) pendingActions.classList.add('hidden');
+                        // Re-read the server wallet after rejection so any released reserve and
+                        // the rejected transaction state are reflected in the UI/history.
+                        try {
+                            await refreshWalletFromServer();
+                            var rejectedSnapshot = await CashdeskBotAPI.wallet();
+                            var rejectedBalance = Number(rejectedSnapshot && rejectedSnapshot.wallet && rejectedSnapshot.wallet.balance);
+                            if (Number.isFinite(rejectedBalance) && rejectedBalance >= 0) state.balanceBDT = rejectedBalance;
+                            state.transactions = (rejectedSnapshot.transactions || []).map(function(tx) {
+                                return normalizeTransactionItem({
+                                    id: tx.id,
+                                    txnId: tx.reference,
+                                    playerId: tx.reference,
+                                    multiplierBadge: tx.type === 'withdrawal' ? 'OUT' : '1X',
+                                    titleEn: tx.description || tx.type,
+                                    titleBn: tx.description || tx.type,
+                                    meta: tx.reference,
+                                    amount: Number(tx.amount),
+                                    direction: (tx.direction === 'credit' || tx.direction === 'release') ? 'IN' : 'OUT',
+                                    dateISO: String(tx.created_at || '').slice(0, 10),
+                                    timestampDisplay: tx.created_at ? new Date(tx.created_at).toLocaleString() : ''
+                                }, 0);
+                            });
+                            saveState();
+                            renderDashboard();
+                        } catch (rejectedRefreshError) {
+                            console.warn('Wallet refresh after rejected payout failed:', rejectedRefreshError);
+                        }
                         await completeWithdrawRejectedProgress();
                         setWithdrawStep(4);
                         var failureText = (error.message || 'The payout request was rejected by the server.') + ' No funds were added to your wallet.';
