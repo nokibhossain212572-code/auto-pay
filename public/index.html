@@ -3569,7 +3569,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     var user=result.user;
                     if(!user||!user.id)throw new Error('Server returned an invalid account response.');
                     authStore.accounts=authStore.accounts.filter(function(a){return a.id!==user.id;});
-                    authStore.accounts.unshift({id:user.id,name:user.name,identifier:user.identifier,identifierType:checked.type,role:user.role});
+                    authStore.accounts.unshift({id:user.id,name:user.name,identifier:user.identifier,account_code:user.account_code,identifierType:checked.type,role:user.role});
                     authStore.activeUserId=null;saveAuthStore();
                     ['regNameInput','regIdentifierInput','regPasswordInput','regConfirmPasswordInput'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
                     updatePasswordStrengthMeter('');syncRegisterMatchBadge();switchAuthTab('login',true);
@@ -6880,7 +6880,7 @@ function renderHistoryBody(bodyEl) {
             document.addEventListener('visibilitychange', function () {
                 if (document.visibilityState === 'visible') { loadAdminManagedConfig(); refreshWalletFromServer(); }
             });
-            if (localStorage.getItem('autopay_api_token') && authStore.activeUserId) {
+            if (localStorage.getItem('autopay_api_token')) {
                 state.balanceBDT = 0;
                 state.transactions = [];
                 renderDashboard();
