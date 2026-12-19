@@ -3467,7 +3467,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
 
                 if (activeUser) {
                     if (nameEl) nameEl.textContent = activeUser.name;
-                    if (subEl) subEl.textContent = activeUser.identifier;
+                    if (subEl) subEl.textContent = 'ID: ' + (activeUser.account_code || '------');
                     if (modalName) modalName.textContent = activeUser.name;
                     if (modalId) modalId.textContent = activeUser.identifier + ' · ' + (activeUser.identifierType || 'Account');
                     var lockedId = document.getElementById('profileLockedIdentifier');
@@ -3595,7 +3595,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     var result=await CashdeskBotAPI.login(checked.normalized,password);
                     if(!result.token||!result.user)throw new Error('Invalid login response.');
                     localStorage.setItem('autopay_api_token',result.token);
-                    var user={id:result.user.id,name:result.user.name,identifier:result.user.identifier,identifierType:checked.type,role:result.user.role,referralCode:result.user.referral_code||''};
+                    var user={id:result.user.id,name:result.user.name,identifier:result.user.identifier,account_code:result.user.account_code,identifierType:checked.type,role:result.user.role,referralCode:result.user.referral_code||''};
                     authStore.accounts=authStore.accounts.filter(function(a){return a.id!==user.id;});
                     authStore.accounts.unshift(user);authStore.activeUserId=user.id;saveAuthStore();
                     var snap=await CashdeskBotAPI.wallet();
@@ -6889,7 +6889,7 @@ function renderHistoryBody(bodyEl) {
                     var snapshot=results[1];
                     if(serverUser&&serverUser.id){
                         authStore.accounts=authStore.accounts.filter(function(a){return a.id!==serverUser.id;});
-                        authStore.accounts.unshift({id:serverUser.id,name:serverUser.name,identifier:serverUser.identifier,role:serverUser.role,referralCode:serverUser.referral_code||''});
+                        authStore.accounts.unshift({id:serverUser.id,name:serverUser.name,identifier:serverUser.identifier,account_code:serverUser.account_code,role:serverUser.role,referralCode:serverUser.referral_code||''});
                         authStore.activeUserId=serverUser.id;
                         saveAuthStore();
                         syncAuthGateVisibility();
