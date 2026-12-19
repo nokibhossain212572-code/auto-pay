@@ -1807,14 +1807,14 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             </div>
         </div>
 
-        <!-- CENTERED MODAL ACCOUNT SWITCHER & PROFILE -->
+        <!-- ACCOUNT SWITCHER ONLY: profile settings live in the dedicated profile popup -->
         <div id="modalAccountProfile" class="center-modal fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
             <div class="center-modal-panel w-full max-w-[396px] rounded-3xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-200 dark:border-[#253859] p-4 space-y-3.5 max-h-[88vh] overflow-y-auto custom-scroll shadow-2xl">
                 <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-stone-200 dark:border-[#253859]">
                     <div>
                         <span class="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#E04F2B]">VAULT PROFILE</span>
-                        <h3 class="text-base font-extrabold text-zinc-950 dark:text-[#F1F5F9]">Account &amp; Switcher</h3>
-                        <p class="font-bangla text-[11px] font-semibold text-zinc-500 dark:text-[#94A3B8]">একাউন্ট প্রোফাইল ও সুইচার</p>
+                        <h3 class="text-base font-extrabold text-zinc-950 dark:text-[#F1F5F9]">Account Switcher</h3>
+                        <p class="font-bangla text-[11px] font-semibold text-zinc-500 dark:text-[#94A3B8]">অন্য অ্যাকাউন্টে লগইন করুন</p>
                     </div>
                     <button type="button" data-close-modal="modalAccountProfile" aria-label="Close" class="w-8 h-8 rounded-xl bg-[#F3EFE8] dark:bg-[#1C2C48] flex items-center justify-center text-zinc-700 dark:text-[#F1F5F9] cursor-pointer">
                         ✕
@@ -1826,43 +1826,6 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     <p id="modalActiveUserName" class="text-sm font-extrabold text-zinc-950 dark:text-white">-</p>
                     <p id="modalActiveUserId" class="font-mono text-xs font-bold text-zinc-500 dark:text-slate-400">-</p>
                 </div>
-
-                <section class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3 space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <div>
-                            <p class="text-xs font-extrabold text-zinc-900 dark:text-white">Account Details</p>
-                            <p class="font-bangla text-[10px] font-semibold text-zinc-500 dark:text-slate-400">জিমেইল ও পাসওয়ার্ড</p>
-                        </div>
-                        <span class="font-mono text-[9px] font-extrabold text-emerald-600 dark:text-emerald-400">SECURE</span>
-                    </div>
-                    <div class="rounded-xl bg-stone-50 dark:bg-[#111B2E] border border-stone-200 dark:border-[#253859] px-3 py-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <label class="text-[10px] font-bold text-zinc-500 dark:text-slate-400">Gmail / Login ID</label>
-                            <span class="font-mono text-[9px] font-extrabold text-zinc-400">🔒 LOCKED</span>
-                        </div>
-                        <p id="profileLockedIdentifier" class="font-mono text-xs font-extrabold text-zinc-900 dark:text-white break-all">-</p>
-                        <p class="font-bangla text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">নিরাপত্তার জন্য Gmail পরিবর্তন করা যাবে না।</p>
-                    </div>
-                    <button type="button" id="btnTogglePasswordChange" class="w-full rounded-xl bg-[#E04F2B]/10 hover:bg-[#E04F2B]/15 border border-[#E04F2B]/20 px-3 py-2.5 text-left text-xs font-extrabold text-[#C43E1D] dark:text-amber-300">
-                        🔐 Change Password · পাসওয়ার্ড পরিবর্তন
-                    </button>
-                    <form id="profilePasswordForm" class="hidden space-y-2.5" novalidate>
-                        <div>
-                            <label for="profileCurrentPassword" class="block text-[10px] font-extrabold text-zinc-700 dark:text-slate-200 mb-1">বর্তমান পাসওয়ার্ড</label>
-                            <input id="profileCurrentPassword" type="password" autocomplete="current-password" minlength="1" class="w-full rounded-xl border border-stone-200 dark:border-[#253859] bg-stone-50 dark:bg-[#111B2E] px-3 py-2.5 text-xs font-mono text-zinc-900 dark:text-white outline-none focus:border-[#E04F2B]" placeholder="বর্তমান পাসওয়ার্ড লিখুন" required />
-                        </div>
-                        <div>
-                            <label for="profileNewPassword" class="block text-[10px] font-extrabold text-zinc-700 dark:text-slate-200 mb-1">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>
-                            <input id="profileNewPassword" type="password" autocomplete="new-password" minlength="6" maxlength="100" class="w-full rounded-xl border border-stone-200 dark:border-[#253859] bg-stone-50 dark:bg-[#111B2E] px-3 py-2.5 text-xs font-mono text-zinc-900 dark:text-white outline-none focus:border-[#E04F2B]" placeholder="নতুন পাসওয়ার্ড লিখুন" required />
-                        </div>
-                        <div>
-                            <label for="profileConfirmPassword" class="block text-[10px] font-extrabold text-zinc-700 dark:text-slate-200 mb-1">নতুন পাসওয়ার্ড নিশ্চিত করুন</label>
-                            <input id="profileConfirmPassword" type="password" autocomplete="new-password" minlength="6" maxlength="100" class="w-full rounded-xl border border-stone-200 dark:border-[#253859] bg-stone-50 dark:bg-[#111B2E] px-3 py-2.5 text-xs font-mono text-zinc-900 dark:text-white outline-none focus:border-[#E04F2B]" placeholder="আবার নতুন পাসওয়ার্ড লিখুন" required />
-                        </div>
-                        <p id="profilePasswordFeedback" class="hidden rounded-lg px-2.5 py-2 text-[10px] font-bold" role="status"></p>
-                        <button type="submit" id="btnSaveProfilePassword" class="w-full rounded-xl bg-[#E04F2B] hover:bg-[#C43E1D] disabled:opacity-60 px-3 py-2.5 text-xs font-extrabold text-white">Save New Password · সেভ করুন</button>
-                    </form>
-                </section>
 
                 <div class="space-y-2">
                     <p class="font-mono text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-[#94A3B8]">ALL REGISTERED ACCOUNTS</p>
@@ -6095,7 +6058,10 @@ function renderHistoryBody(bodyEl) {
                     });
                 }
                 if (openAccModalBtn) {
-                    openAccModalBtn.addEventListener('click', openAccountProfile);
+                    openAccModalBtn.addEventListener('click', function () {
+                        renderAccountSwitcherModalList();
+                        openModal('modalAccountProfile');
+                    });
                 }
                 var profileAccountsBtn = document.getElementById('btnUserProfileAccounts');
                 if (profileAccountsBtn) profileAccountsBtn.addEventListener('click', function () {
