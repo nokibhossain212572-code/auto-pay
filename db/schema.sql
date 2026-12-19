@@ -13,6 +13,9 @@ CREATE TABLE IF NOT EXISTS users (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE users ADD COLUMN IF NOT EXISTS account_code VARCHAR(6);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_account_code_unique ON users(account_code) WHERE account_code IS NOT NULL;
+
 -- Per-user referral identity and attribution (safe to re-run on existing databases).
 ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code VARCHAR(32);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by UUID REFERENCES users(id) ON DELETE SET NULL;
@@ -95,3 +98,18 @@ CREATE INDEX IF NOT EXISTS idx_servcul_operations_user_created
   ON servcul_operations(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_servcul_operations_status
   ON servcul_operations(status, updated_at);
+
+-- Atomic transfers between Mini App wallet accounts.
+CREATE TABLE IF NOT EXISTS wallet_transfers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  sender_user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  recipient_user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  amount NUMERIC(18,2) NOT NULL CHECK (amount > 0),
+  idempotency_key VARCHAR(100) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(sender_user_id, idempotency_key),
+  CHECK (sender_user_id <> recipient_user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_wallet_transfers_recipient_created
+  ON wallet_transfers(recipient_user_id, created_at DESC);
+
