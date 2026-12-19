@@ -52,12 +52,12 @@ app.use('/api/auth', (req, res, next) => {
 
 app.get('/health', async (_req, res) => {
   try {
-    // Idempotent six-character public account IDs. Backfill existing users before serving traffic.
+    // Idempotent numeric six-digit public account IDs for every existing user.
     await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS account_code VARCHAR(6)");
-    await pool.query(`DO $
-    DECLARE r RECORD; candidate TEXT;
-    BEGIN
-      FOR r IN SELECT id FROM users WHERE account_code IS NULL OR account_code !~ '^[0-9]{6}
+    await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_account_code_unique ON users(account_code) WHERE account_code IS NOT NULL");
+    await pool.query("DO $$ DECLARE r RECORD; candidate TEXT; BEGIN FOR r IN SELECT id FROM users WHERE account_code IS NULL OR account_code !~ '^[0-9]{6}$' LOOP LOOP candidate := LPAD((FLOOR(RANDOM() * 900000) + 100000)::INTEGER::TEXT, 6, '0'); EXIT WHEN NOT EXISTS (SELECT 1 FROM users WHERE account_code = candidate); END LOOP; UPDATE users SET account_code = candidate WHERE id = r.id; END LOOP; END $$");
+    await pool.query("CREATE TABLE IF NOT EXISTS wallet_transfers (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), sender_user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT, recipient_user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT, amount NUMERIC(18,2) NOT NULL CHECK (amount > 0), idempotency_key VARCHAR(100) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE(sender_user_id, idempotency_key), CHECK (sender_user_id <> recipient_user_id))");
+    await pool.query("CREATE INDEX IF NOT EXISTS idx_wallet_transfers_recipient_created ON wallet_transfers(recipient_user_id, created_at DESC)");
     const check = await pool.query(
       "SELECT to_regclass('public.users') AS users_table, to_regclass('public.wallets') AS wallets_table, to_regclass('public.wallet_transactions') AS transactions_table, to_regclass('public.servcul_operations') AS servcul_operations_table"
     );
