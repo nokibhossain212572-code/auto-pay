@@ -1405,7 +1405,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                             </div>
                             <div class="min-w-0">
                                 <div class="flex items-center gap-1.5">
-                                    <h1 id="headerUserDisplayName" class="text-[14px] font-extrabold tracking-tight text-slate-950 dark:text-[#F8FAFC] truncate">
+                                    <h1 id="headerUserDisplayName" role="button" tabindex="0" title="Open account profile" class="text-[14px] font-extrabold tracking-tight text-slate-950 dark:text-[#F8FAFC] truncate cursor-pointer hover:text-[#E04F2B] dark:hover:text-amber-300 transition">
                                         Auto Pay
                                     </h1>
                                     <span class="px-1.5 py-0.5 rounded-md bg-[#E04F2B] text-white text-[9px] font-extrabold tracking-widest uppercase whitespace-nowrap shrink-0">
@@ -1777,6 +1777,43 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     <p id="modalActiveUserName" class="text-sm font-extrabold text-zinc-950 dark:text-white">-</p>
                     <p id="modalActiveUserId" class="font-mono text-xs font-bold text-zinc-500 dark:text-slate-400">-</p>
                 </div>
+
+                <section class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <p class="text-xs font-extrabold text-zinc-900 dark:text-white">Account Details</p>
+                            <p class="font-bangla text-[10px] font-semibold text-zinc-500 dark:text-slate-400">জিমেইল ও পাসওয়ার্ড</p>
+                        </div>
+                        <span class="font-mono text-[9px] font-extrabold text-emerald-600 dark:text-emerald-400">SECURE</span>
+                    </div>
+                    <div class="rounded-xl bg-stone-50 dark:bg-[#111B2E] border border-stone-200 dark:border-[#253859] px-3 py-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="text-[10px] font-bold text-zinc-500 dark:text-slate-400">Gmail / Login ID</label>
+                            <span class="font-mono text-[9px] font-extrabold text-zinc-400">🔒 LOCKED</span>
+                        </div>
+                        <p id="profileLockedIdentifier" class="font-mono text-xs font-extrabold text-zinc-900 dark:text-white break-all">-</p>
+                        <p class="font-bangla text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">নিরাপত্তার জন্য Gmail পরিবর্তন করা যাবে না।</p>
+                    </div>
+                    <button type="button" id="btnTogglePasswordChange" class="w-full rounded-xl bg-[#E04F2B]/10 hover:bg-[#E04F2B]/15 border border-[#E04F2B]/20 px-3 py-2.5 text-left text-xs font-extrabold text-[#C43E1D] dark:text-amber-300">
+                        🔐 Change Password · পাসওয়ার্ড পরিবর্তন
+                    </button>
+                    <form id="profilePasswordForm" class="hidden space-y-2.5" novalidate>
+                        <div>
+                            <label for="profileCurrentPassword" class="block text-[10px] font-extrabold text-zinc-700 dark:text-slate-200 mb-1">বর্তমান পাসওয়ার্ড</label>
+                            <input id="profileCurrentPassword" type="password" autocomplete="current-password" minlength="1" class="w-full rounded-xl border border-stone-200 dark:border-[#253859] bg-stone-50 dark:bg-[#111B2E] px-3 py-2.5 text-xs font-mono text-zinc-900 dark:text-white outline-none focus:border-[#E04F2B]" placeholder="বর্তমান পাসওয়ার্ড লিখুন" required />
+                        </div>
+                        <div>
+                            <label for="profileNewPassword" class="block text-[10px] font-extrabold text-zinc-700 dark:text-slate-200 mb-1">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>
+                            <input id="profileNewPassword" type="password" autocomplete="new-password" minlength="6" maxlength="100" class="w-full rounded-xl border border-stone-200 dark:border-[#253859] bg-stone-50 dark:bg-[#111B2E] px-3 py-2.5 text-xs font-mono text-zinc-900 dark:text-white outline-none focus:border-[#E04F2B]" placeholder="নতুন পাসওয়ার্ড লিখুন" required />
+                        </div>
+                        <div>
+                            <label for="profileConfirmPassword" class="block text-[10px] font-extrabold text-zinc-700 dark:text-slate-200 mb-1">নতুন পাসওয়ার্ড নিশ্চিত করুন</label>
+                            <input id="profileConfirmPassword" type="password" autocomplete="new-password" minlength="6" maxlength="100" class="w-full rounded-xl border border-stone-200 dark:border-[#253859] bg-stone-50 dark:bg-[#111B2E] px-3 py-2.5 text-xs font-mono text-zinc-900 dark:text-white outline-none focus:border-[#E04F2B]" placeholder="আবার নতুন পাসওয়ার্ড লিখুন" required />
+                        </div>
+                        <p id="profilePasswordFeedback" class="hidden rounded-lg px-2.5 py-2 text-[10px] font-bold" role="status"></p>
+                        <button type="submit" id="btnSaveProfilePassword" class="w-full rounded-xl bg-[#E04F2B] hover:bg-[#C43E1D] disabled:opacity-60 px-3 py-2.5 text-xs font-extrabold text-white">Save New Password · সেভ করুন</button>
+                    </form>
+                </section>
 
                 <div class="space-y-2">
                     <p class="font-mono text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-[#94A3B8]">ALL REGISTERED ACCOUNTS</p>
@@ -3384,11 +3421,15 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     if (subEl) subEl.textContent = activeUser.identifier;
                     if (modalName) modalName.textContent = activeUser.name;
                     if (modalId) modalId.textContent = activeUser.identifier + ' · ' + (activeUser.identifierType || 'Account');
+                    var lockedId = document.getElementById('profileLockedIdentifier');
+                    if (lockedId) lockedId.textContent = activeUser.identifier || '-';
                 } else {
                     if (nameEl) nameEl.textContent = 'Auto Pay';
                     if (subEl) subEl.textContent = 'প্রিমিয়াম পার্সোনাল ওয়ালেট';
                     if (modalName) modalName.textContent = '-';
                     if (modalId) modalId.textContent = '-';
+                    var lockedId = document.getElementById('profileLockedIdentifier');
+                    if (lockedId) lockedId.textContent = '-';
                 }
             }
 
@@ -3827,6 +3868,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                 referral:function(){return this.request('/api/auth/referral');},
                 login:function(identifier,password){return this.request('/api/auth/login',{method:'POST',body:JSON.stringify({identifier:identifier,password:password})});},
                 me:function(){return this.request('/api/auth/me');},
+                changePassword:function(currentPassword,newPassword){return this.request('/api/auth/change-password',{method:'POST',body:JSON.stringify({currentPassword:currentPassword,newPassword:newPassword})});},
                 wallet:function(){return this.request('/api/wallet');},
                 createAddBalanceRequest:function(method,senderNumber,amount){return this.request('/api/add-balance/requests',{method:'POST',body:JSON.stringify({payment_method:method,sender_number:senderNumber,requested_amount:amount})});},
                 currentAddBalanceRequest:function(){return this.request('/api/add-balance/requests/current');},
@@ -5986,11 +6028,19 @@ function renderHistoryBody(bodyEl) {
                 if (logoutBtn) logoutBtn.addEventListener('click', handleLogoutUser);
 
                 var openAccModalBtn = document.getElementById('btnOpenAccountModal');
-                if (openAccModalBtn) {
-                    openAccModalBtn.addEventListener('click', function () {
-                        renderAccountSwitcherModalList();
-                        openModal('modalAccountProfile');
+                var headerNameBtn = document.getElementById('headerUserDisplayName');
+                function openAccountProfile() {
+                    renderAccountSwitcherModalList();
+                    openModal('modalAccountProfile');
+                }
+                if (headerNameBtn) {
+                    headerNameBtn.addEventListener('click', openAccountProfile);
+                    headerNameBtn.addEventListener('keydown', function (ev) {
+                        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openAccountProfile(); }
                     });
+                }
+                if (openAccModalBtn) {
+                    openAccModalBtn.addEventListener('click', openAccountProfile);
                 }
 
                 var modalAddNewBtn = document.getElementById('btnModalAddNewAccount');
@@ -6006,6 +6056,52 @@ function renderHistoryBody(bodyEl) {
 
                 var modalLogoutNowBtn = document.getElementById('btnModalLogoutNow');
                 if (modalLogoutNowBtn) modalLogoutNowBtn.addEventListener('click', handleLogoutUser);
+
+                var togglePasswordChangeBtn = document.getElementById('btnTogglePasswordChange');
+                var profilePasswordForm = document.getElementById('profilePasswordForm');
+                if (togglePasswordChangeBtn && profilePasswordForm) {
+                    togglePasswordChangeBtn.addEventListener('click', function () {
+                        var show = profilePasswordForm.classList.contains('hidden');
+                        profilePasswordForm.classList.toggle('hidden', !show);
+                        if (show) {
+                            var current = document.getElementById('profileCurrentPassword');
+                            if (current) current.focus();
+                        }
+                    });
+                }
+                if (profilePasswordForm) {
+                    profilePasswordForm.addEventListener('submit', async function (ev) {
+                        ev.preventDefault();
+                        var current = document.getElementById('profileCurrentPassword');
+                        var next = document.getElementById('profileNewPassword');
+                        var confirm = document.getElementById('profileConfirmPassword');
+                        var feedback = document.getElementById('profilePasswordFeedback');
+                        var saveBtn = document.getElementById('btnSaveProfilePassword');
+                        var currentValue = current ? current.value : '';
+                        var nextValue = next ? next.value : '';
+                        var confirmValue = confirm ? confirm.value : '';
+                        function showPasswordFeedback(message, good) {
+                            if (!feedback) return;
+                            feedback.textContent = message;
+                            feedback.className = 'rounded-lg px-2.5 py-2 text-[10px] font-bold ' + (good ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/10 text-rose-700 dark:text-rose-300');
+                        }
+                        if (!currentValue) { showPasswordFeedback('বর্তমান পাসওয়ার্ড লিখুন।', false); if(current)current.focus(); return; }
+                        if (nextValue.length < 6) { showPasswordFeedback('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।', false); if(next)next.focus(); return; }
+                        if (nextValue !== confirmValue) { showPasswordFeedback('নতুন পাসওয়ার্ড দুটি মিলছে না।', false); if(confirm)confirm.focus(); return; }
+                        if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Updating...'; }
+                        try {
+                            await CashdeskBotAPI.changePassword(currentValue, nextValue);
+                            profilePasswordForm.reset();
+                            showPasswordFeedback('পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।', true);
+                            notify('Password changed successfully.', 'পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।', 'success');
+                            if (profilePasswordForm) profilePasswordForm.classList.add('hidden');
+                        } catch (error) {
+                            showPasswordFeedback(error && error.message ? error.message : 'পাসওয়ার্ড পরিবর্তন করা যায়নি।', false);
+                        } finally {
+                            if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save New Password · সেভ করুন'; }
+                        }
+                    });
+                }
 
                 var btnLight = document.getElementById('themeBtnLight');
                 var btnDark = document.getElementById('themeBtnDark');
