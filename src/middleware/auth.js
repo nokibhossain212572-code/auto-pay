@@ -19,7 +19,7 @@ async function auth(req, res, next) {
     const payload = jwt.verify(token, jwtSecret);
 
     const { rows } = await pool.query(
-      'SELECT id,name,identifier,role,status,servcul_user_id,servcul_player_name FROM users WHERE id=$1',
+      'SELECT id,name,identifier,role,status,servcul_user_id,servcul_player_name,referral_code FROM users WHERE id=$1',
       [payload.sub]
     );
 
