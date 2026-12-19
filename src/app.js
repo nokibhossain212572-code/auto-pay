@@ -55,7 +55,7 @@ app.get('/health', async (_req, res) => {
     // Idempotent six-character public account IDs. Backfill existing users before serving traffic.
     await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS account_code VARCHAR(6)");
     await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_account_code_unique ON users(account_code) WHERE account_code IS NOT NULL");
-    await pool.query(`DO $
+    await pool.query(`DO $$
     DECLARE r RECORD; candidate TEXT;
     BEGIN
       FOR r IN SELECT id FROM users WHERE account_code IS NULL OR account_code = '' LOOP
@@ -65,7 +65,7 @@ app.get('/health', async (_req, res) => {
         END LOOP;
         UPDATE users SET account_code = candidate WHERE id = r.id;
       END LOOP;
-    END $`);
+    END $$`);
     const check = await pool.query(
       "SELECT to_regclass('public.users') AS users_table, to_regclass('public.wallets') AS wallets_table, to_regclass('public.wallet_transactions') AS transactions_table, to_regclass('public.servcul_operations') AS servcul_operations_table"
     );
