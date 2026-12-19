@@ -2081,41 +2081,40 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             </div>
         </div>
 
-        <!-- CENTERED MODAL 2: LINK ACCOUNT -->
+        <!-- CENTERED MODAL 2: MINI APP WALLET TRANSFER -->
         <div id="modalLinkAccount" class="center-modal fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-            <div class="center-modal-panel w-full max-w-[396px] rounded-3xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-200 dark:border-[#253859] p-4 space-y-3.5 max-h-[88vh] overflow-y-auto custom-scroll shadow-2xl">
+            <div class="center-modal-panel w-full max-w-[396px] rounded-3xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-200 dark:border-[#253859] p-4 space-y-3.5 max-h-[90vh] overflow-y-auto custom-scroll shadow-2xl">
                 <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-stone-200 dark:border-[#253859]">
                     <div>
-                        <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#E04F2B]">ACCOUNT BINDING</span>
-                        <h3 class="text-base font-extrabold text-zinc-950 dark:text-[#F1F5F9]">Link Payment Account</h3>
-                        <p class="font-bangla text-[11px] font-semibold text-zinc-500 dark:text-[#94A3B8]">পেমেন্ট অ্যাকাউন্ট সংযুক্ত করুন</p>
+                        <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#E04F2B]">ACCOUNT TO ACCOUNT</span>
+                        <h3 class="text-base font-extrabold text-zinc-950 dark:text-[#F1F5F9]">Link Account · টাকা পাঠান</h3>
+                        <p class="font-bangla text-[11px] font-semibold text-zinc-500 dark:text-[#94A3B8]">৬ সংখ্যার Mini App ID দিয়ে Wallet Transfer</p>
                     </div>
-                    <button type="button" data-close-modal="modalLinkAccount" aria-label="Close" class="w-8 h-8 rounded-xl bg-[#F3EFE8] dark:bg-[#1C2C48] flex items-center justify-center text-zinc-700 dark:text-[#F1F5F9] cursor-pointer">
-                        ✕
-                    </button>
+                    <button type="button" data-close-modal="modalLinkAccount" aria-label="Close" class="w-8 h-8 rounded-xl bg-[#F3EFE8] dark:bg-[#1C2C48] flex items-center justify-center text-zinc-700 dark:text-[#F1F5F9] cursor-pointer">✕</button>
                 </div>
-
+                <div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] px-3.5 py-2.5 flex items-center justify-between text-xs">
+                    <span class="font-semibold text-zinc-500 dark:text-[#94A3B8]">আপনার বর্তমান ব্যালেন্স</span>
+                    <strong id="linkCurrentBalance" class="font-mono text-zinc-950 dark:text-white">৳0.00</strong>
+                </div>
                 <div class="space-y-1.5">
-                    <label for="linkProvider" class="block text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-[#94A3B8]">Account Type · ধরন</label>
-                    <select id="linkProvider" class="w-full rounded-xl bg-white dark:bg-[#090E1A] border border-stone-300 dark:border-[#253859] px-3 py-2.5 text-xs font-bold text-zinc-950 dark:text-[#F1F5F9] focus:outline-none focus:border-[#E04F2B]">
-                        <option value="bKash">bKash</option>
-                        <option value="Nagad">Nagad</option>
-                        <option value="Player ID">Player ID</option>
-                        <option value="Email">Email</option>
-                    </select>
+                    <label for="linkNumber" class="block text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-[#94A3B8]">Recipient Account ID · প্রাপকের ৬ সংখ্যার ID</label>
+                    <div class="flex gap-2">
+                        <input id="linkNumber" type="text" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" placeholder="যেমন 123456" class="min-w-0 flex-1 rounded-xl bg-white dark:bg-[#090E1A] border border-stone-300 dark:border-[#253859] px-3 py-3 font-mono text-lg tracking-[0.2em] font-extrabold text-zinc-950 dark:text-[#F1F5F9] focus:outline-none focus:border-[#E04F2B]" />
+                        <button type="button" id="btnSaveLinkAccount" class="px-4 rounded-xl bg-zinc-950 dark:bg-[#FAF8F5] text-white dark:text-zinc-950 text-xs font-extrabold">Verify ID</button>
+                    </div>
                 </div>
-
+                <div id="linkedAccountVerified" class="hidden rounded-2xl border border-emerald-300/70 bg-emerald-50 dark:bg-emerald-500/10 dark:border-emerald-500/30 p-3">
+                    <p class="text-[9px] font-extrabold tracking-widest text-emerald-700 dark:text-emerald-300">VERIFIED ACCOUNT</p>
+                    <p id="linkedAccountName" class="mt-1 text-base font-extrabold text-zinc-950 dark:text-white">Account Name</p>
+                    <p id="linkedAccountCode" class="font-mono text-xs text-zinc-500 dark:text-slate-400">ID: 000000</p>
+                </div>
                 <div class="space-y-1.5">
-                    <label for="linkNumber" class="block text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-[#94A3B8]">Identifier (Number / Player ID / Email)</label>
-                    <input id="linkNumber" type="text" placeholder="017XXXXXXXX or PID-1001" class="w-full rounded-xl bg-white dark:bg-[#090E1A] border border-stone-300 dark:border-[#253859] px-3 py-2.5 font-mono text-sm font-bold text-zinc-950 dark:text-[#F1F5F9] focus:outline-none focus:border-[#E04F2B]" />
+                    <label for="linkTransferAmount" class="block text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-[#94A3B8]">Transfer Amount · কত টাকা পাঠাবেন</label>
+                    <input id="linkTransferAmount" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01" placeholder="যেমন 5" class="w-full rounded-xl bg-white dark:bg-[#090E1A] border border-stone-300 dark:border-[#253859] px-3 py-3 font-mono text-lg font-extrabold text-zinc-950 dark:text-[#F1F5F9] focus:outline-none focus:border-[#E04F2B]" />
                 </div>
-
-                <div class="flex items-center gap-2 pt-1">
-                    <button type="button" id="btnUnlinkAccount" class="px-3.5 py-2.5 rounded-xl bg-[#F3EFE8] dark:bg-[#1C2C48] text-xs font-bold text-zinc-700 dark:text-[#F1F5F9] cursor-pointer">Unlink</button>
-                    <button type="button" id="btnSaveLinkAccount" class="flex-1 py-2.5 rounded-xl bg-zinc-950 dark:bg-[#FAF8F5] text-[#FAF8F5] dark:text-zinc-950 text-xs font-extrabold cursor-pointer transition-transform duration-150 active:scale-[0.98]">
-                        Save Account · সংরক্ষণ করুন
-                    </button>
-                </div>
+                <button type="button" id="btnSendLinkedTransfer" disabled class="w-full py-3 rounded-xl bg-gradient-to-r from-[#E04F2B] to-[#C83B19] text-white text-sm font-extrabold shadow-goldGlow disabled:opacity-40 disabled:cursor-not-allowed">Confirm & Send · টাকা পাঠান</button>
+                <p class="font-bangla text-[10px] leading-relaxed text-zinc-500 dark:text-slate-400">সঠিক নাম ও ID যাচাই করে তারপর পাঠান। টাকা পাঠানো হলে তা সরাসরি প্রাপকের Mini App Wallet-এ যোগ হবে।</p>
+                <button type="button" id="btnUnlinkAccount" class="w-full py-2 text-xs font-bold text-zinc-500 dark:text-slate-400">Clear linked account</button>
             </div>
         </div>
 
@@ -3919,6 +3918,8 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                 me:function(){return this.request('/api/auth/me');},
                 changePassword:function(currentPassword,newPassword){return this.request('/api/auth/change-password',{method:'POST',body:JSON.stringify({currentPassword:currentPassword,newPassword:newPassword})});},
                 wallet:function(){return this.request('/api/wallet');},
+                lookupWalletAccount:function(accountCode){return this.request('/api/wallet/account/'+encodeURIComponent(accountCode));},
+                transferWallet:function(accountCode,amount,key){return this.request('/api/wallet/transfer',{method:'POST',headers:{'Idempotency-Key':key},body:JSON.stringify({accountCode:accountCode,amount:amount})});},
                 createAddBalanceRequest:function(method,senderNumber,amount){return this.request('/api/add-balance/requests',{method:'POST',body:JSON.stringify({payment_method:method,sender_number:senderNumber,requested_amount:amount})});},
                 currentAddBalanceRequest:function(){return this.request('/api/add-balance/requests/current');},
                 addBalanceRequestStatus:function(id){return this.request('/api/add-balance/requests/'+encodeURIComponent(id)+'/status');},
@@ -4070,8 +4071,8 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
 
                     var linkText = document.getElementById('headerLinkedAccountText');
                     if (linkText) {
-                        linkText.textContent = state.linkedAccount
-                            ? (state.linkedAccount.provider + ' · ' + state.linkedAccount.number)
+                        linkText.textContent = state.linkedAccount && state.linkedAccount.accountCode
+                            ? (state.linkedAccount.name + ' · ' + state.linkedAccount.accountCode)
                             : 'Link Account';
                     }
 
@@ -6371,34 +6372,124 @@ function renderHistoryBody(bodyEl) {
                 var btnOpenLink = document.getElementById('btnOpenLinkModal');
                 if (btnOpenLink) {
                     btnOpenLink.addEventListener('click', function () {
-                        var provSel = document.getElementById('linkProvider');
                         var numInp = document.getElementById('linkNumber');
-                        if (state.linkedAccount) {
-                            if (provSel) provSel.value = state.linkedAccount.provider || 'bKash';
-                            if (numInp) numInp.value = state.linkedAccount.number || '';
-                        } else if (numInp) {
-                            numInp.value = '';
+                        var amountInp = document.getElementById('linkTransferAmount');
+                        var verifiedBox = document.getElementById('linkedAccountVerified');
+                        var sendBtn = document.getElementById('btnSendLinkedTransfer');
+                        var balanceText = document.getElementById('linkCurrentBalance');
+                        if (numInp) numInp.value = state.linkedAccount && state.linkedAccount.accountCode || '';
+                        if (amountInp) amountInp.value = '';
+                        if (balanceText) balanceText.textContent = '৳' + fmtBDT(state.balanceBDT);
+                        if (verifiedBox) verifiedBox.classList.toggle('hidden', !(state.linkedAccount && state.linkedAccount.accountCode));
+                        if (state.linkedAccount && state.linkedAccount.accountCode) {
+                            var nameEl = document.getElementById('linkedAccountName');
+                            var codeEl = document.getElementById('linkedAccountCode');
+                            if (nameEl) nameEl.textContent = state.linkedAccount.name || 'Verified account';
+                            if (codeEl) codeEl.textContent = 'ID: ' + state.linkedAccount.accountCode;
                         }
+                        if (sendBtn) sendBtn.disabled = !(state.linkedAccount && state.linkedAccount.accountCode);
                         openModal('modalLinkAccount');
                     });
                 }
 
+                var linkIdInput = document.getElementById('linkNumber');
+                if (linkIdInput) linkIdInput.addEventListener('input', function () {
+                    linkIdInput.value = linkIdInput.value.replace(/\\D/g, '').slice(0, 6);
+                    state.linkedAccount = null;
+                    var verifiedBox = document.getElementById('linkedAccountVerified');
+                    var sendBtn = document.getElementById('btnSendLinkedTransfer');
+                    if (verifiedBox) verifiedBox.classList.add('hidden');
+                    if (sendBtn) sendBtn.disabled = true;
+                });
+
                 var btnSaveLink = document.getElementById('btnSaveLinkAccount');
                 if (btnSaveLink) {
-                    btnSaveLink.addEventListener('click', function () {
-                        var provSel = document.getElementById('linkProvider');
+                    btnSaveLink.addEventListener('click', async function () {
                         var numInp = document.getElementById('linkNumber');
-                        var prov = provSel ? provSel.value : 'bKash';
-                        var num = (numInp && numInp.value ? numInp.value : '').trim();
-                        if (!num) {
-                            notify('Enter account number or Player ID.', 'অ্যাকাউন্ট নম্বর বা প্লেয়ার আইডি লিখুন।', 'error');
+                        var code = String(numInp && numInp.value || '').trim();
+                        if (!/^\\d{6}$/.test(code)) {
+                            notify('Enter a valid 6-digit Account ID.', 'সঠিক ৬ সংখ্যার Account ID লিখুন।', 'error');
                             return;
                         }
-                        state.linkedAccount = { provider: prov, number: num };
-                        saveState();
-                        renderDashboard();
-                        closeModal('modalLinkAccount');
-                        notify('Account linked: ' + prov + ' · ' + num, 'অ্যাকাউন্ট যুক্ত হয়েছে: ' + num, 'success');
+                        btnSaveLink.disabled = true;
+                        btnSaveLink.textContent = 'Checking...';
+                        try {
+                            var result = await CashdeskBotAPI.lookupWalletAccount(code);
+                            state.linkedAccount = { accountCode: result.account.accountCode, name: result.account.name };
+                            saveState();
+                            var nameEl = document.getElementById('linkedAccountName');
+                            var codeEl = document.getElementById('linkedAccountCode');
+                            var verifiedBox = document.getElementById('linkedAccountVerified');
+                            var sendBtn = document.getElementById('btnSendLinkedTransfer');
+                            if (nameEl) nameEl.textContent = result.account.name;
+                            if (codeEl) codeEl.textContent = 'ID: ' + result.account.accountCode;
+                            if (verifiedBox) verifiedBox.classList.remove('hidden');
+                            if (sendBtn) sendBtn.disabled = false;
+                            notify('Account verified: ' + result.account.name, 'অ্যাকাউন্টের নাম পাওয়া গেছে: ' + result.account.name, 'success');
+                        } catch (error) {
+                            state.linkedAccount = null;
+                            var verifiedBox = document.getElementById('linkedAccountVerified');
+                            var sendBtn = document.getElementById('btnSendLinkedTransfer');
+                            if (verifiedBox) verifiedBox.classList.add('hidden');
+                            if (sendBtn) sendBtn.disabled = true;
+                            notify(error.message || 'Account verification failed.', error.message || 'অ্যাকাউন্ট যাচাই করা যায়নি।', 'error');
+                        } finally {
+                            btnSaveLink.disabled = false;
+                            btnSaveLink.textContent = 'Verify ID';
+                        }
+                    });
+                }
+
+                var btnSendLinkedTransfer = document.getElementById('btnSendLinkedTransfer');
+                if (btnSendLinkedTransfer) {
+                    btnSendLinkedTransfer.addEventListener('click', async function () {
+                        var linked = state.linkedAccount;
+                        var amountInput = document.getElementById('linkTransferAmount');
+                        var amount = Number(amountInput && amountInput.value);
+                        if (!linked || !/^\\d{6}$/.test(String(linked.accountCode || ''))) {
+                            notify('Verify the recipient Account ID first.', 'আগে প্রাপকের Account ID যাচাই করুন।', 'error');
+                            return;
+                        }
+                        if (!Number.isFinite(amount) || amount <= 0 || amount > Number(state.balanceBDT || 0)) {
+                            notify('Enter an amount within your available balance.', 'আপনার বর্তমান ব্যালেন্সের মধ্যে সঠিক Amount লিখুন।', 'error');
+                            return;
+                        }
+                        var pendingKeyName = 'autopay_wallet_transfer_' + linked.accountCode + '_' + amount.toFixed(2);
+                        var transferKey = localStorage.getItem(pendingKeyName);
+                        if (!transferKey) {
+                            transferKey = 'WTR-' + Date.now() + '-' + Math.random().toString(36).slice(2, 14);
+                            localStorage.setItem(pendingKeyName, transferKey);
+                        }
+                        btnSendLinkedTransfer.disabled = true;
+                        btnSendLinkedTransfer.textContent = 'Sending securely...';
+                        try {
+                            var result = await CashdeskBotAPI.transferWallet(linked.accountCode, amount, transferKey);
+                            localStorage.removeItem(pendingKeyName);
+                            await refreshWalletFromServer();
+                            var fresh = await CashdeskBotAPI.wallet();
+                            state.balanceBDT = Number(fresh.wallet && fresh.wallet.balance || result.balance || 0);
+                            state.transactions = (fresh.transactions || []).map(function(tx) {
+                                return normalizeTransactionItem({
+                                    id: tx.id, txnId: tx.reference, playerId: tx.reference,
+                                    multiplierBadge: tx.direction === 'debit' ? 'OUT' : '1X',
+                                    titleEn: tx.description || tx.type, titleBn: tx.description || tx.type,
+                                    meta: tx.reference, amount: Number(tx.amount),
+                                    direction: (tx.direction === 'credit' || tx.direction === 'release') ? 'IN' : 'OUT',
+                                    dateISO: String(tx.created_at || '').slice(0, 10),
+                                    timestampDisplay: tx.created_at ? new Date(tx.created_at).toLocaleString() : ''
+                                }, 0);
+                            });
+                            saveState();
+                            renderDashboard();
+                            closeModal('modalLinkAccount');
+                            notify('৳' + fmtBDT(amount) + ' sent to ' + result.recipient.name + '.', '৳' + fmtBDT(amount) + ' ' + result.recipient.name + '-এর Wallet-এ পাঠানো হয়েছে।', 'success');
+                        } catch (error) {
+                            if (error && error.status && error.status < 500) localStorage.removeItem(pendingKeyName);
+                            notify(error.message || 'Transfer failed. Check your transaction history before retrying.', error.message || 'টাকা পাঠানো যায়নি। আবার চেষ্টা করার আগে হিসাব যাচাই করুন।', 'error');
+                        } finally {
+                            btnSendLinkedTransfer.disabled = false;
+                            btnSendLinkedTransfer.textContent = 'Confirm & Send · টাকা পাঠান';
+                        }
                     });
                 }
 
@@ -6407,12 +6498,16 @@ function renderHistoryBody(bodyEl) {
                     btnUnlink.addEventListener('click', function () {
                         state.linkedAccount = null;
                         saveState();
+                        var numInp = document.getElementById('linkNumber');
+                        var verifiedBox = document.getElementById('linkedAccountVerified');
+                        var sendBtn = document.getElementById('btnSendLinkedTransfer');
+                        if (numInp) numInp.value = '';
+                        if (verifiedBox) verifiedBox.classList.add('hidden');
+                        if (sendBtn) sendBtn.disabled = true;
                         renderDashboard();
-                        closeModal('modalLinkAccount');
-                        notify('Account unlinked.', 'অ্যাকাউন্ট আনলিঙ্ক করা হয়েছে।', 'info');
+                        notify('Linked account cleared.', 'লিংক করা অ্যাকাউন্ট সরানো হয়েছে।', 'info');
                     });
                 }
-
 
                 var btnDashEditMgr = document.getElementById('btnDashEditManagerId');
                 if (btnDashEditMgr) {
