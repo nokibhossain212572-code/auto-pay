@@ -5520,10 +5520,11 @@ function renderHistoryBody(bodyEl) {
                     '<div id="apReceiptSheet" class="ap-receipt-overlay" style="display:none" aria-hidden="true"><div class="ap-receipt-card">' +
                     '<div class="ap-receipt-handle"></div><div class="ap-receipt-header"><div id="apReceiptBadge" class="ap-receipt-type-pill">DEPOSIT RECEIPT</div><button type="button" class="ap-close-sm" id="apReceiptClose" aria-label="Close receipt">✕</button></div>' +
                     '<div id="apReceiptAmount" class="ap-receipt-amount"></div><div id="apReceiptStatus" class="ap-receipt-status">● Transaction recorded</div>' +
-                    '<div class="ap-receipt-rows"><div class="ap-r-row"><span>Platform</span><strong><span class="ap-1x-badge">1X</span> 1xBet Mobcash</strong></div>' +
-                    '<div class="ap-r-row"><span>Player / Account ID</span><strong id="apReceiptPlayerId"></strong></div><div class="ap-r-row"><span>Reference ID</span><strong class="ap-mono" id="apReceiptRef"></strong></div>' +
-                    '<div class="ap-r-row"><span>Short TXN</span><strong class="ap-mono" id="apReceiptTxn"></strong></div><div class="ap-r-row"><span>Date &amp; Time</span><strong id="apReceiptTime"></strong></div></div>' +
-                    '<button type="button" id="apCopyFullReceiptBtn" class="ap-copy-full-btn">Copy Full Receipt · রিসিট কপি করুন</button></div></div>' +
+                    '<div class="ap-receipt-rows"><div class="ap-r-row"><span>Service</span><strong>Auto Pay PRO Wallet</strong></div>' +
+                    '<div class="ap-r-row"><span>Details</span><strong id="apReceiptPlayerId"></strong></div><div class="ap-r-row"><span>Reference ID</span><strong class="ap-mono" id="apReceiptRef"></strong></div>' +
+                    '<div class="ap-r-row"><span>Transaction ID</span><strong class="ap-mono" id="apReceiptTxn"></strong></div><div class="ap-r-row"><span>Date &amp; Time</span><strong id="apReceiptTime"></strong></div></div>' +
+                    '<button type="button" id="apCopyFullReceiptBtn" class="ap-copy-full-btn" style="margin-bottom:8px">Copy Receipt · রিসিট কপি</button>' +
+                    '<button type="button" id="apPrintReceiptBtn" class="ap-copy-full-btn" style="background:#E04F2B">Print / Save PDF · PDF সংরক্ষণ</button></div></div>' +
                     '<div id="apToast" class="ap-toast">Copied to clipboard!</div></div>';
 
                 var filterButtons = bodyEl.querySelectorAll('[data-filter]');
@@ -5573,7 +5574,7 @@ function renderHistoryBody(bodyEl) {
                     badge.style.color = deposit ? 'var(--ap-green)' : 'var(--ap-red)';
                     amount.textContent = (deposit ? '+' : '-') + '৳' + fmtBDT(tx.amount);
                     amount.style.color = deposit ? 'var(--ap-green)' : 'var(--ap-red)';
-                    bodyEl.querySelector('#apReceiptPlayerId').textContent = tx.playerId || '—';
+                    bodyEl.querySelector('#apReceiptPlayerId').textContent = tx.titleEn || tx.playerId || 'Wallet transaction';
                     bodyEl.querySelector('#apReceiptRef').textContent = tx.referenceId || tx.txnId || tx.id || '—';
                     bodyEl.querySelector('#apReceiptTxn').textContent = tx.txnId || tx.id || '—';
                     bodyEl.querySelector('#apReceiptTime').textContent = tx.timestampDisplay || tx.dateISO || '—';
@@ -5612,6 +5613,27 @@ function renderHistoryBody(bodyEl) {
                         'Date & Time: ' + (tx.timestampDisplay || tx.dateISO || '—')
                     ].join('\n');
                     copyTextToClipboard(receiptText);
+                });
+                var printReceiptBtn = bodyEl.querySelector('#apPrintReceiptBtn');
+                if (printReceiptBtn) printReceiptBtn.addEventListener('click', function () {
+                    if (!selectedReceipt) return;
+                    var tx = selectedReceipt;
+                    var popup = window.open('', '_blank');
+                    if (!popup) {
+                        notify('Allow pop-ups to print or save the receipt.', 'রিসিট প্রিন্ট বা PDF করতে Pop-up অনুমতি দিন।', 'error');
+                        return;
+                    }
+                    var direction = tx.direction === 'IN' ? 'CREDIT' : 'DEBIT';
+                    var amountText = (tx.direction === 'IN' ? '+' : '-') + '৳' + fmtBDT(tx.amount);
+                    var details = tx.titleEn || tx.playerId || 'Wallet transaction';
+                    var reference = tx.referenceId || tx.txnId || tx.id || '—';
+                    var txn = tx.txnId || tx.id || '—';
+                    var stamp = tx.timestampDisplay || tx.dateISO || '—';
+                    popup.document.open();
+                    popup.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Auto Pay PRO Receipt</title><style>body{font-family:Arial,sans-serif;margin:0;padding:28px;background:#f5f7fb;color:#101828}.receipt{max-width:520px;margin:20px auto;background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:26px;box-shadow:0 8px 30px #10182812}.brand{font-size:13px;letter-spacing:2px;font-weight:800;color:#e04f2b}.sub{color:#667085;font-size:12px;margin-top:5px}.pill{display:inline-block;margin:22px 0 8px;padding:6px 10px;border-radius:20px;background:#ecfdf3;color:#067647;font-size:11px;font-weight:800}.amount{font-size:32px;font-weight:900;text-align:center;margin:8px 0;color:'+(tx.direction==='IN'?'#067647':'#c43220')+'}.status{text-align:center;color:#067647;font-size:12px;font-weight:700;margin-bottom:22px}.row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px dashed #d0d5dd;font-size:13px}.row span{color:#667085}.row strong{text-align:right;overflow-wrap:anywhere}.foot{text-align:center;color:#98a2b3;font-size:10px;margin-top:22px}@media print{body{background:#fff;padding:0}.receipt{box-shadow:none;border:0;margin:0 auto}}</style></head><body><main class="receipt"><div class="brand">AUTO PAY PRO</div><div class="sub">DIGITAL WALLET TRANSACTION RECEIPT</div><div class="pill">'+direction+'</div><div class="amount">'+amountText+'</div><div class="status">● Transaction recorded</div><div class="row"><span>Details</span><strong>'+esc(details)+'</strong></div><div class="row"><span>Reference ID</span><strong>'+esc(reference)+'</strong></div><div class="row"><span>Transaction ID</span><strong>'+esc(txn)+'</strong></div><div class="row"><span>Date &amp; Time</span><strong>'+esc(stamp)+'</strong></div><div class="foot">Keep this receipt for your records · Auto Pay PRO</div></main></body></html>');
+                    popup.document.close();
+                    popup.focus();
+                    window.setTimeout(function () { popup.print(); }, 300);
                 });
                 var toast = bodyEl.querySelector('#apToast');
                 if (toast) {
@@ -6890,6 +6912,8 @@ function renderHistoryBody(bodyEl) {
             }
 
             var walletRefreshInFlight = false;
+            var walletNotificationUserId = '';
+            var walletNotificationIds = null;
             function refreshWalletFromServer() {
                 if (walletRefreshInFlight || document.visibilityState !== 'visible' ||
                     !localStorage.getItem('autopay_api_token') || !authStore.activeUserId) {
@@ -6918,6 +6942,23 @@ function renderHistoryBody(bodyEl) {
                     var oldTransactions = JSON.stringify(state.transactions || []);
                     var newTransactions = JSON.stringify(nextTransactions);
                     var changed = oldBalance !== nextBalance || oldTransactions !== newTransactions;
+                    var currentAccountId = String(authStore.activeUserId || '');
+                    var priorIds = walletNotificationUserId === currentAccountId && walletNotificationIds ? walletNotificationIds : null;
+                    if (priorIds) {
+                        var unseen = nextTransactions.filter(function (tx) { return priorIds.indexOf(String(tx.id)) === -1; });
+                        if (unseen.length) {
+                            var newest = unseen[0];
+                            var isCredit = newest.direction === 'IN';
+                            var amountLabel = '৳' + fmtBDT(newest.amount);
+                            notify(
+                                (isCredit ? 'Money received: ' : 'Wallet transaction: ') + amountLabel,
+                                (isCredit ? 'আপনার ওয়ালেটে টাকা এসেছে: ' : 'আপনার ওয়ালেটে লেনদেন হয়েছে: ') + amountLabel,
+                                isCredit ? 'success' : 'info'
+                            );
+                        }
+                    }
+                    walletNotificationUserId = currentAccountId;
+                    walletNotificationIds = nextTransactions.map(function (tx) { return String(tx.id); });
                     if (changed) {
                         state.balanceBDT = nextBalance;
                         state.transactions = nextTransactions;
