@@ -75,7 +75,8 @@ app.get('/health', async (_req, res) => {
       return res.status(503).json({ ok: false, service: 'Auto Pay PRO API', database: 'connected', schema: 'migration_required' });
     }
     res.json({ ok: true, service: 'Auto Pay PRO API', database: 'connected', schema: 'ready' });
-  } catch (_) {
+  } catch (error) {
+    console.error('Health check database failure:', error?.message || error);
     res.status(503).json({ ok: false, database: 'unavailable' });
   }
 });
