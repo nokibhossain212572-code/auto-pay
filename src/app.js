@@ -243,42 +243,6 @@ app.use((err, req, res, _next) => {
 });
 
 module.exports = app;
- LOOP
-        LOOP
-          candidate := LPAD((FLOOR(RANDOM() * 900000) + 100000)::INTEGER::TEXT, 6, '0');
-          EXIT WHEN NOT EXISTS (SELECT 1 FROM users WHERE account_code = candidate);
-        END LOOP;
-        UPDATE users SET account_code = candidate WHERE id = r.id;
-      END LOOP;
-    END $`);
-    await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_account_code_unique ON users(account_code) WHERE account_code IS NOT NULL");
-    await pool.query(`CREATE TABLE IF NOT EXISTS wallet_transfers (
-      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-      sender_user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
-      recipient_user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
-      amount NUMERIC(18,2) NOT NULL CHECK (amount > 0),
-      idempotency_key VARCHAR(100) NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      UNIQUE(sender_user_id, idempotency_key),
-      CHECK (sender_user_id <> recipient_user_id)
-    )`);
-    await pool.query("CREATE INDEX IF NOT EXISTS idx_wallet_transfers_recipient_created ON wallet_transfers(recipient_user_id, created_at DESC)");
-    const check = await pool.query(
-      "SELECT to_regclass('public.users') AS users_table, to_regclass('public.wallets') AS wallets_table, to_regclass('public.wallet_transactions') AS transactions_table, to_regclass('public.servcul_operations') AS servcul_operations_table"
-    );
-    const schema = check.rows[0] || {};
-    const ready = Boolean(schema.users_table && schema.wallets_table && schema.transactions_table && schema.servcul_operations_table);
-    if (!ready) {
-      return res.status(503).json({ ok: false, service: 'Auto Pay PRO API', database: 'connected', schema: 'migration_required' });
-    }
-    res.json({ ok: true, service: 'Auto Pay PRO API', database: 'connected', schema: 'ready' });
-  } catch (error) {
-    console.error('Health check database failure:', error?.message || error);
-    res.status(503).json({ ok: false, database: 'unavailable' });
-  }
-});
-
-
 function publicConfigText(value, max = 500) {
   return String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
 }
