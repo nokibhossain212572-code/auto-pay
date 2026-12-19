@@ -18,7 +18,7 @@ function transferError(message, statusCode) {
 router.get('/account/:accountCode', async (req, res, next) => {
   try {
     const accountCode = String(req.params.accountCode || '').trim();
-    if (!/^\\d{6}$/.test(accountCode)) return res.status(400).json({ error: 'Enter a valid 6-digit Account ID.' });
+    if (!/^\d{6}$/.test(accountCode)) return res.status(400).json({ error: 'Enter a valid 6-digit Account ID.' });
     const found = await pool.query(
       "SELECT id,name,account_code FROM users WHERE account_code=$1 AND status='active' AND role='user' LIMIT 1",
       [accountCode]
@@ -35,7 +35,7 @@ router.get('/account/:accountCode', async (req, res, next) => {
 // are committed together, so a partial transfer cannot occur.
 router.post('/transfer', async (req, res, next) => {
   const parsed = z.object({
-    accountCode: z.string().trim().regex(/^\\d{6}$/),
+    accountCode: z.string().trim().regex(/^\d{6}$/),
     amount: z.coerce.number().finite().positive().max(1000000)
   }).safeParse(req.body || {});
   const key = String(req.headers['idempotency-key'] || req.body?.idempotencyKey || '').trim();
