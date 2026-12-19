@@ -13,6 +13,14 @@ CREATE TABLE IF NOT EXISTS users (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Per-user referral identity and attribution (safe to re-run on existing databases).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code VARCHAR(32);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by UUID REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
+UPDATE users SET referral_code='AP'||UPPER(SUBSTRING(REPLACE(id::text,'-','') FROM 1 FOR 10)) WHERE referral_code IS NULL OR referral_code='';
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_referral_code_unique ON users(referral_code);
+CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users(referred_by);
+
 -- A Servcul player ID may be linked by multiple independent Mini App users.
 -- Remove the legacy unique constraint from earlier deployments.
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_servcul_user_id_key;
