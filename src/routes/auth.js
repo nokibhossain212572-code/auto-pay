@@ -4,5 +4,18 @@ router.post('/register',async(req,res,next)=>{try{const v=credentials.parse(req.
 router.post('/login',async(req,res,next)=>{try{const identifier=String(req.body.identifier||'').trim().toLowerCase(),password=String(req.body.password||'');const q=await pool.query("SELECT id,name,identifier,role,status,password_hash,referral_code FROM users WHERE identifier=$1",[identifier]);const u=q.rows[0];if(!u||u.status!=='active'||!(await bcrypt.compare(password,u.password_hash)))return res.status(401).json({error:'Incorrect login details'});const seen=await pool.query('UPDATE users SET last_login_at=NOW() WHERE id=$1 RETURNING last_login_at',[u.id]);u.last_login_at=seen.rows[0]?.last_login_at||null;const token=jwt.sign({sub:u.id},getEnv('JWT_SECRET'),{expiresIn:getEnv('JWT_EXPIRES_IN')||'7d'});delete u.password_hash;res.json({token,user:u});}catch(e){next(e);}});
 router.post('/admin-token-login',async(req,res,next)=>{try{const configured=getEnv('ADMIN_LOGIN_TOKEN');if(!configured||String(configured).length<32)return res.status(503).json({error:'Admin token login is not configured'});const supplied=String(req.body.token||'');if(!supplied||supplied.length>512)return res.status(401).json({error:'Invalid admin token'});const crypto=require('node:crypto');const expectedHash=crypto.createHash('sha256').update(String(configured)).digest();const suppliedHash=crypto.createHash('sha256').update(supplied).digest();if(!crypto.timingSafeEqual(expectedHash,suppliedHash))return res.status(401).json({error:'Invalid admin token'});const q=await pool.query("SELECT id,name,identifier,role,status FROM users WHERE role='admin' AND status='active' ORDER BY id ASC LIMIT 1");const u=q.rows[0];if(!u)return res.status(503).json({error:'No active admin account exists'});const token=jwt.sign({sub:u.id},getEnv('JWT_SECRET'),{expiresIn:getEnv('JWT_EXPIRES_IN')||'7d'});res.json({token,user:u});}catch(e){next(e);}});
 router.get('/me',auth,(req,res)=>res.json({user:req.user}));
+router.post('/change-password',auth,async(req,res,next)=>{try{
+  const schema=z.object({currentPassword:z.string().min(1).max(100),newPassword:z.string().min(6).max(100)});
+  const v=schema.parse(req.body);
+  const q=await pool.query('SELECT password_hash FROM users WHERE id=$1 AND status=\'active\' LIMIT 1',[req.user.id]);
+  const row=q.rows[0];
+  if(!row||!(await bcrypt.compare(v.currentPassword,row.password_hash)))return res.status(400).json({error:'Current password is incorrect'});
+  if(await bcrypt.compare(v.newPassword,row.password_hash))return res.status(400).json({error:'New password must be different from the current password'});
+  const hash=await bcrypt.hash(v.newPassword,12);
+  await pool.query('UPDATE users SET password_hash=$1,updated_at=NOW() WHERE id=$2',[hash,req.user.id]);
+  res.set('Cache-Control','no-store');
+  res.json({ok:true,message:'Password changed successfully'});
+}catch(e){next(e);}});
+
 router.get('/referral',auth,async(req,res,next)=>{try{const q=await pool.query('SELECT u.referral_code,COUNT(r.id)::int AS invited_count FROM users u LEFT JOIN users r ON r.referred_by=u.id WHERE u.id=$1 GROUP BY u.id,u.referral_code',[req.user.id]);const row=q.rows[0];if(!row||!row.referral_code)return res.status(409).json({error:'Referral code is not available for this account'});res.set('Cache-Control','no-store');res.json({referralCode:row.referral_code,invitedCount:Number(row.invited_count||0)});}catch(e){next(e);}});
 module.exports=router;
