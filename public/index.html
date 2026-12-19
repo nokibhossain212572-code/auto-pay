@@ -3559,8 +3559,8 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                 var password=document.getElementById('regPasswordInput')?.value||'';
                 var confirm=document.getElementById('regConfirmPasswordInput')?.value||'';
                 var checked=validateMobileOrGmail(rawId);
-                if(nameVal.length<2||!checked.valid||password.length<8||password!==confirm){
-                    setAuthFeedback('Use a valid name and phone/email. Password must be 8+ characters and match.','সঠিক নাম ও মোবাইল/ইমেইল দিন। পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে এবং মিলতে হবে।','error');return;
+                if(nameVal.length<2||!checked.valid||password.length<6||password!==confirm){
+                    setAuthFeedback('Use a valid name and phone/email. Password must be 6+ characters and match.','সঠিক নাম ও মোবাইল/ইমেইল দিন। পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে এবং মিলতে হবে।','error');return;
                 }
                 isAuthSubmitting=true;setAuthButtonLoading('register',true);
                 setAuthFeedback('Creating your secure account...','নিরাপদ একাউন্ট তৈরি হচ্ছে...','info');
