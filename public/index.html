@@ -3505,7 +3505,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     var result=await CashdeskBotAPI.login(checked.normalized,password);
                     if(!result.token||!result.user)throw new Error('Invalid login response.');
                     localStorage.setItem('autopay_api_token',result.token);
-                    var user={id:result.user.id,name:result.user.name,identifier:result.user.identifier,identifierType:checked.type,role:result.user.role};
+                    var user={id:result.user.id,name:result.user.name,identifier:result.user.identifier,identifierType:checked.type,role:result.user.role,referralCode:result.user.referral_code||''};
                     authStore.accounts=authStore.accounts.filter(function(a){return a.id!==user.id;});
                     authStore.accounts.unshift(user);authStore.activeUserId=user.id;saveAuthStore();
                     var snap=await CashdeskBotAPI.wallet();
@@ -3824,6 +3824,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     if(scope) localStorage.removeItem('autopay_idempotency_'+kind);
                 },
                 register:function(name,identifier,password){var ref=new URLSearchParams(window.location.search).get('ref')||'';return this.request('/api/auth/register',{method:'POST',body:JSON.stringify({name:name,identifier:identifier,password:password,ref:ref})});},
+                referral:function(){return this.request('/api/auth/referral');},
                 login:function(identifier,password){return this.request('/api/auth/login',{method:'POST',body:JSON.stringify({identifier:identifier,password:password})});},
                 me:function(){return this.request('/api/auth/me');},
                 wallet:function(){return this.request('/api/wallet');},
@@ -5718,32 +5719,50 @@ function renderHistoryBody(bodyEl) {
 
             function renderReferralBody(bodyEl) {
                 var ref = state.referralStats || initialState.referralStats;
+                var active = getActiveAccount();
+                var code = active && active.referralCode ? active.referralCode : '';
+                var link = code ? (window.location.origin + window.location.pathname + '?ref=' + encodeURIComponent(code)) : '';
                 bodyEl.innerHTML =
-                    '<div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3.5 space-y-2.5">' +
-                        '<div class="flex items-center justify-between gap-2">' +
-                            '<div><span class="text-[10px] font-bold uppercase text-zinc-400">REFERRAL CODE · রেফার কোড</span><p class="font-mono text-base font-extrabold text-[#E04F2B]">' + esc(ref.code) + '</p></div>' +
-                            '<button type="button" id="btnCopyRefCode" class="px-3 py-1.5 rounded-xl bg-zinc-950 dark:bg-[#FAF8F5] text-white dark:text-zinc-950 text-xs font-extrabold cursor-pointer">Copy Code</button>' +
+                    '<div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3.5 space-y-3">' +
+                        '<div><span class="text-[10px] font-bold uppercase text-zinc-400">YOUR PERSONAL REFERRAL LINK · আপনার ব্যক্তিগত রেফারেল লিংক</span>' +
+                        '<p id="apReferralCode" class="font-mono text-base font-extrabold text-[#E04F2B] mt-1">' + (code ? esc(code) : 'Loading...') + '</p></div>' +
+                        '<div class="rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] p-2.5 break-all text-xs font-mono" id="apReferralLink">' + (link ? esc(link) : 'রেফারেল লিংক লোড হচ্ছে...') + '</div>' +
+                        '<button type="button" id="btnCopyRefLink" class="w-full py-2.5 rounded-xl bg-zinc-950 dark:bg-[#FAF8F5] text-white dark:text-zinc-950 text-xs font-extrabold cursor-pointer" ' + (link ? '' : 'disabled') + '>Copy Referral Link · লিংক কপি</button>' +
+                        '<div class="grid grid-cols-2 gap-2 pt-2 border-t border-stone-100 dark:border-[#1E2E4A] text-center">' +
+                            '<div class="rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] p-3"><p class="text-[10px] text-zinc-400">Successful Referrals</p><p id="apReferralCount" class="font-mono text-lg font-extrabold">' + (Number(ref.invitedCount)||0) + '</p></div>' +
+                            '<div class="rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] p-3"><p class="text-[10px] text-zinc-400">Referral Bonus</p><p class="font-mono text-sm font-extrabold text-zinc-500">Not enabled</p></div>' +
                         '</div>' +
-                        '<div class="grid grid-cols-3 gap-2 pt-2 border-t border-stone-100 dark:border-[#1E2E4A] text-center">' +
-                            '<div class="rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] p-2"><p class="text-[9.5px] text-zinc-400">Invited</p><p class="font-mono text-xs font-extrabold">' + ref.invitedCount + '</p></div>' +
-                            '<div class="rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] p-2"><p class="text-[9.5px] text-zinc-400">Pending</p><p class="font-mono text-xs font-extrabold text-amber-500">৳' + fmtBDT(ref.pendingBonusBDT) + '</p></div>' +
-                            '<div class="rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] p-2"><p class="text-[9.5px] text-zinc-400">Earned</p><p class="font-mono text-xs font-extrabold text-emerald-500">৳' + fmtBDT(ref.earnedBonusBDT) + '</p></div>' +
-                        '</div>' +
-                        '<button type="button" id="btnClaimRefBonus" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">Claim Pending Bonus · বোনাস সংগ্রহ করুন</button>' +
+                        '<p class="text-[11px] text-zinc-500">আপনার লিংক দিয়ে কেউ নতুন অ্যাকাউন্ট খুললে সে আপনার Referral হিসেবে যুক্ত হবে। আপাতত কোনো বোনাস বা টাকা স্বয়ংক্রিয়ভাবে যোগ হবে না।</p>' +
                     '</div>';
-
-                var copyBtn = document.getElementById('btnCopyRefCode');
-                if (copyBtn) {
-                    copyBtn.addEventListener('click', function () {
-                        copyTextToClipboard(ref.code);
-                    });
+                function bindCopy() {
+                    var btn = document.getElementById('btnCopyRefLink');
+                    if (btn && link) btn.addEventListener('click', function(){ copyTextToClipboard(link); });
                 }
-
-                var claimBtn = document.getElementById('btnClaimRefBonus');
-                if (claimBtn) {
-                    claimBtn.addEventListener('click', function () {
-                        notify('Referral bonus is not server-backed yet. No wallet balance was changed.', 'রেফার বোনাস সার্ভারে সংযুক্ত নয়। Wallet ব্যালেন্স পরিবর্তন হয়নি।', 'error');
+                bindCopy();
+                if (!code && CashdeskBotAPI.configured()) {
+                    CashdeskBotAPI.referral().then(function(data){
+                        var current = getActiveAccount();
+                        if (!current || !data.referralCode) return;
+                        current.referralCode = data.referralCode;
+                        var codeEl = document.getElementById('apReferralCode');
+                        var linkEl = document.getElementById('apReferralLink');
+                        var countEl = document.getElementById('apReferralCount');
+                        var nextLink = window.location.origin + window.location.pathname + '?ref=' + encodeURIComponent(data.referralCode);
+                        if (codeEl) codeEl.textContent = data.referralCode;
+                        if (linkEl) linkEl.textContent = nextLink;
+                        if (countEl) countEl.textContent = String(Number(data.invitedCount)||0);
+                        var btn = document.getElementById('btnCopyRefLink');
+                        if (btn) { btn.disabled = false; btn.onclick = function(){ copyTextToClipboard(nextLink); }; }
+                        saveAuthStore();
+                    }).catch(function(error){
+                        var codeEl = document.getElementById('apReferralCode');
+                        if (codeEl) codeEl.textContent = error.message || 'Login required';
                     });
+                } else if (code) {
+                    CashdeskBotAPI.referral().then(function(data){
+                        var countEl = document.getElementById('apReferralCount');
+                        if (countEl) countEl.textContent = String(Number(data.invitedCount)||0);
+                    }).catch(function(){});
                 }
             }
 
@@ -6633,7 +6652,7 @@ function renderHistoryBody(bodyEl) {
                     var snapshot=results[1];
                     if(serverUser&&serverUser.id){
                         authStore.accounts=authStore.accounts.filter(function(a){return a.id!==serverUser.id;});
-                        authStore.accounts.unshift({id:serverUser.id,name:serverUser.name,identifier:serverUser.identifier,role:serverUser.role});
+                        authStore.accounts.unshift({id:serverUser.id,name:serverUser.name,identifier:serverUser.identifier,role:serverUser.role,referralCode:serverUser.referral_code||''});
                         authStore.activeUserId=serverUser.id;
                         saveAuthStore();
                         syncAuthGateVisibility();
