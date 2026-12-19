@@ -18,7 +18,17 @@ router.get('/', async (req, res, next) => {
       'SELECT id,type,direction,amount,balance_after,reference,status,description,created_at FROM wallet_transactions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50',
       [req.user.id]
     );
-    res.json({ wallet: w.rows[0], transactions: t.rows });
+    const a = await pool.query(
+      "SELECT COALESCE(SUM(amount) FILTER (WHERE type='deposit' AND status='successful'),0) AS total_deposit, COUNT(*) FILTER (WHERE type='deposit' AND status='successful') AS deposit_count, COALESCE(SUM(amount) FILTER (WHERE type='withdrawal' AND status='successful'),0) AS total_withdrawal, COUNT(*) FILTER (WHERE type='withdrawal' AND status='successful') AS withdrawal_count FROM wallet_transactions WHERE user_id=$1",
+      [req.user.id]
+    );
+    const analysis = a.rows[0] || {};
+    res.json({ wallet: w.rows[0], transactions: t.rows, analysis: {
+      totalDeposit: Number(analysis.total_deposit || 0),
+      depositCount: Number(analysis.deposit_count || 0),
+      totalWithdrawal: Number(analysis.total_withdrawal || 0),
+      withdrawalCount: Number(analysis.withdrawal_count || 0)
+    } });
   } catch (error) { next(error); }
 });
 
