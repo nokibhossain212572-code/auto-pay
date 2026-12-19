@@ -1758,6 +1758,55 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             </main>
         </div>
 
+        <!-- DEDICATED USER PROFILE POPUP -->
+        <div id="modalUserProfile" class="center-modal fixed inset-0 z-[55] bg-black/70 backdrop-blur-[3px] items-center justify-center p-4">
+            <div class="center-modal-panel w-full max-w-[380px] rounded-3xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-200 dark:border-[#253859] p-4 space-y-4 max-h-[88vh] overflow-y-auto custom-scroll shadow-2xl">
+                <div class="flex items-center justify-between gap-3 pb-3 border-b border-stone-200 dark:border-[#253859]">
+                    <div>
+                        <span class="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#E04F2B]">MY ACCOUNT</span>
+                        <h3 class="text-lg font-extrabold text-zinc-950 dark:text-white">Profile Settings</h3>
+                        <p class="font-bangla text-[11px] font-semibold text-zinc-500 dark:text-slate-400">প্রোফাইল সেটিংস</p>
+                    </div>
+                    <button type="button" data-close-modal="modalUserProfile" aria-label="Close" class="w-9 h-9 rounded-xl bg-stone-100 dark:bg-[#1C2C48] text-zinc-700 dark:text-white">✕</button>
+                </div>
+                <div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3">
+                    <p class="font-bangla text-[10px] font-bold text-zinc-500 dark:text-slate-400">অ্যাকাউন্টের নাম</p>
+                    <p id="userProfileName" class="text-sm font-extrabold text-zinc-950 dark:text-white">-</p>
+                </div>
+                <div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-extrabold text-zinc-900 dark:text-white">Gmail / Login ID</p>
+                        <span class="text-[9px] font-extrabold tracking-wide text-zinc-400">🔒 LOCKED</span>
+                    </div>
+                    <p id="userProfileEmail" class="font-mono text-xs font-bold break-all text-zinc-800 dark:text-slate-100">-</p>
+                    <p class="font-bangla text-[10px] text-zinc-500 dark:text-slate-400">Gmail পরিবর্তন করা যাবে না।</p>
+                </div>
+                <section class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3 space-y-3">
+                    <div>
+                        <h4 class="text-xs font-extrabold text-zinc-900 dark:text-white">Change Password</h4>
+                        <p class="font-bangla text-[10px] text-zinc-500 dark:text-slate-400">বর্তমান পাসওয়ার্ড দিয়ে নতুন পাসওয়ার্ড সেট করুন।</p>
+                    </div>
+                    <form id="userProfilePasswordForm" class="space-y-2.5" novalidate>
+                        <div>
+                            <label for="userProfileCurrentPassword" class="block text-[10px] font-bold text-zinc-700 dark:text-slate-200 mb-1">বর্তমান পাসওয়ার্ড</label>
+                            <input id="userProfileCurrentPassword" type="password" autocomplete="current-password" required class="w-full rounded-xl border border-stone-200 dark:border-[#253859] bg-stone-50 dark:bg-[#111B2E] px-3 py-2.5 text-xs text-zinc-900 dark:text-white outline-none focus:border-[#E04F2B]" placeholder="বর্তমান পাসওয়ার্ড লিখুন" />
+                        </div>
+                        <div>
+                            <label for="userProfileNewPassword" class="block text-[10px] font-bold text-zinc-700 dark:text-slate-200 mb-1">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>
+                            <input id="userProfileNewPassword" type="password" autocomplete="new-password" minlength="6" maxlength="100" required class="w-full rounded-xl border border-stone-200 dark:border-[#253859] bg-stone-50 dark:bg-[#111B2E] px-3 py-2.5 text-xs text-zinc-900 dark:text-white outline-none focus:border-[#E04F2B]" placeholder="কমপক্ষে ৬ অক্ষর" />
+                        </div>
+                        <div>
+                            <label for="userProfileConfirmPassword" class="block text-[10px] font-bold text-zinc-700 dark:text-slate-200 mb-1">নতুন পাসওয়ার্ড নিশ্চিত করুন</label>
+                            <input id="userProfileConfirmPassword" type="password" autocomplete="new-password" minlength="6" maxlength="100" required class="w-full rounded-xl border border-stone-200 dark:border-[#253859] bg-stone-50 dark:bg-[#111B2E] px-3 py-2.5 text-xs text-zinc-900 dark:text-white outline-none focus:border-[#E04F2B]" placeholder="আবার নতুন পাসওয়ার্ড লিখুন" />
+                        </div>
+                        <p id="userProfilePasswordFeedback" class="hidden rounded-xl px-3 py-2 text-[10px] font-bold" role="status"></p>
+                        <button id="btnSaveUserProfilePassword" type="submit" class="w-full rounded-xl bg-[#E04F2B] hover:bg-[#C43E1D] px-3 py-3 text-xs font-extrabold text-white disabled:opacity-60">পাসওয়ার্ড পরিবর্তন করুন</button>
+                    </form>
+                </section>
+                <button type="button" id="btnUserProfileAccounts" class="w-full rounded-xl border border-stone-200 dark:border-[#253859] bg-stone-100 dark:bg-[#1C2C48] px-3 py-2.5 text-xs font-extrabold text-zinc-800 dark:text-white">অন্য অ্যাকাউন্ট / Account Switcher</button>
+            </div>
+        </div>
+
         <!-- CENTERED MODAL ACCOUNT SWITCHER & PROFILE -->
         <div id="modalAccountProfile" class="center-modal fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
             <div class="center-modal-panel w-full max-w-[396px] rounded-3xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-200 dark:border-[#253859] p-4 space-y-3.5 max-h-[88vh] overflow-y-auto custom-scroll shadow-2xl">
@@ -6030,8 +6079,13 @@ function renderHistoryBody(bodyEl) {
                 var openAccModalBtn = document.getElementById('btnOpenAccountModal');
                 var headerNameBtn = document.getElementById('headerUserDisplayName');
                 function openAccountProfile() {
-                    renderAccountSwitcherModalList();
-                    openModal('modalAccountProfile');
+                    renderUserHeaderBadge();
+                    var activeProfile = getActiveAccount();
+                    var profileName = document.getElementById('userProfileName');
+                    var profileEmail = document.getElementById('userProfileEmail');
+                    if (profileName) profileName.textContent = activeProfile ? activeProfile.name : '-';
+                    if (profileEmail) profileEmail.textContent = activeProfile ? activeProfile.identifier : '-';
+                    openModal('modalUserProfile');
                 }
                 if (headerNameBtn) {
                     headerNameBtn.addEventListener('click', openAccountProfile);
@@ -6041,6 +6095,46 @@ function renderHistoryBody(bodyEl) {
                 }
                 if (openAccModalBtn) {
                     openAccModalBtn.addEventListener('click', openAccountProfile);
+                }
+                var profileAccountsBtn = document.getElementById('btnUserProfileAccounts');
+                if (profileAccountsBtn) profileAccountsBtn.addEventListener('click', function () {
+                    closeModal('modalUserProfile');
+                    renderAccountSwitcherModalList();
+                    openModal('modalAccountProfile');
+                });
+
+                var userProfilePasswordForm = document.getElementById('userProfilePasswordForm');
+                if (userProfilePasswordForm) {
+                    userProfilePasswordForm.addEventListener('submit', async function (ev) {
+                        ev.preventDefault();
+                        var current = document.getElementById('userProfileCurrentPassword');
+                        var next = document.getElementById('userProfileNewPassword');
+                        var confirm = document.getElementById('userProfileConfirmPassword');
+                        var feedback = document.getElementById('userProfilePasswordFeedback');
+                        var save = document.getElementById('btnSaveUserProfilePassword');
+                        var currentValue = current ? current.value : '';
+                        var nextValue = next ? next.value : '';
+                        var confirmValue = confirm ? confirm.value : '';
+                        function feedbackMessage(message, ok) {
+                            if (!feedback) return;
+                            feedback.textContent = message;
+                            feedback.className = 'rounded-xl px-3 py-2 text-[10px] font-bold ' + (ok ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/10 text-rose-700 dark:text-rose-300');
+                        }
+                        if (!currentValue) { feedbackMessage('বর্তমান পাসওয়ার্ড লিখুন।', false); if(current)current.focus(); return; }
+                        if (nextValue.length < 6) { feedbackMessage('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।', false); if(next)next.focus(); return; }
+                        if (nextValue !== confirmValue) { feedbackMessage('নতুন পাসওয়ার্ড দুটি মিলছে না।', false); if(confirm)confirm.focus(); return; }
+                        if (save) { save.disabled = true; save.textContent = 'পরিবর্তন হচ্ছে...'; }
+                        try {
+                            await CashdeskBotAPI.changePassword(currentValue, nextValue);
+                            userProfilePasswordForm.reset();
+                            feedbackMessage('পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।', true);
+                            notify('Password changed successfully.', 'পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।', 'success');
+                        } catch (error) {
+                            feedbackMessage(error && error.message ? error.message : 'পাসওয়ার্ড পরিবর্তন করা যায়নি।', false);
+                        } finally {
+                            if (save) { save.disabled = false; save.textContent = 'পাসওয়ার্ড পরিবর্তন করুন'; }
+                        }
+                    });
                 }
 
                 var modalAddNewBtn = document.getElementById('btnModalAddNewAccount');
