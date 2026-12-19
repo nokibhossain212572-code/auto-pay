@@ -3454,7 +3454,19 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     return;
                 }
 
-                listEl.innerHTML = authStore.accounts.map(function (acc) {
+                var visibleAccounts = [];
+                var accountPositions = Object.create(null);
+                authStore.accounts.forEach(function (acc) {
+                    var accountKey = String(acc.identifier || acc.id || '').trim().toLowerCase();
+                    if (!accountKey) return;
+                    if (accountPositions[accountKey] === undefined) {
+                        accountPositions[accountKey] = visibleAccounts.length;
+                        visibleAccounts.push(acc);
+                    } else if (String(acc.id) === String(authStore.activeUserId)) {
+                        visibleAccounts[accountPositions[accountKey]] = acc;
+                    }
+                });
+                listEl.innerHTML = visibleAccounts.map(function (acc) {
                     var isCurrent = acc.id === authStore.activeUserId;
                     return (
                         '<div class="rounded-xl bg-white dark:bg-[#090E1A] border ' + (isCurrent ? 'border-emerald-500/50' : 'border-stone-200 dark:border-[#253859]') + ' px-3 py-2 flex items-center justify-between gap-2">' +
