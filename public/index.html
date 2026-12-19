@@ -6394,7 +6394,7 @@ function renderHistoryBody(bodyEl) {
 
                 var linkIdInput = document.getElementById('linkNumber');
                 if (linkIdInput) linkIdInput.addEventListener('input', function () {
-                    linkIdInput.value = linkIdInput.value.replace(/\\D/g, '').slice(0, 6);
+                    linkIdInput.value = linkIdInput.value.replace(/\D/g, '').slice(0, 6);
                     state.linkedAccount = null;
                     var verifiedBox = document.getElementById('linkedAccountVerified');
                     var sendBtn = document.getElementById('btnSendLinkedTransfer');
@@ -6407,7 +6407,7 @@ function renderHistoryBody(bodyEl) {
                     btnSaveLink.addEventListener('click', async function () {
                         var numInp = document.getElementById('linkNumber');
                         var code = String(numInp && numInp.value || '').trim();
-                        if (!/^\\d{6}$/.test(code)) {
+                        if (!/^\d{6}$/.test(code)) {
                             notify('Enter a valid 6-digit Account ID.', 'সঠিক ৬ সংখ্যার Account ID লিখুন।', 'error');
                             return;
                         }
@@ -6446,7 +6446,7 @@ function renderHistoryBody(bodyEl) {
                         var linked = state.linkedAccount;
                         var amountInput = document.getElementById('linkTransferAmount');
                         var amount = Number(amountInput && amountInput.value);
-                        if (!linked || !/^\\d{6}$/.test(String(linked.accountCode || ''))) {
+                        if (!linked || !/^\d{6}$/.test(String(linked.accountCode || ''))) {
                             notify('Verify the recipient Account ID first.', 'আগে প্রাপকের Account ID যাচাই করুন।', 'error');
                             return;
                         }
