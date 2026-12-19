@@ -18,16 +18,36 @@ router.get('/', async (req, res, next) => {
       'SELECT id,type,direction,amount,balance_after,reference,status,description,created_at FROM wallet_transactions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50',
       [req.user.id]
     );
-    const a = await pool.query(
-      "SELECT COALESCE(SUM(amount) FILTER (WHERE type='deposit' AND status='successful'),0) AS total_deposit, COUNT(*) FILTER (WHERE type='deposit' AND status='successful') AS deposit_count, COALESCE(SUM(amount) FILTER (WHERE type='withdrawal' AND status='successful'),0) AS total_withdrawal, COUNT(*) FILTER (WHERE type='withdrawal' AND status='successful') AS withdrawal_count FROM wallet_transactions WHERE user_id=$1",
-      [req.user.id]
-    );
-    const analysis = a.rows[0] || {};
+    const [mfs, player, withdrawals] = await Promise.all([
+      pool.query(
+        "SELECT COALESCE(SUM(amount),0) AS total, COUNT(*) AS count, COALESCE(SUM(amount) FILTER (WHERE payment_method='bKash'),0) AS bkash, COUNT(*) FILTER (WHERE payment_method='bKash') AS bkash_count, COALESCE(SUM(amount) FILTER (WHERE payment_method='Nagad'),0) AS nagad, COUNT(*) FILTER (WHERE payment_method='Nagad') AS nagad_count FROM add_balance_requests WHERE user_id=$1 AND status='successful'",
+        [req.user.id]
+      ),
+      pool.query(
+        "SELECT COALESCE(SUM(amount),0) AS total, COUNT(*) AS count FROM servcul_operations WHERE user_id=$1 AND operation='deposit' AND status='successful'",
+        [req.user.id]
+      ),
+      pool.query(
+        "SELECT COALESCE(SUM(amount),0) AS total, COUNT(*) AS count FROM payment_requests WHERE user_id=$1 AND kind='withdrawal' AND status='successful'",
+        [req.user.id]
+      )
+    ]);
+    const m = mfs.rows[0] || {};
+    const p = player.rows[0] || {};
+    const x = withdrawals.rows[0] || {};
     res.json({ wallet: w.rows[0], transactions: t.rows, analysis: {
-      totalDeposit: Number(analysis.total_deposit || 0),
-      depositCount: Number(analysis.deposit_count || 0),
-      totalWithdrawal: Number(analysis.total_withdrawal || 0),
-      withdrawalCount: Number(analysis.withdrawal_count || 0)
+      walletDepositTotal: Number(m.total || 0),
+      walletDepositCount: Number(m.count || 0),
+      bkashTotal: Number(m.bkash || 0),
+      bkashCount: Number(m.bkash_count || 0),
+      nagadTotal: Number(m.nagad || 0),
+      nagadCount: Number(m.nagad_count || 0),
+      playerDepositTotal: Number(p.total || 0),
+      playerDepositCount: Number(p.count || 0),
+      withdrawalTotal: Number(x.total || 0),
+      withdrawalCount: Number(x.count || 0),
+      totalMoneyIn: Number(m.total || 0),
+      netCashflow: Number(m.total || 0) - Number(x.total || 0)
     } });
   } catch (error) { next(error); }
 });
