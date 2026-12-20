@@ -1443,8 +1443,9 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                             </svg>
                             <span>Replay</span>
                         </button>
-
-
+                        <button type="button" id="btnEnableNotifications" title="Enable transaction notifications" class="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-xl bg-white hover:bg-slate-50 dark:bg-[#1C2C48] dark:hover:bg-[#23375A] border border-slate-200/90 dark:border-[#253859] text-[10.5px] font-bold text-zinc-700 dark:text-[#F1F5F9] whitespace-nowrap transition-transform duration-150 active:scale-[0.98] cursor-pointer shrink-0">
+                            <span aria-hidden="true">🔔</span><span id="notificationButtonLabel">Alerts</span>
+                        </button>
 
                         <div role="group" aria-label="Theme Switcher" class="inline-flex items-center p-0.5 rounded-xl bg-slate-200/70 dark:bg-[#1C2C48] border border-slate-300/60 dark:border-[#253859] shrink-0">
                             <button type="button" id="themeBtnLight" class="inline-flex items-center gap-1 px-2 py-1 rounded-[10px] text-[10.5px] font-extrabold transition-transform duration-150 whitespace-nowrap cursor-pointer bg-zinc-950 text-white">
@@ -3938,6 +3939,16 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     toastTimer = setTimeout(function () {
                         toast.classList.add('hidden');
                     }, 2600);
+                    if (typeof window.Notification !== 'undefined' && window.Notification.permission === 'granted') {
+                        try {
+                            var osNotice = new window.Notification('Auto Pay PRO', {
+                                body: String(bnText || enText || 'Wallet activity'),
+                                tag: 'autopay-wallet-activity',
+                                icon: '/favicon.ico'
+                            });
+                            osNotice.onclick = function () { window.focus(); osNotice.close(); };
+                        } catch (_) {}
+                    }
                 } catch (_) {
                     // Ignore toast errors
                 }
@@ -6071,6 +6082,45 @@ function renderHistoryBody(bodyEl) {
                     });
                 }
 
+                var notificationBtn = document.getElementById('btnEnableNotifications');
+                var notificationLabel = document.getElementById('notificationButtonLabel');
+                function syncNotificationButton() {
+                    if (!notificationBtn || !notificationLabel) return;
+                    if (typeof window.Notification === 'undefined') {
+                        notificationLabel.textContent = 'In-app';
+                        notificationBtn.title = 'This browser does not support system notifications';
+                    } else if (window.Notification.permission === 'granted') {
+                        notificationLabel.textContent = 'On';
+                        notificationBtn.title = 'Transaction notifications are enabled';
+                    } else if (window.Notification.permission === 'denied') {
+                        notificationLabel.textContent = 'Blocked';
+                        notificationBtn.title = 'Allow notifications from browser site settings';
+                    } else {
+                        notificationLabel.textContent = 'Alerts';
+                        notificationBtn.title = 'Tap to enable transaction notifications';
+                    }
+                }
+                syncNotificationButton();
+                if (notificationBtn) notificationBtn.addEventListener('click', function () {
+                    if (typeof window.Notification === 'undefined') {
+                        notify('In-app alerts are active while Auto Pay is open.', 'অ্যাপ খোলা থাকলে অ্যাপের ভেতরে নোটিফিকেশন দেখাবে।', 'info');
+                        return;
+                    }
+                    if (window.Notification.permission === 'granted') {
+                        notify('Transaction notifications are enabled.', 'লেনদেনের নোটিফিকেশন চালু আছে।', 'success');
+                        return;
+                    }
+                    window.Notification.requestPermission().then(function (permission) {
+                        syncNotificationButton();
+                        if (permission === 'granted') {
+                            notify('Transaction notifications enabled.', 'লেনদেনের নোটিফিকেশন চালু হয়েছে।', 'success');
+                        } else {
+                            notify('Notifications were not allowed. Check browser site settings.', 'নোটিফিকেশন অনুমতি দেওয়া হয়নি। ব্রাউজারের Site Settings থেকে Allow করুন।', 'error');
+                        }
+                    }).catch(function () {
+                        notify('Could not enable notifications in this browser.', 'এই ব্রাউজারে নোটিফিকেশন চালু করা যায়নি।', 'error');
+                    });
+                });
                 var logoutBtn = document.getElementById('btnLogoutUser');
                 if (logoutBtn) logoutBtn.addEventListener('click', handleLogoutUser);
 
