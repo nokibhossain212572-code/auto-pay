@@ -272,12 +272,19 @@ router.post('/payout', operationLimit, async (req, res, next) => {
     if (provider.success !== true) {
       throw new servcul.ProviderError('Servcul response did not confirm the payout; outcome unknown', true);
     }
-    // servcul.js normalizes the legacy Summa field to summa as well.
-    const rawAmount = provider.summa ?? provider.Summa;
+    // Match the legacy MobCash fields, and also unwrap common JSON envelopes
+    // used by the Cloudflare fetch response. Never guess an amount.
+    const responseLayers = [provider, provider?.data, provider?.Data, provider?.result, provider?.Result, provider?.response, provider?.Response].filter(value => value && typeof value === 'object');
+    let rawAmount;
+    for (const layer of responseLayers) {
+      rawAmount = layer.summa ?? layer.Summa ?? layer.amount ?? layer.Amount;
+      if (rawAmount !== undefined && rawAmount !== null && rawAmount !== '') break;
+    }
     if (rawAmount === null || rawAmount === undefined || rawAmount === '' || !Number.isFinite(Number(rawAmount)) || Number(rawAmount) <= 0) {
-      // Legacy MobCash treats a malformed/missing payout amount as a final
-      // failed response. Never credit the wallet without a positive Summa.
-      throw new servcul.ProviderError('Servcul payout response did not include a valid Summa amount; wallet was not credited', false, provider);
+      // Servcul may already have paid the cashdesk even if its response omitted
+      // the amount. Keep this UNKNOWN for reconciliation, never label it rejected
+      // and never send the payout code to Servcul a second time.
+      throw new servcul.ProviderError('Servcul payout may have completed, but its response did not include a valid Summa amount. Wallet credit is pending reconciliation; do not submit this code again.', true, provider);
     }
     const amount = money(rawAmount);
     const c = await pool.connect();
