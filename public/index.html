@@ -1918,7 +1918,22 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         <p class="font-bangla text-[11px] leading-relaxed text-white/95 bg-black/15 rounded-xl px-3 py-2 border border-white/15">
                             যে নম্বর থেকে Send Money করবেন এবং যে Amount পাঠাবেন, দুটোই লিখুন।
                         </p>
-                        <div class="space-y-1.5"><label id="addBalRequestedAmountLabel" for="addBalRequestedAmount" class="font-bangla text-[11px] font-bold">পাঠানোর Amount (৳৫০–৳৫০,০০০)</label><input id="addBalRequestedAmount" type="number" min="50" max="50000 step="0.01" inputmode="decimal" placeholder="যেমন 500" class="w-full rounded-xl bg-white text-zinc-950 px-3.5 py-2.5 font-mono text-sm font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-200" /></div>
+                        <div id="addBalInlineRecipient" class="hidden rounded-xl bg-white text-zinc-950 p-3 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span id="addBalRecipientTag" class="font-mono text-[10px] font-extrabold uppercase tracking-wide text-[#E2136E]">BKASH PERSONAL · SEND MONEY</span>
+                                <span class="text-[9px] font-extrabold text-emerald-700">SEND MONEY</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p id="addBalRecipientNumber" class="font-mono text-xl font-extrabold tracking-tight">—</p>
+                                    <p id="addBalRecipientTypeText" class="text-[10px] font-semibold text-zinc-500">Send Money · Personal account</p>
+                                </div>
+                                <button type="button" id="btnCopyRecipientNumber" class="px-3 py-2 rounded-lg bg-zinc-900 text-white text-[10px] font-extrabold"><span id="btnCopyRecipientLabel">COPY</span></button>
+                            </div>
+                            <p id="addBalRecipientInstructions" class="text-[11px] leading-relaxed text-zinc-600"></p>
+                            <p class="text-[11px] font-bold text-[#C43E1D]">উপরের নম্বরে Send Money করুন। তারপর নিচে Amount ও আপনার নম্বর লিখে Submit করুন।</p>
+                        </div>
+                        <div class="space-y-1.5"><label id="addBalRequestedAmountLabel" for="addBalRequestedAmount" class="font-bangla text-[11px] font-bold">পাঠানোর Amount (৳৫০–৳৫০,০০০)</label><input id="addBalRequestedAmount" type="number" min="50" max="50000" step="0.01" inputmode="decimal" placeholder="যেমন 500" class="w-full rounded-xl bg-white text-zinc-950 px-3.5 py-2.5 font-mono text-sm font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-200" /></div>
 
                         <div class="space-y-1.5">
                             <div class="flex items-center justify-between text-[11px] font-bold">
@@ -1931,6 +1946,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                             </div>
                         </div>
 
+                        <button type="button" id="btnConfirmAddFunds" class="w-full py-3 rounded-xl bg-white text-zinc-950 text-xs font-extrabold shadow-lg active:scale-[0.98]">Submit · Request চালু করুন</button>
                         <div class="flex items-center justify-end gap-2 pt-1">
                             <button type="button" id="btnAddBalCancelPrompt" class="px-4 py-2 rounded-xl bg-black/20 hover:bg-black/30 border border-white/25 text-white font-bangla text-xs font-extrabold cursor-pointer transition">
                                 বাতিল
@@ -2037,7 +2053,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         <p class="font-bangla text-[11px] leading-relaxed text-zinc-600 dark:text-slate-300">
                             আপনার দেওয়া নম্বর থেকে ঠিক এই Amount পাঠাতে হবে। SMS-এর Amount না মিললে Auto Credit হবে না এবং Admin Review-তে যাবে।
                         </p>
-                        <button type="button" id="btnConfirmAddFunds" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#E04F2B] to-[#C83B19] hover:from-[#C83E1D] hover:to-[#AE3113] text-white text-xs font-extrabold tracking-wide shadow-goldGlow transition-all duration-150 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2">
+                        <button type="button" id="btnConfirmAddFundsLegacy" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#E04F2B] to-[#C83B19] hover:from-[#C83E1D] hover:to-[#AE3113] text-white text-xs font-extrabold tracking-wide shadow-goldGlow transition-all duration-150 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2">
                             <span>অটো ক্রেডিট চালু · SMS-এর অপেক্ষা</span>
                         </button>
                     </div>
@@ -4543,17 +4559,12 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
             }
 
             function triggerAddBalSenderAutoAdvance(numStr) {
+                addBalSenderNumber = String(numStr || '').replace(/\D/g, '').slice(0, 11);
                 var statusEl = document.getElementById('addBalVerifyStatusText');
                 if (statusEl) {
-                    statusEl.textContent = 'নম্বর যাচাই হচ্ছে... (Verifying number)';
-                    statusEl.className = 'text-amber-200';
+                    statusEl.textContent = 'নম্বর ঠিক আছে · Submit করে Request চালু করুন';
+                    statusEl.className = 'text-emerald-100';
                 }
-                if (addBalVerifyTimer) clearTimeout(addBalVerifyTimer);
-
-                addBalVerifyTimer = setTimeout(function () {
-                    addBalSenderNumber = numStr;
-                    enterAddBalStep2();
-                }, 420);
             }
 
             function enterAddBalStep2() {
@@ -4563,49 +4574,35 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                 if (!ADD_BALANCE_METHODS_ENABLED[method] || !recipientNum) { notify('This payment method is currently unavailable.','এই পেমেন্ট মাধ্যমটি এখন বন্ধ আছে।','error'); return; }
                 updateAddBalHeaderChip(method);
 
-                var step1 = document.getElementById('addBalStep1');
-                var step2 = document.getElementById('addBalStep2');
-                var headerSub = document.getElementById('addBalHeaderSub');
                 var recTag = document.getElementById('addBalRecipientTag');
                 var recNum = document.getElementById('addBalRecipientNumber');
                 var step2Badge = document.getElementById('addBalStep2Badge');
-                var fromNum = document.getElementById('addBalFromNumber');
-                var toLabel = document.getElementById('addBalToLabel');
-                var toNum = document.getElementById('addBalToNumber');
-
-                if (step1) step1.classList.add('hidden');
-                if (step2) step2.classList.remove('hidden');
-                if (headerSub) headerSub.textContent = 'Active Add Money window · সক্রিয় সময়সীমা';
-
-                if (recTag) {
-                    recTag.textContent = isBkash
-                        ? 'BKASH ' + String(ADD_BALANCE_ACCOUNT_TYPES.bKash || 'Personal').toUpperCase() + ' · SEND MONEY'
-                        : 'NAGAD ' + String(ADD_BALANCE_ACCOUNT_TYPES.Nagad || 'Personal').toUpperCase() + ' · SEND MONEY';
-                    recTag.className = isBkash
-                        ? 'font-mono text-[10px] font-extrabold uppercase tracking-[0.05em] text-[#E2136E] dark:text-[#FF7AB8] leading-snug'
-                        : 'font-mono text-[10px] font-extrabold uppercase tracking-[0.05em] text-[#D97706] dark:text-[#FFB057] leading-snug';
-                }
+                if (recTag) recTag.textContent = (isBkash ? 'BKASH ' : 'NAGAD ') + String(ADD_BALANCE_ACCOUNT_TYPES[method] || 'Personal').toUpperCase() + ' · SEND MONEY';
                 if (recNum) recNum.textContent = recipientNum;
                 if (step2Badge) step2Badge.innerHTML = getBrandBadgeHtml(method, 'cashout-brand-badge');
-                if (fromNum) fromNum.textContent = addBalSenderNumber || '01XXXXXXXXX';
-                if (toLabel) toLabel.textContent = isBkash ? 'TO · BKASH' : 'TO · NAGAD';
-                if (toNum) toNum.textContent = recipientNum;
                 var accountType = ADD_BALANCE_ACCOUNT_TYPES[method] || 'Personal';
                 var typeText = document.getElementById('addBalRecipientTypeText');
                 if (typeText) typeText.textContent = 'Send Money · ' + accountType + ' account';
                 var instructionText = document.getElementById('addBalRecipientInstructions');
                 if (instructionText) instructionText.textContent = ADD_BALANCE_INSTRUCTIONS[method] || '';
-
-                beginAddBalRequest();
+                var recipientPanel = document.getElementById('addBalInlineRecipient');
+                if (recipientPanel) recipientPanel.classList.remove('hidden');
+                var headerSub = document.getElementById('addBalHeaderSub');
+                if (headerSub) headerSub.textContent = 'নিচের নম্বরে Send Money করে তথ্য জমা দিন';
 
             }
 
             function confirmAddFundsBalance() {
                 if (addBalRequestId) {
                     notify('Your five-minute request is active. Send the payment from the same number and wait for the SMS.', 'আপনার ৫ মিনিটের Request চালু আছে। একই নম্বর থেকে টাকা পাঠিয়ে SMS-এর জন্য অপেক্ষা করুন।', 'info');
-                } else {
-                    notify('The payment request is not active yet. Please check your login and try again.', 'পেমেন্ট Request এখনো চালু হয়নি। লগইন যাচাই করে আবার চেষ্টা করুন।', 'error');
+                    return;
                 }
+                var senderInput = document.getElementById('addBalSenderInput');
+                var sender = String(senderInput && senderInput.value || '').replace(/\D/g, '');
+                if (!addBalMethod) { notify('আগে bKash অথবা Nagad নির্বাচন করুন।','Select bKash or Nagad first.','error'); return; }
+                if (!/^01\d{9}$/.test(sender)) { notify('সঠিক ১১ ডিজিটের Sender Number দিন।','Enter a valid 11-digit sender number.','error'); if (senderInput) senderInput.focus(); return; }
+                addBalSenderNumber = sender;
+                beginAddBalRequest();
             }
 
             function verifyPlayerProfile(playerId) {
@@ -6827,7 +6824,7 @@ function renderHistoryBody(bodyEl) {
                     ADD_BALANCE_INSTRUCTIONS.bKash = bkashConfig.instructions || '';
                     ADD_BALANCE_INSTRUCTIONS.Nagad = nagadConfig.instructions || '';
                     var activeAddBalStep2 = document.getElementById('addBalStep2');
-                    if (activeAddBalStep2 && !activeAddBalStep2.classList.contains('hidden') && addBalMethod) {
+                    if (addBalMethod) {
                         var activeRecipient = ADD_BALANCE_RECIPIENTS[addBalMethod] || '';
                         var activeRecipientEl = document.getElementById('addBalRecipientNumber');
                         var activeToNumberEl = document.getElementById('addBalToNumber');
