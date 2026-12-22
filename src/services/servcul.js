@@ -225,7 +225,7 @@ async function payout(userId, code) {
     sign,
     false
   );
-  if (result.success !== true && result.success !== 'true') {
+  if (result.success !== true) {
     throw new ProviderError(
       result.message || result.Message || 'Servcul did not confirm this payout as successful.',
       false,
