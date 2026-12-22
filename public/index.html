@@ -1946,7 +1946,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                             </div>
                         </div>
 
-                        <button type="button" id="btnConfirmAddFunds" class="w-full py-3 rounded-xl bg-white text-zinc-950 text-xs font-extrabold shadow-lg active:scale-[0.98]">Submit · Request চালু করুন</button>
+                        <button type="button" id="btnConfirmAddFunds" class="w-full py-3 rounded-xl bg-white text-zinc-950 text-xs font-extrabold shadow-lg active:scale-[0.98]"><span>Submit · Request চালু করুন</span></button>
                         <div class="flex items-center justify-end gap-2 pt-1">
                             <button type="button" id="btnAddBalCancelPrompt" class="px-4 py-2 rounded-xl bg-black/20 hover:bg-black/30 border border-white/25 text-white font-bangla text-xs font-extrabold cursor-pointer transition">
                                 বাতিল
@@ -4556,6 +4556,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     statusEl.textContent = '১১ ডিজিটের মোবাইল নম্বর দিন (01XXXXXXXXX)';
                     statusEl.className = 'text-white/90';
                 }
+                enterAddBalStep2();
             }
 
             function triggerAddBalSenderAutoAdvance(numStr) {
