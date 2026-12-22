@@ -269,7 +269,7 @@ router.post('/payout', operationLimit, async (req, res, next) => {
     if (provider.success === false || provider.success === 'false') {
       throw new servcul.ProviderError(provider.message || 'Servcul rejected the payout', false);
     }
-    if (provider.success !== true && provider.success !== 'true') {
+    if (provider.success !== true) {
       throw new servcul.ProviderError('Servcul response did not confirm the payout; outcome unknown', true);
     }
     // servcul.js normalizes the legacy Summa field to summa as well.
