@@ -275,7 +275,9 @@ router.post('/payout', operationLimit, async (req, res, next) => {
     // servcul.js normalizes the legacy Summa field to summa as well.
     const rawAmount = provider.summa ?? provider.Summa;
     if (rawAmount === null || rawAmount === undefined || rawAmount === '' || !Number.isFinite(Number(rawAmount)) || Number(rawAmount) <= 0) {
-      throw new servcul.ProviderError('Servcul confirmed payout without a valid Summa amount; wallet was not credited', true, provider);
+      // Legacy MobCash treats a malformed/missing payout amount as a final
+      // failed response. Never credit the wallet without a positive Summa.
+      throw new servcul.ProviderError('Servcul payout response did not include a valid Summa amount; wallet was not credited', false, provider);
     }
     const amount = money(rawAmount);
     const c = await pool.connect();
