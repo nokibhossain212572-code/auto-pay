@@ -2986,7 +2986,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     <h3 id="txnStatusTitleBn" class="font-bangla text-lg font-extrabold text-zinc-950 dark:text-[#F1F5F9]">উত্তোলন সফল</h3>
                     <p id="txnStatusTitleEn" class="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-[#94A3B8]">SUCCESS</p>
                 </div>
-                <p id="txnStatusDesc" class="text-xs text-zinc-600 dark:text-zinc-300 bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] rounded-2xl p-3 leading-relaxed"></p>
+                <p id="txnStatusDesc" class="whitespace-pre-line text-sm text-zinc-600 dark:text-zinc-300 bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] rounded-2xl px-4 py-4 leading-7"></p>
                 <div class="flex items-center gap-2 pt-1">
                     <button type="button" id="btnTxnStatusRetry" class="hidden flex-1 py-2.5 rounded-xl bg-[#E04F2B] text-white text-xs font-extrabold cursor-pointer">
                         Retry · পুনরায় চেষ্টা
@@ -4838,9 +4838,9 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
 
                     showStatusPopup({
                         tone: 'success',
-                        titleBn: 'ডিপোজিট সফল',
-                        titleEn: 'DEPOSIT COMPLETED',
-                        desc: '৳' + fmtBDT(amt) + ' Servcul দ্বারা নিশ্চিত হয়েছে। Player Partner Check আলাদাভাবে Send Verification বাটন থেকে পাঠাতে হবে।'
+                        titleBn: 'ডিপোজিট সফল হয়েছে!',
+                        titleEn: 'DEPOSIT SUCCESSFUL',
+                        desc: '৳' + fmtBDT(amt) + ' — আপনার ডিপোজিট সফলভাবে সম্পন্ন হয়েছে।\n\nPlayer Partner যাচাই সম্পন্ন করতে “Send Verification” বাটনে চাপ দিন।'
                     });
 
                 } catch (error) {
