@@ -216,13 +216,23 @@ async function payout(userId, code) {
     `hash=${c.hash}&lng=${lng}&userid=${userId}`,
     `code=${code}&cashierpass=${c.cashierpass}&cashdeskid=${c.cashdeskid}`
   );
-  return request(
+  // Match the legacy MobCash payout contract: only an explicit provider
+  // success flag is accepted. A generic HTTP 2xx response is not a payout.
+  const result = await request(
     `/Deposit/${encodeURIComponent(userId)}/Payout`,
     'POST',
     { cashdeskid: Number(c.cashdeskid), lng, code, confirm },
     sign,
-    true
+    false
   );
+  if (result.success !== true && result.success !== 'true') {
+    throw new ProviderError(
+      result.message || result.Message || 'Servcul did not confirm this payout as successful.',
+      false,
+      result
+    );
+  }
+  return result;
 }
 
 
