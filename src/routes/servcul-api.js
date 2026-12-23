@@ -272,24 +272,34 @@ router.post('/payout', operationLimit, async (req, res, next) => {
     if (provider.success !== true) {
       throw new servcul.ProviderError('Servcul response did not confirm the payout; outcome unknown', true);
     }
-    // Match the legacy MobCash fields, and also unwrap common JSON envelopes
-    // used by the Cloudflare fetch response. Never guess an amount.
-    const responseLayers = [provider, provider?.data, provider?.Data, provider?.result, provider?.Result, provider?.response, provider?.Response].filter(value => value && typeof value === 'object');
-    let rawAmount;
+    // Keep the legacy MobCash rule: an explicit provider success is required,
+    // then credit the actual positive payout amount exactly once. Some Servcul
+    // responses include a zero/default "summa" alongside a populated amount or
+    // transaction.amount; do not let that placeholder mask the real amount.
+    const responseLayers = [provider, provider?.data, provider?.Data, provider?.result, provider?.Result, provider?.response, provider?.Response]
+      .filter(value => value && typeof value === 'object' && !Array.isArray(value));
+    const amountCandidates = [];
     for (const layer of responseLayers) {
-      rawAmount = layer.summa ?? layer.Summa ?? layer.amount ?? layer.Amount;
-      if (rawAmount !== undefined && rawAmount !== null && rawAmount !== '') break;
+      amountCandidates.push(layer.summa, layer.Summa, layer.amount, layer.Amount,
+        layer.transactionAmount, layer.TransactionAmount,
+        layer.transaction?.amount, layer.Transaction?.Amount,
+        layer.payout?.amount, layer.Payout?.Summa);
     }
-    if (rawAmount !== null && rawAmount !== undefined && rawAmount !== '' && Number.isFinite(Number(rawAmount)) && Number(rawAmount) <= 0) {
-      // An explicit zero/negative payout amount means no money can be credited.
-      throw new servcul.ProviderError('Servcul returned a zero payout amount. The withdrawal was rejected; no wallet credit was made.', false, provider);
+    const validAmounts = amountCandidates
+      .filter(value => value !== undefined && value !== null && value !== '')
+      .map(value => Number(value))
+      .filter(value => Number.isFinite(value) && value > 0);
+    if (!validAmounts.length) {
+      const sawZero = amountCandidates.some(value => value !== undefined && value !== null && value !== '' && Number(value) === 0);
+      throw new servcul.ProviderError(
+        sawZero
+          ? 'Servcul confirmed the payout but did not provide a positive payout amount. No wallet credit was made; manual reconciliation is required.'
+          : 'Servcul confirmed the payout but its response did not contain a readable payout amount. No wallet credit was made; manual reconciliation is required.',
+        true,
+        provider
+      );
     }
-    if (rawAmount === null || rawAmount === undefined || rawAmount === '' || !Number.isFinite(Number(rawAmount))) {
-      // A missing/unreadable amount is not proof of rejection: the cashdesk may
-      // already have paid. Keep it UNKNOWN and reconcile without resending code.
-      throw new servcul.ProviderError('Servcul payout response did not include a readable Summa amount. The result needs reconciliation; do not submit this code again.', true, provider);
-    }
-    const amount = money(rawAmount);
+    const amount = money(validAmounts[0]);
     const c = await pool.connect();
     try {
       await c.query('BEGIN');
