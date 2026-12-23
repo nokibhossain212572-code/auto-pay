@@ -5157,6 +5157,10 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     var pendingActions = document.getElementById('wdPendingActions');
                     if (pendingActions) pendingActions.classList.remove('hidden');
                     setWithdrawStep(3);
+                    var pendingTitle = document.querySelector('#wdPanel3 h2');
+                    var pendingProgressText = document.getElementById('wdProgressMessage');
+                    if (pendingTitle) pendingTitle.textContent = 'Withdrawal Status';
+                    if (pendingProgressText) pendingProgressText.textContent = 'আগের উত্তোলনের ফলাফল যাচাই করা হচ্ছে।';
                     // Match the legacy Mini App recovery flow: automatically query the
                     // existing operation before keeping the user locked on Step 3.
                     // This is a read-only status request; it never resends the payout code.
@@ -5338,6 +5342,10 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                         payoutOutcomePending = true;
                         try { localStorage.setItem('autopay_withdraw_pending_v1', '1'); } catch (_) {}
                         setWithdrawStep(3);
+                        var pendingTitleNow = document.querySelector('#wdPanel3 h2');
+                        var pendingProgressNow = document.getElementById('wdProgressMessage');
+                        if (pendingTitleNow) pendingTitleNow.textContent = 'Withdrawal Status';
+                        if (pendingProgressNow) pendingProgressNow.textContent = 'আগের উত্তোলনের ফলাফল যাচাই করা হচ্ছে।';
                         if (codeInp) codeInp.disabled = true;
                         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Checking with Company… · ফলাফল যাচাই হচ্ছে'; }
                         if (checkResultBtn) { checkResultBtn.classList.remove('hidden'); checkResultBtn.disabled = false; checkResultBtn.textContent = 'Check Result · ফলাফল যাচাই করুন'; }
