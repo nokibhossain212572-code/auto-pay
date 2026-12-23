@@ -5364,11 +5364,28 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     saveState();
                     renderDashboard();
                     closeModal('modalWithdrawFlow');
-                    // Show the confirmed payout amount immediately above the dashboard.
-                    // The backend has already committed this exact amount to the logged-in user's wallet.
-                    // Popup is shown after wallet refresh and processing UI finish below.
-                    // This avoids the dashboard redraw/processing-sheet transition covering it.
-                    // Refresh the authoritative wallet snapshot in the background path below.
+                    // Show the confirmed receipt immediately. Do not wait for wallet/history refresh:
+                    // the API response already confirms that this amount was credited to the wallet.
+                    setWithdrawStep(4);
+                    var immediateSuccessPopup = document.getElementById('transactionSuccessOverlay');
+                    if (immediateSuccessPopup && immediateSuccessPopup.parentNode !== document.body) {
+                        document.body.appendChild(immediateSuccessPopup);
+                    }
+                    if (typeof window.showTransactionSuccess === 'function') {
+                        window.showTransactionSuccess('withdraw', creditedAmount);
+                    } else if (immediateSuccessPopup) {
+                        var immediateTitle = document.getElementById('txSuccessTitle');
+                        var immediateAmount = document.getElementById('txSuccessAmount');
+                        if (immediateTitle) immediateTitle.textContent = 'WITHDRAW SUCCESSFUL';
+                        if (immediateAmount) immediateAmount.textContent = '৳ ' + creditedAmount.toLocaleString('en-US', {minimumFractionDigits:2,maximumFractionDigits:2});
+                        immediateSuccessPopup.style.setProperty('position','fixed','important');
+                        immediateSuccessPopup.style.setProperty('inset','0','important');
+                        immediateSuccessPopup.style.setProperty('display','flex','important');
+                        immediateSuccessPopup.style.setProperty('z-index','2147483647','important');
+                        immediateSuccessPopup.classList.add('show');
+                        immediateSuccessPopup.setAttribute('aria-hidden','false');
+                    }
+                    // Refresh the authoritative wallet snapshot after the receipt is visible.
                     try {
                         await refreshWalletFromServer();
                         var snapshot = await CashdeskBotAPI.wallet();
@@ -5404,25 +5421,6 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     renderDashboard();
                     CashdeskBotAPI.clearIdempotencyKey('payout');
                     await completeWithdrawProgress();
-                    setWithdrawStep(4);
-                    // Reparent to BODY to escape transformed/overflow-hidden app shells,
-                    // then display the confirmed amount after all dashboard transitions finish.
-                    var successPopup = document.getElementById('transactionSuccessOverlay');
-                    if (successPopup && successPopup.parentNode !== document.body) document.body.appendChild(successPopup);
-                    if (typeof window.showTransactionSuccess === 'function') {
-                        window.showTransactionSuccess('withdraw', creditedAmount);
-                    } else if (successPopup) {
-                        var successTitle = document.getElementById('txSuccessTitle');
-                        var successAmount = document.getElementById('txSuccessAmount');
-                        if (successTitle) successTitle.textContent = 'WITHDRAW SUCCESSFUL';
-                        if (successAmount) successAmount.textContent = '৳ ' + Number(creditedAmount).toLocaleString('en-US', {minimumFractionDigits:2,maximumFractionDigits:2});
-                        successPopup.style.setProperty('position','fixed','important');
-                        successPopup.style.setProperty('inset','0','important');
-                        successPopup.style.setProperty('display','flex','important');
-                        successPopup.style.setProperty('z-index','2147483647','important');
-                        successPopup.classList.add('show');
-                        successPopup.setAttribute('aria-hidden','false');
-                    }
                     var sumEl = document.getElementById('wdStep4Summary');
                     var resultPlayerName = verifiedWithdrawPlayer && verifiedWithdrawPlayer.playerName ? verifiedWithdrawPlayer.playerName : 'verified player';
                     var summaryText = '৳' + fmtBDT(creditedAmount) + ' confirmed by Servcul for ' + resultPlayerName + '.';
