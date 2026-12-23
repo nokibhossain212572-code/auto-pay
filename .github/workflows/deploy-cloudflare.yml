@@ -19,6 +19,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify Servcul signature implementation
+        run: npm test
+
       - name: Deploy Worker
         run: npx --yes wrangler@4 deploy
         env:
