@@ -5142,16 +5142,18 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
             }
 
             function openWithdrawModal() {
-                // A payout with an unresolved provider outcome must not reopen the
-                // obsolete Pending screen or allow another payout attempt.
+                // Reconcile an older payout with the server before blocking the user.
+                // The status check never submits the payout code again; it only reads
+                // the existing idempotent operation and unlocks on a definitive result.
                 if (payoutOutcomePending || localStorage.getItem('autopay_withdraw_pending_v1') === '1') {
                     payoutOutcomePending = true;
                     closeModal('modalWithdrawFlow');
                     notify(
-                        'Your previous payout is awaiting company reconciliation. A new withdrawal is locked to prevent duplicate payment.',
-                        'আগের উত্তোলনের ফলাফল কোম্পানির কাছ থেকে নিশ্চিত হওয়া বাকি। ডাবল পেমেন্ট ঠেকাতে নতুন উত্তোলন সাময়িক বন্ধ আছে।',
-                        'warning'
+                        'Checking your previous withdrawal result…',
+                        'আগের উত্তোলনের ফলাফল সার্ভার থেকে যাচাই করা হচ্ছে…',
+                        'info'
                     );
+                    handleWithdrawSubmitCode(true);
                     return;
                 }
                 verifiedWithdrawPlayer = null;
