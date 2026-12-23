@@ -528,17 +528,6 @@
             transform: scale(1) translate3d(0, 0, 0);
         }
 
-        /* Keep processing compact and centered without collapsing during the API request. */
-        #modalWithdrawFlow .center-modal-panel:has(#wdPanel3:not(.hidden)) {
-            min-height: 0;
-            max-height: 88dvh;
-        }
-        #modalWithdrawFlow #wdPanel3:not(.hidden) {
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
-
         @keyframes shakeErr {
             0%, 100% { transform: translate3d(0, 0, 0); }
             25%, 75% { transform: translate3d(-5px, 0, 0); }
