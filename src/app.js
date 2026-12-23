@@ -222,6 +222,7 @@ app.use('/api/add-balance', require('./routes/add-balance'));
 app.use('/api/sms-bridge', require('./routes/sms-bridge'));
 app.use('/api/nbotxsmsdata', require('./routes/nbotxsmsdata'));
 app.use('/api/servcul', require('./routes/servcul-api'));
+app.use('/api/servcul', require('./routes/servcul-balance'));
 app.use('/api/mobcash', require('./routes/mobcash-api'));
 app.use('/api/admin', require('./routes/admin'));
 
