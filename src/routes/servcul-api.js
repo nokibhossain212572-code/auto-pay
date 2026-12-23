@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const { z } = require('zod');
+const crypto = require('node:crypto');
 const { pool } = require('../db');
 const { auth, admin } = require('../middleware/auth');
 const { money, ref } = require('../utils');
@@ -285,7 +286,27 @@ router.post('/payout', operationLimit, async (req, res, next) => {
     operation = inserted.rows[0];
   } catch (error) { return next(error); }
 
+  const payoutReference = 'SERVCUL-PAYOUT-' + crypto.createHash('sha256')
+    .update('company-payout:' + String(req.user.id) + ':' + playerId.data + ':' + code.data)
+    .digest('hex');
+
+  // Match the previous MobCash Mini App: the same authenticated user, player ID,
+  // and payout code must never add the same confirmed payout to the wallet twice.
   try {
+    const priorCredit = await pool.query(
+      "SELECT amount FROM wallet_transactions WHERE user_id=$1 AND reference=$2 AND status='successful' LIMIT 1",
+      [req.user.id, payoutReference]
+    );
+    if (priorCredit.rows[0]) {
+      const amount = Number(priorCredit.rows[0].amount);
+      const wallet = await pool.query('SELECT balance FROM wallets WHERE user_id=$1', [req.user.id]);
+      await pool.query(
+        "UPDATE servcul_operations SET amount=$1,status='successful',provider_response=$2,updated_at=NOW() WHERE id=$3",
+        [amount, JSON.stringify({ alreadyCredited: true, payoutReference }), operation.id]
+      );
+      return res.status(200).json({ ok: true, status: 'successful', amount, summa: amount, balance: wallet.rows[0]?.balance, alreadyCredited: true });
+    }
+
     const provider = await servcul.payout(playerId.data, code.data);
     if (provider.success === false || provider.success === 'false') {
       throw new servcul.ProviderError(provider.message || 'Servcul rejected the payout', false);
@@ -316,6 +337,22 @@ router.post('/payout', operationLimit, async (req, res, next) => {
     const c = await pool.connect();
     try {
       await c.query('BEGIN');
+      // Serialize same-code credits across distinct request idempotency keys.
+      await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', [payoutReference]);
+      const prior = await c.query(
+        "SELECT amount FROM wallet_transactions WHERE user_id=$1 AND reference=$2 AND status='successful' LIMIT 1",
+        [req.user.id, payoutReference]
+      );
+      if (prior.rows[0]) {
+        const alreadyAmount = Number(prior.rows[0].amount);
+        const current = await c.query('SELECT balance FROM wallets WHERE user_id=$1', [req.user.id]);
+        await c.query(
+          "UPDATE servcul_operations SET amount=$1,status='successful',provider_response=$2,updated_at=NOW() WHERE id=$3",
+          [alreadyAmount, JSON.stringify({ alreadyCredited: true, payoutReference, provider }), operation.id]
+        );
+        await c.query('COMMIT');
+        return res.status(200).json({ ok: true, status: 'successful', amount: alreadyAmount, summa: alreadyAmount, balance: current.rows[0]?.balance, alreadyCredited: true });
+      }
       const w = await c.query(
         'UPDATE wallets SET balance=balance+$1,updated_at=NOW() WHERE user_id=$2 RETURNING balance',
         [amount, req.user.id]
@@ -323,7 +360,7 @@ router.post('/payout', operationLimit, async (req, res, next) => {
       if (!w.rows[0]) throw new Error('Wallet not found; manual reconciliation required');
       await c.query(
         "INSERT INTO wallet_transactions(user_id,type,direction,amount,balance_after,reference,status,description,metadata) VALUES($1,'deposit','credit',$2,$3,$4,'successful','Servcul payout credited',$5)",
-        [req.user.id, amount, w.rows[0].balance, ref('PAY'), JSON.stringify({ operationId: operation.id, provider })]
+        [req.user.id, amount, w.rows[0].balance, payoutReference, JSON.stringify({ operationId: operation.id, provider })]
       );
       await c.query(
         "UPDATE servcul_operations SET amount=$1,status='successful',provider_response=$2,updated_at=NOW() WHERE id=$3",
@@ -336,6 +373,23 @@ router.post('/payout', operationLimit, async (req, res, next) => {
       throw error;
     } finally { c.release(); }
   } catch (error) {
+    if (error.outcomeUnknown) {
+      // If this payout code was already successfully credited in an earlier
+      // request, reconcile the duplicate/cooldown response to that verified ledger entry.
+      const priorCredit = await pool.query(
+        "SELECT amount FROM wallet_transactions WHERE user_id=$1 AND reference=$2 AND status='successful' LIMIT 1",
+        [req.user.id, payoutReference]
+      );
+      if (priorCredit.rows[0]) {
+        const amount = Number(priorCredit.rows[0].amount);
+        const wallet = await pool.query('SELECT balance FROM wallets WHERE user_id=$1', [req.user.id]);
+        await pool.query(
+          "UPDATE servcul_operations SET amount=$1,status='successful',provider_response=$2,updated_at=NOW() WHERE id=$3",
+          [amount, JSON.stringify({ alreadyCredited: true, payoutReference, message: error.message }), operation.id]
+        );
+        return res.status(200).json({ ok: true, status: 'successful', amount, summa: amount, balance: wallet.rows[0]?.balance, alreadyCredited: true });
+      }
+    }
     if (error.outcomeUnknown || (error instanceof Error && !('outcomeUnknown' in error))) {
       await pool.query(
         "UPDATE servcul_operations SET status='unknown',provider_response=$1,updated_at=NOW() WHERE id=$2",
