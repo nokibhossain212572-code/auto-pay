@@ -5044,6 +5044,10 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     var pendingActions = document.getElementById('wdPendingActions');
                     if (pendingActions) pendingActions.classList.remove('hidden');
                     setWithdrawStep(3);
+                    // Match the legacy Mini App recovery flow: automatically query the
+                    // existing operation before keeping the user locked on Step 3.
+                    // This is a read-only status request; it never resends the payout code.
+                    handleWithdrawSubmitCode(true);
                     return;
                 }
                 verifiedWithdrawPlayer = null;
