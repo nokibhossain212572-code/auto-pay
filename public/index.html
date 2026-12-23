@@ -3881,14 +3881,29 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
 
             var CashdeskBotAPI = {
                 request: async function(path, options) {
-                    var cfg=state.apiConfig||DEFAULT_API;
                     var base=String(DEFAULT_API.baseUrl).trim();
                     while(base.endsWith('/'))base=base.slice(0,-1);
                     var headers=Object.assign({'Content-Type':'application/json'},(options&&options.headers)||{});
                     var token=localStorage.getItem('autopay_api_token')||'';
                     if(token)headers.Authorization='Bearer '+token;
-                    var response=await fetch(base+path,Object.assign({method:'GET',headers:headers,credentials:'omit',cache:'no-store'},options||{},{headers:headers}));
-                    var data=await response.json().catch(function(){return {};});
+                    var controller=typeof AbortController!=='undefined'?new AbortController():null;
+                    var requestTimer=controller?setTimeout(function(){controller.abort();},30000):null;
+                    var response,data;
+                    try {
+                        var fetchOptions=Object.assign({method:'GET',headers:headers,credentials:'omit',cache:'no-store'},options||{},{headers:headers});
+                        if(controller)fetchOptions.signal=controller.signal;
+                        response=await fetch(base+path,fetchOptions);
+                        data=await response.json().catch(function(){return {};});
+                    } catch(requestError) {
+                        if(controller&&controller.signal.aborted) {
+                            var timeoutError=new Error('Server response timed out. Check the previous payout result before trying again.');
+                            timeoutError.code='REQUEST_TIMEOUT';
+                            throw timeoutError;
+                        }
+                        throw requestError;
+                    } finally {
+                        if(requestTimer)clearTimeout(requestTimer);
+                    }
                     if(!response.ok||data.ok===false||data.success===false){var err=new Error(data.error||data.message||('API request failed ('+response.status+').'));err.status=response.status;err.data=data;throw err;}
                     return data;
                 },
