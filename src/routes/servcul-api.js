@@ -280,11 +280,14 @@ router.post('/payout', operationLimit, async (req, res, next) => {
       rawAmount = layer.summa ?? layer.Summa ?? layer.amount ?? layer.Amount;
       if (rawAmount !== undefined && rawAmount !== null && rawAmount !== '') break;
     }
-    if (rawAmount === null || rawAmount === undefined || rawAmount === '' || !Number.isFinite(Number(rawAmount)) || Number(rawAmount) <= 0) {
-      // Servcul may already have paid the cashdesk even if its response omitted
-      // the amount. Keep this UNKNOWN for reconciliation, never label it rejected
-      // and never send the payout code to Servcul a second time.
-      throw new servcul.ProviderError('Servcul payout may have completed, but its response did not include a valid Summa amount. Wallet credit is pending reconciliation; do not submit this code again.', true, provider);
+    if (rawAmount !== null && rawAmount !== undefined && rawAmount !== '' && Number.isFinite(Number(rawAmount)) && Number(rawAmount) <= 0) {
+      // An explicit zero/negative payout amount means no money can be credited.
+      throw new servcul.ProviderError('Servcul returned a zero payout amount. The withdrawal was rejected; no wallet credit was made.', false, provider);
+    }
+    if (rawAmount === null || rawAmount === undefined || rawAmount === '' || !Number.isFinite(Number(rawAmount))) {
+      // A missing/unreadable amount is not proof of rejection: the cashdesk may
+      // already have paid. Keep it UNKNOWN and reconcile without resending code.
+      throw new servcul.ProviderError('Servcul payout response did not include a readable Summa amount. The result needs reconciliation; do not submit this code again.', true, provider);
     }
     const amount = money(rawAmount);
     const c = await pool.connect();
