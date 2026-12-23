@@ -3233,7 +3233,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         data=await response.json().catch(function(){return {};});
                     } catch(requestError) {
                         if(controller&&controller.signal.aborted) {
-                            var timeoutError=new Error('Server response timed out. Check the previous payout result before trying again.');
+                            var timeoutError=new Error('Server response timed out. Please try again later.');
                             timeoutError.code='REQUEST_TIMEOUT';
                             throw timeoutError;
                         }
@@ -3372,11 +3372,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                             setDepositCardVariant(mode === 'dark' ? 'obsidian' : 'glass', false);
                         }
                         setDepositCardTheme(mode === 'dark' ? 'dark' : 'light');
-                        var withdrawChoice = localStorage.getItem('autoPayWithdrawCardVariant') || 'glass';
-                        if (withdrawChoice === 'champagne') withdrawChoice = 'glass';
-                        if (withdrawChoice === 'vault') withdrawChoice = 'apple';
-                        if (typeof selectWithdrawNamePlate === 'function') selectWithdrawNamePlate(withdrawChoice, false);
-                    } catch (_) {}
+                                            } catch (_) {}
                     saveState();
                 } catch (_) {
                     // Ignore theme error
@@ -5647,7 +5643,6 @@ function renderHistoryBody(bodyEl) {
                     var limits = config.platformLimits || {};
                     window.ADMIN_PLATFORM_LIMITS = {
                         minDeposit: Number.isFinite(Number(limits.minDeposit)) ? Number(limits.minDeposit) : 50,
-                        maxWithdrawal: Number.isFinite(Number(limits.maxWithdrawal)) ? Number(limits.maxWithdrawal) : 100000,
                         feePercent: Number.isFinite(Number(limits.feePercent)) ? Number(limits.feePercent) : 0
                     };
                     var amountInput = document.getElementById('addBalRequestedAmount');
@@ -5940,85 +5935,6 @@ function renderHistoryBody(bodyEl) {
         })();
     </script>
 <script>(function(){'use strict';var r=document.getElementById('wdPanel3');if(!r||r.dataset.animationControlsReady==='1')return;r.dataset.animationControlsReady='1';var bs=r.querySelectorAll('[data-wd-animation]'),st={orbital:r.querySelector('#stage-orbital'),pulse:r.querySelector('#stage-pulse'),flow:r.querySelector('#stage-flow')},sh=r.querySelector('#shimmerBar');function restart(el){if(!el)return;[el].concat(Array.prototype.slice.call(el.querySelectorAll('*'))).forEach(function(n){var a=n.style.animation;n.style.animation='none';void n.offsetWidth;n.style.animation=a||'';});}function select(name){Object.keys(st).forEach(function(k){if(st[k]){st[k].classList.toggle('hidden-stage',k!==name);st[k].classList.toggle('active-stage',k===name);}});bs.forEach(function(b){var on=b.getAttribute('data-wd-animation')===name;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});restart(st[name]);restart(sh);}bs.forEach(function(b){b.addEventListener('click',function(){select(b.getAttribute('data-wd-animation'));});});var replay=r.querySelector('#wdAnimationReplay');if(replay)replay.addEventListener('click',function(){restart(r.querySelector('.anim-stage.active-stage'));restart(sh);});select('orbital');})();</script>
-<!-- Legacy MobCash confirmed payout success animation -->
-<div id="transactionSuccessOverlay" class="tx-success-overlay" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="txSuccessTitle">
-  <div class="tx-success-card">
-    <div class="tx-confetti" id="txConfetti" aria-hidden="true"></div>
-    <div class="tx-success-glow" aria-hidden="true"></div>
-    <div class="tx-check-wrap"><div class="tx-check">✓</div></div>
-    <h2 id="txSuccessTitle">WITHDRAW SUCCESSFUL</h2>
-    <p class="tx-success-caption">Your payout has been confirmed by the company.</p>
-    <div class="tx-amount-label">TRANSACTION AMOUNT</div>
-    <div id="txSuccessAmount" class="tx-success-amount">৳ 0.00</div>
-    <button type="button" class="tx-done-btn" onclick="closeTransactionSuccess()">Done ✓</button>
-    <p class="tx-auto-close">This message closes automatically</p>
-  </div>
-</div>
-<script id="legacy-withdraw-success-logic">
-var transactionSuccessTimer = null;
-function showTransactionSuccess(type, amount) {
-  var overlay=document.getElementById('transactionSuccessOverlay');
-  var card=overlay&&overlay.querySelector('.tx-success-card');
-  var title=document.getElementById('txSuccessTitle');
-  var amountEl=document.getElementById('txSuccessAmount');
-  var confetti=document.getElementById('txConfetti');
-  if(!overlay||!card||!title||!amountEl)return;
-  if(transactionSuccessTimer)clearTimeout(transactionSuccessTimer);
-  title.textContent='TRANSACTION SUCCESSFUL';
-  var caption=card.querySelector('.tx-success-caption');
-  var label=card.querySelector('.tx-amount-label');
-  if(caption)caption.textContent='Your transaction has been confirmed.';
-  if(label)label.textContent='RECEIVED AMOUNT · রিসিভ করা টাকা';
-  var badge=card.querySelector('.tx-premium-badge');
-  if(!badge){badge=document.createElement('div');badge.className='tx-premium-badge';card.insertBefore(badge,title);}
-  badge.textContent='COMPANY CONFIRMED';
-  if(amount===null||amount===undefined||amount==='')amountEl.textContent='Confirmed by company';
-  else {var n=Number(amount);amountEl.textContent='৳ '+(Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):String(amount));}
-  if(confetti){
-    confetti.innerHTML='';
-    var colors=['#2dd4bf','#5eead4','#60a5fa','#a78bfa','#facc15','#ffffff'];
-    for(var i=0;i<30;i++){var piece=document.createElement('i');piece.style.left=(Math.random()*100)+'%';piece.style.background=colors[i%colors.length];piece.style.animationDelay=(Math.random()*.35)+'s';piece.style.setProperty('--tx-drift',((Math.random()-.5)*130)+'px');confetti.appendChild(piece);}
-  }
-  var icon=card.querySelector('.tx-check');
-  if(icon){icon.textContent='✓';icon.style.background='linear-gradient(145deg,#35e6b5,#079b83)';}
-  card.style.borderColor='rgba(45,212,191,.35)';
-  card.style.background='radial-gradient(ellipse at 50% 0%,rgba(45,212,191,.19),transparent 48%),linear-gradient(155deg,#142b49 0%,#0b1930 58%,#101f3b 100%)';
-  var successWrap=card.querySelector('.tx-check-wrap');
-  if(successWrap){successWrap.style.background='radial-gradient(circle,#d9fff4 0 52%,#8cebd2 53% 100%)';successWrap.style.boxShadow='0 0 0 8px rgba(45,212,191,.10),0 0 40px rgba(45,212,191,.35)';}
-  if(overlay.parentNode!==document.body)document.body.appendChild(overlay);overlay.style.setProperty('position','fixed','important');overlay.style.setProperty('inset','0','important');overlay.style.setProperty('display','flex','important');overlay.style.setProperty('z-index','2147483647','important');overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');
-  transactionSuccessTimer=setTimeout(closeTransactionSuccess,12000);
-}
-window.showTransactionSuccess = showTransactionSuccess;
-function showTransactionFailure(type, message) {
-  var overlay=document.getElementById('transactionSuccessOverlay');
-  var card=overlay&&overlay.querySelector('.tx-success-card');
-  var title=document.getElementById('txSuccessTitle');
-  var amountEl=document.getElementById('txSuccessAmount');
-  if(!overlay||!card||!title||!amountEl)return;
-  if(transactionSuccessTimer)clearTimeout(transactionSuccessTimer);
-  title.textContent='TRANSACTION FAILED';
-  var caption=card.querySelector('.tx-success-caption');
-  var label=card.querySelector('.tx-amount-label');
-  if(caption)caption.textContent=message||'The transaction could not be completed.';
-  if(label)label.textContent='STATUS';
-  amountEl.textContent='FAILED';
-  var icon=card.querySelector('.tx-check');
-  if(icon){icon.textContent='×';icon.style.background='linear-gradient(145deg,#fb7185,#be123c)';}
-  var wrap=card.querySelector('.tx-check-wrap');
-  if(wrap){wrap.style.background='radial-gradient(circle,#ffe4e6 0 52%,#fda4af 53% 100%)';wrap.style.boxShadow='0 0 0 8px rgba(244,63,94,.10),0 0 40px rgba(244,63,94,.3)';}
-  card.style.borderColor='rgba(244,63,94,.45)';
-  card.style.background='radial-gradient(ellipse at 50% 0%,rgba(244,63,94,.18),transparent 48%),linear-gradient(155deg,#3b1728 0%,#24101d 58%,#2b1424 100%)';
-  var badge=card.querySelector('.tx-premium-badge');
-  if(!badge){badge=document.createElement('div');badge.className='tx-premium-badge';card.insertBefore(badge,title);}
-  badge.textContent='TRANSACTION NOT COMPLETED';
-  overlay.style.display='flex';overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');
-  transactionSuccessTimer=setTimeout(closeTransactionSuccess,5200);
-}
-function closeTransactionSuccess(){
-  var overlay=document.getElementById('transactionSuccessOverlay');
-  if(transactionSuccessTimer){clearTimeout(transactionSuccessTimer);transactionSuccessTimer=null;}
-  if(overlay){overlay.classList.remove('show');overlay.style.display='none';overlay.setAttribute('aria-hidden','true');}
-}
-</script>
+
 </body>
 </html>
