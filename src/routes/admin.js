@@ -23,29 +23,6 @@ router.post('/servcul/operations/:id/reconcile',async(req,res,next)=>{let c;try{
 router.get('/servcul/balance',async(req,res,next)=>{try{res.json(await servcul.balance());}catch(e){next(e);}});
 
 
-router.post('/requests/:id/complete-cashout',async(req,res,next)=>{const c=await pool.connect();try{
- const payoutReference=String(req.body.payoutReference||'').trim(),method=String(req.body.paymentMethod||'').toLowerCase(),verified=req.body.verified===true,note=String(req.body.note||'').slice(0,500);
- if(!verified||payoutReference.length<4||payoutReference.length>120||!['bkash','nagad'].includes(method))return res.status(400).json({error:'Confirm payout and provide valid bKash/Nagad reference'});
- await c.query('BEGIN');const q=await c.query("SELECT * FROM payment_requests WHERE id=$1 AND kind='withdrawal' AND provider_response->>'cashOut'='true' FOR UPDATE",[req.params.id]),r=q.rows[0];
- if(!r||r.status!=='pending'){await c.query('ROLLBACK');return res.status(409).json({error:'Pending Cash Out not found'});}
- const dup=await c.query("SELECT id FROM payment_requests WHERE external_reference=$1 AND status='successful' AND id<>$2 LIMIT 1",[payoutReference,r.id]);if(dup.rows[0]){await c.query('ROLLBACK');return res.status(409).json({error:'Payout reference already used'});}
- const w=await c.query('UPDATE wallets SET reserved_balance=reserved_balance-$1,updated_at=NOW() WHERE user_id=$2 AND reserved_balance >= $1 RETURNING balance',[r.amount,r.user_id]);if(!w.rows[0])throw new Error('Reserved balance mismatch');
- await c.query("UPDATE payment_requests SET status='successful',external_reference=$1,admin_note=$2,provider_response=provider_response || $3::jsonb,updated_at=NOW() WHERE id=$4",[payoutReference,note,JSON.stringify({manualPayout:true,paymentMethod:method,payoutReference,adminId:req.user.id}),r.id]);
- await c.query("UPDATE wallet_transactions SET status='successful',description='Cash Out manually paid and confirmed' WHERE user_id=$1 AND metadata->>'paymentRequestId'=$2 AND direction='reserve'",[r.user_id,r.id]);
- await c.query("INSERT INTO audit_logs(actor_user_id,action,target_user_id,details,ip_address) VALUES($1,'cashout_manually_paid',$2,$3,$4)",[req.user.id,r.user_id,JSON.stringify({requestId:r.id,amount:r.amount,method,payoutReference,note}),req.ip]);
- await c.query('COMMIT');res.json({message:'Cash Out marked paid',balance:w.rows[0].balance});
- }catch(e){await c.query('ROLLBACK').catch(()=>{});next(e);}finally{c.release();}});
-router.post('/requests/:id/reject-cashout',async(req,res,next)=>{const c=await pool.connect();try{
- await c.query('BEGIN');const q=await c.query("SELECT * FROM payment_requests WHERE id=$1 AND kind='withdrawal' AND provider_response->>'cashOut'='true' FOR UPDATE",[req.params.id]),r=q.rows[0];
- if(!r||r.status!=='pending'){await c.query('ROLLBACK');return res.status(409).json({error:'Pending Cash Out not found'});}
- const w=await c.query('UPDATE wallets SET balance=balance+$1,reserved_balance=reserved_balance-$1,updated_at=NOW() WHERE user_id=$2 AND reserved_balance >= $1 RETURNING balance',[r.amount,r.user_id]);if(!w.rows[0])throw new Error('Reserved balance mismatch');
- const note=String(req.body.note||'Rejected by admin').slice(0,500);
- await c.query("UPDATE payment_requests SET status='rejected',admin_note=$1,updated_at=NOW() WHERE id=$2",[note,r.id]);
- await c.query("UPDATE wallet_transactions SET status='reversed',description='Cash Out rejected; funds released' WHERE user_id=$1 AND metadata->>'paymentRequestId'=$2",[r.user_id,r.id]);
- await c.query("INSERT INTO wallet_transactions(user_id,type,direction,amount,balance_after,reference,status,description,metadata) VALUES($1,'refund','release',$2,$3,$4,'successful','Cash Out funds released after rejection',$5)",[r.user_id,r.amount,w.rows[0].balance,ref('CREF'),JSON.stringify({paymentRequestId:r.id,cashOut:true})]);
- await c.query("INSERT INTO audit_logs(actor_user_id,action,target_user_id,details,ip_address) VALUES($1,'cashout_rejected',$2,$3,$4)",[req.user.id,r.user_id,JSON.stringify({requestId:r.id,note}),req.ip]);
- await c.query('COMMIT');res.json({message:'Cash Out rejected and funds released',balance:w.rows[0].balance});
- }catch(e){await c.query('ROLLBACK').catch(()=>{});next(e);}finally{c.release();}});
 router.post('/requests/:id/approve-deposit',async(req,res,next)=>{const c=await pool.connect();try{
  const providerReference=String(req.body.providerReference||'').trim(),paymentMethod=String(req.body.paymentMethod||'').toLowerCase(),verified=req.body.verified===true,note=String(req.body.note||'').slice(0,500);
  if(!verified||providerReference.length<4||providerReference.length>120||!['bkash','nagad','rocket','bank'].includes(paymentMethod))return res.status(400).json({error:'Explicit verification, a valid provider reference, and payment method are required'});
@@ -69,7 +46,7 @@ router.get('/dashboard',async(req,res,next)=>{try{
  const [users,balances,requests,tx,ops]=await Promise.all([
  pool.query("SELECT COUNT(*)::int total,COUNT(*) FILTER(WHERE status='active')::int active,COUNT(*) FILTER(WHERE status='blocked')::int blocked FROM users WHERE role='user'"),
  pool.query("SELECT COALESCE(SUM(balance),0) balance,COALESCE(SUM(reserved_balance),0) reserved FROM wallets"),
- pool.query("SELECT (COUNT(*) FILTER(WHERE kind='deposit' AND status='pending') + (SELECT COUNT(*) FROM add_balance_requests WHERE status='pending'))::int deposits,COUNT(*) FILTER(WHERE kind='withdrawal' AND status='pending')::int withdrawals,(SELECT COUNT(*) FROM sms_bridge_events WHERE status='matched_pending_review')::int AS addBalanceReview FROM payment_requests"),
+ pool.query("SELECT (COUNT(*) FILTER(WHERE kind='deposit' AND status='pending') + (SELECT COUNT(*) FROM add_balance_requests WHERE status='pending'))::int deposits,(SELECT COUNT(*) FROM sms_bridge_events WHERE status='matched_pending_review')::int AS addBalanceReview FROM payment_requests"),
  pool.query("SELECT COUNT(*)::int count,COALESCE(SUM(amount) FILTER(WHERE direction='credit' AND status='successful'),0) credits,COALESCE(SUM(amount) FILTER(WHERE direction='debit' AND status='successful'),0) debits FROM wallet_transactions WHERE created_at>=NOW()-($1::text||' days')::interval",[days]),
  pool.query("SELECT COUNT(*)::int count FROM servcul_operations WHERE status IN ('unknown','processing')")
  ]);
