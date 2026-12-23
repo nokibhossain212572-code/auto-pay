@@ -1,0 +1,22 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { sha256, md5, servculSign } = require('../src/utils');
+
+// Values are taken from the official Servcul API example supplied for this project.
+test('Servcul player confirmation matches the documented example', () => {
+  assert.equal(md5('76:fhd.ncbf9hf2ythr'), 'c7fe6da2e22cd27895d46f5d851f1ae1');
+});
+
+test('Servcul signature matches the documented payout/reception example', () => {
+  const first = 'hash=fhd.ncbf9hf2ythr&lng=ru&userid=76';
+  const second = 'summa=100&cashierpass=123123&cashdeskid=77';
+  assert.equal(
+    sha256(first),
+    '2c85cd8b2667ef9d8d1afb8780f2129fc82eea84fdfc71f5cc6d6869c1eed901'
+  );
+  assert.equal(md5(second), 'cc8123f763fec8ca3624304756dd9991');
+  assert.equal(
+    servculSign(first, second),
+    '2ef2aa7bdb3f2c54351a144cd8fd0869f468d7e261225bfab9792befa7bd272e'
+  );
+});
