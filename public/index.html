@@ -628,6 +628,28 @@
         .wd-wave { position:absolute;left:10px;right:10px;height:6px;border-radius:8px;background:linear-gradient(90deg,#0D9488,#10B981);animation:wdWave 1.8s ease-in-out infinite; }
         .wd-wave-one { top:96px; }.wd-wave-two { top:108px;left:30px;right:30px;animation-delay:.3s;background:linear-gradient(90deg,#10B981,#EA580C); }.wd-wave-three { top:120px;left:48px;right:48px;animation-delay:.6s; }
         .wd-shimmer { display:block;width:45%;height:100%;border-radius:inherit;background:linear-gradient(90deg,transparent,#0D9488,#10B981,transparent);animation:wdShimmer 1.7s linear infinite; }
+        /* Auto Pay secure transfer processing redesign: indeterminate animation until server-confirmed outcome. */
+        @keyframes autopaySecureOrbit { to { transform: rotate(360deg); } }
+        @keyframes autopaySecureSweep {
+            0% { transform: translateX(-120%); opacity: .35; }
+            45% { opacity: 1; }
+            100% { transform: translateX(260%); opacity: .35; }
+        }
+        .autopay-secure-orbit {
+            border: 2px solid rgba(13,148,136,.16);
+            border-top-color: #0D9488;
+            border-right-color: #10B981;
+            animation: autopaySecureOrbit 1.45s linear infinite;
+        }
+        .autopay-secure-sweep {
+            width: 38%;
+            background: linear-gradient(90deg, transparent, #0D9488, #10B981, transparent);
+            animation: autopaySecureSweep 1.65s ease-in-out infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .autopay-secure-orbit, .autopay-secure-sweep { animation-duration: 8s; }
+        }
+
         /* Exact-style selector and replay controls from the supplied animation design, scoped only to Withdraw Step 3. */
         #wdPanel3 .wd-anim { animation: none !important; opacity: 0 !important; transform: none !important; }
         #wdPanel3 .wd-anim.wd-selected { opacity: 1 !important; }
@@ -2780,11 +2802,28 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
           </div>
 
           <div class="px-1 pt-1 pb-3"><div class="relative w-full min-h-[268px] rounded-[22px] bg-[#FAF7F2] border border-[#EDE7DC]/80 flex flex-col items-center justify-between p-6 overflow-hidden"><div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(13,148,136,0.08)_0%,rgba(234,88,12,0.03)_45%,transparent_72%)]"></div><div class="h-1"></div>
-<div id="stage-orbital" class="anim-stage relative flex items-center justify-center w-36 h-36 my-auto"><div class="orbit-ring-outer absolute inset-0 rounded-full"></div><div class="orbit-ring-mid absolute inset-3.5 rounded-full"></div><div class="absolute inset-6 rounded-full border border-slate-200/70"></div><div class="core-glow relative w-16 h-16 rounded-full bg-white border border-emerald-100 flex items-center justify-center z-10"><svg class="w-7 h-7 text-[#0D9488]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" fill="rgba(16,185,129,0.14)"/></svg></div></div>
-<div id="stage-pulse" class="anim-stage hidden-stage relative flex flex-col items-center justify-center w-40 h-36 my-auto"><div class="relative flex items-center justify-center w-20 h-20"><span class="radar-circle w-20 h-20"></span><span class="radar-circle radar-circle-2 w-20 h-20"></span><span class="radar-circle radar-circle-3 w-20 h-20"></span><div class="relative z-10 w-14 h-14 rounded-2xl bg-white shadow-sm border border-emerald-100 flex items-center justify-center"><svg class="w-6 h-6 text-[#0D9488]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="rgba(13,148,136,0.12)"/><path d="m9 12 2 2 4-4"/></svg></div></div><div class="mt-6 flex items-end gap-1.5 h-6"><div class="eq-bar" style="animation-delay:0s"></div><div class="eq-bar" style="animation-delay:.15s;background:linear-gradient(180deg,#10B981,#0D9488)"></div><div class="eq-bar" style="animation-delay:.3s;background:linear-gradient(180deg,#EA580C,#F97316)"></div><div class="eq-bar" style="animation-delay:.45s;background:linear-gradient(180deg,#10B981,#0D9488)"></div><div class="eq-bar" style="animation-delay:.6s"></div></div></div>
-<div id="stage-flow" class="anim-stage hidden-stage relative flex flex-col items-center justify-center w-full max-w-[210px] h-36 my-auto"><div class="floating-wallet relative w-24 h-16 rounded-2xl bg-white shadow-[0_12px_28px_-8px_rgba(13,148,136,0.22)] border border-emerald-100/90 flex flex-col justify-between p-3 mb-5"><div class="flex items-center justify-between"><div class="w-5 h-3.5 rounded bg-gradient-to-br from-[#0D9488] to-[#10B981]"></div><div class="w-2 h-2 rounded-full bg-orange-400"></div></div><div class="flex items-center gap-1.5"><div class="h-1.5 w-8 rounded-full bg-slate-200"></div><div class="h-1.5 w-4 rounded-full bg-emerald-200"></div></div></div><div class="w-full space-y-2 px-2"><div class="h-1.5 w-full rounded-full bg-slate-200/70 overflow-hidden"><div class="wave-line-1 h-full w-full rounded-full bg-gradient-to-r from-[#0D9488] to-[#10B981]"></div></div><div class="h-1.5 w-4/5 mx-auto rounded-full bg-slate-200/70 overflow-hidden"><div class="wave-line-2 h-full w-full rounded-full bg-gradient-to-r from-[#10B981] to-[#EA580C]"></div></div><div class="h-1.5 w-3/5 mx-auto rounded-full bg-slate-200/70 overflow-hidden"><div class="wave-line-3 h-full w-full rounded-full bg-gradient-to-r from-[#0F766E] to-[#0D9488]"></div></div></div></div>
+<div id="stage-orbital" class="anim-stage relative flex flex-col items-center justify-center w-full max-w-[300px] min-h-[210px] my-auto">
+  <div class="relative flex items-center justify-center w-36 h-36">
+    <div class="autopay-secure-orbit absolute inset-0 rounded-full"></div>
+    <div class="absolute inset-3 rounded-full border border-emerald-100/80"></div>
+    <div class="relative z-10 w-20 h-20 rounded-[26px] bg-white border border-emerald-100 shadow-[0_12px_32px_-12px_rgba(13,148,136,.35)] flex items-center justify-center">
+      <svg class="w-9 h-9 text-[#0D9488]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H19a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+        <path d="M3 8h18M16 14h2"/>
+        <path d="m9 2 2 2-2 2"/>
+      </svg>
+    </div>
+    <span class="absolute -right-1 top-4 w-3 h-3 rounded-full bg-emerald-400 ring-4 ring-emerald-100/70 animate-pulse"></span>
+  </div>
+  <div class="mt-5 text-center">
+    <p class="text-sm font-bold text-slate-800">Secure transfer in progress</p>
+    <p class="mt-1 text-xs text-slate-500">Servcul-এর নিশ্চিত ফলাফলের অপেক্ষা চলছে…</p>
+  </div>
+  <div class="mt-5 w-full max-w-[240px] h-1.5 rounded-full bg-slate-200/80 overflow-hidden">
+    <div class="autopay-secure-sweep h-full rounded-full"></div>
+  </div>
+</div>
 <div class="w-full relative z-10 mt-2"><div class="h-[5px] w-full rounded-full bg-[#E8E2D6] overflow-hidden"><div id="shimmerBar" class="progress-track-fill h-full rounded-full"></div></div></div></div></div>
-<div class="flex flex-wrap items-center justify-center gap-2 pb-1"><div class="inline-flex items-center p-1 rounded-full bg-slate-900/55 backdrop-blur-md border border-white/10 shadow-lg"><button type="button" data-wd-animation="orbital" class="wd-animation-choice px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all bg-white text-slate-900 shadow-sm">Orbital Ring</button><button type="button" data-wd-animation="pulse" class="wd-animation-choice px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all text-slate-200 hover:text-white">Pulse Wave</button><button type="button" data-wd-animation="flow" class="wd-animation-choice px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all text-slate-200 hover:text-white">Flow Progress</button></div><button id="wdAnimationReplay" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-teal-600/90 hover:bg-teal-500 active:scale-95 text-white text-[12px] font-medium backdrop-blur-md border border-teal-400/30 shadow-lg transition-all"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Replay</button></div>
           <!-- 4-Item Animated Verification Checklist -->
           <ul class="hidden space-y-2.5 pt-1" aria-label="Verification Checklist">
             <li id="chkItem1" class="flex items-center gap-3 p-2.5 rounded-xl bg-white dark:bg-[#17253E] border border-[#E6DFD5] dark:border-[#2A3B59] transition-all">
@@ -5191,9 +5230,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                 var checkResultBtn = document.getElementById('btnWdCheckResult');
                 if (checkResultBtn) checkResultBtn.disabled = true;
                 setWithdrawStep(3);
-                updateWithdrawProcessing(20, 0);
-                withdrawProgressTimers.push(setTimeout(function () { updateWithdrawProcessing(55, 1); }, 220));
-                withdrawProgressTimers.push(setTimeout(function () { updateWithdrawProcessing(85, 2); }, 480));
+                updateWithdrawProcessing(20, 0); // Keep visual indeterminate until Servcul returns a confirmed result.
                 try {
                     var result = checkExisting ? await CashdeskBotAPI.payoutStatus() : await CashdeskBotAPI.payout(verifiedWithdrawPlayer.playerId, code);
                     // A missing operation record is a safe retry state, not an unknown payment.
@@ -5282,7 +5319,8 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     if (sumEl) sumEl.textContent = summaryText;
                     setWithdrawResultState(true, summaryText);
                     showStatusPopup({ tone: 'success', titleBn: 'উইথড্র সফল', titleEn: 'WITHDRAW SUCCESSFUL', desc: 'Servcul নিশ্চিত করেছে। ৳' + fmtBDT(creditedAmount) + ' আপনার ওয়ালেটে যোগ হয়েছে।' });
-                    // Keep Step 4 visible with a clear success result.
+                    // Close processing modal immediately after server-confirmed success and wallet refresh.
+                    closeModal('modalWithdrawFlow');
                 } catch (error) {
                     if (error.status === 400 || error.status === 422 || (error.data && ['failed','rejected'].includes(String(error.data.status || '').toLowerCase()))) CashdeskBotAPI.clearIdempotencyKey('payout');
                     var payoutStatus = error && error.data ? String(error.data.status || '').toLowerCase() : '';
