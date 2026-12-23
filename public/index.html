@@ -5142,29 +5142,16 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
             }
 
             function openWithdrawModal() {
-                // A confirmed success/rejection starts a fresh withdrawal attempt.
-                // An unknown/pending payout must stay locked to prevent duplicate payment.
+                // A payout with an unresolved provider outcome must not reopen the
+                // obsolete Pending screen or allow another payout attempt.
                 if (payoutOutcomePending || localStorage.getItem('autopay_withdraw_pending_v1') === '1') {
                     payoutOutcomePending = true;
-                    notify('Previous payout is still being reconciled. Check its result; do not submit another code.', 'আগের পেআউটের ফলাফল যাচাই চলছে। আগের ফলাফল দেখুন; নতুন কোড দেবেন না।', 'error');
-                    openModal('modalWithdrawFlow');
-                    var pendingSubmit = document.getElementById('btnWdSubmitCode');
-                    var pendingCheck = document.getElementById('btnWdCheckResult');
-                    var pendingCode = document.getElementById('wdCodeInput');
-                    if (pendingSubmit) { pendingSubmit.disabled = true; pendingSubmit.textContent = 'Pending Reconciliation · যাচাই চলছে'; }
-                    if (pendingCode) pendingCode.disabled = true;
-                    if (pendingCheck) { pendingCheck.classList.remove('hidden'); pendingCheck.disabled = false; }
-                    var pendingActions = document.getElementById('wdPendingActions');
-                    if (pendingActions) pendingActions.classList.remove('hidden');
-                    setWithdrawStep(3);
-                    var pendingTitle = document.querySelector('#wdPanel3 h2');
-                    var pendingProgressText = document.getElementById('wdProgressMessage');
-                    if (pendingTitle) pendingTitle.textContent = 'Withdrawal Status';
-                    if (pendingProgressText) pendingProgressText.textContent = 'আগের উত্তোলনের ফলাফল যাচাই করা হচ্ছে।';
-                    // Match the legacy Mini App recovery flow: automatically query the
-                    // existing operation before keeping the user locked on Step 3.
-                    // This is a read-only status request; it never resends the payout code.
-                    handleWithdrawSubmitCode(true);
+                    closeModal('modalWithdrawFlow');
+                    notify(
+                        'Your previous payout is awaiting company reconciliation. A new withdrawal is locked to prevent duplicate payment.',
+                        'আগের উত্তোলনের ফলাফল কোম্পানির কাছ থেকে নিশ্চিত হওয়া বাকি। ডাবল পেমেন্ট ঠেকাতে নতুন উত্তোলন সাময়িক বন্ধ আছে।',
+                        'warning'
+                    );
                     return;
                 }
                 verifiedWithdrawPlayer = null;
@@ -5341,24 +5328,17 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     if (result.status === 'unknown' || result.status === 'processing' || result.status === 'pending') {
                         payoutOutcomePending = true;
                         try { localStorage.setItem('autopay_withdraw_pending_v1', '1'); } catch (_) {}
-                        setWithdrawStep(3);
-                        var pendingTitleNow = document.querySelector('#wdPanel3 h2');
-                        var pendingProgressNow = document.getElementById('wdProgressMessage');
-                        if (pendingTitleNow) pendingTitleNow.textContent = 'Withdrawal Status';
-                        if (pendingProgressNow) pendingProgressNow.textContent = 'আগের উত্তোলনের ফলাফল যাচাই করা হচ্ছে।';
-                        if (codeInp) codeInp.disabled = true;
-                        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Checking with Company… · ফলাফল যাচাই হচ্ছে'; }
-                        if (checkResultBtn) { checkResultBtn.classList.remove('hidden'); checkResultBtn.disabled = false; checkResultBtn.textContent = 'Check Result · ফলাফল যাচাই করুন'; }
-                        var pendingActions = document.getElementById('wdPendingActions'); if (pendingActions) pendingActions.classList.remove('hidden');
-                        // Keep the original processing screen visible. Do not show a separate
-                        // PENDING popup or repeated toast; show only the final Success/Failed
-                        // result when the provider confirms it. Never resubmit the payout code.
-                        scheduleWithdrawStatusPolling();
-                        if (withdrawStatusPollAttempts >= 12) {
-                            var pendingMessage = document.getElementById('wdPendingMessage');
-                            if (pendingMessage) pendingMessage.textContent = 'Automatic checking paused. Tap Check Result to verify again. Do not submit this withdrawal code again.';
-                            if (checkResultBtn) checkResultBtn.textContent = 'Check Result · ফলাফল যাচাই করুন';
-                        }
+                        // The status endpoint only reads our local ledger; it cannot ask
+                        // Servcul for a fresh result. Close the sheet instead of trapping the
+                        // user in a useless Pending screen. Keep the payout locked until the
+                        // provider result is reconciled; never issue the same payout again.
+                        stopWithdrawStatusPolling();
+                        closeModal('modalWithdrawFlow');
+                        notify(
+                            'The company has not confirmed this payout yet. Do not submit the code again; contact Cashdesk support to reconcile it.',
+                            'কোম্পানি এখনো উত্তোলন নিশ্চিত করেনি। কোডটি আবার দেবেন না; Cashdesk-এ যোগাযোগ করে ফলাফল নিশ্চিত করুন।',
+                            'warning'
+                        );
                         return;
                     }
                     if (result.status === 'failed' || result.status === 'rejected') {
