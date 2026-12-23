@@ -1896,7 +1896,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                             Select payment option · মাধ্যম নির্বাচন করুন
                         </p>
                         <span class="font-mono text-[9.5px] font-bold px-2 py-0.5 rounded-md bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] text-zinc-600 dark:text-[#94A3B8] tabular-nums">
-                            ৳50 – ৳50,000
+                            ৳5 – ৳50,000
                         </span>
                     </div>
 
@@ -1955,7 +1955,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                             <p id="addBalRecipientInstructions" class="text-[11px] leading-relaxed text-zinc-600"></p>
                             <p class="text-[11px] font-bold text-[#C43E1D]">উপরের নম্বরে Send Money করুন। তারপর নিচে Amount ও আপনার নম্বর লিখে Submit করুন।</p>
                         </div>
-                        <div class="space-y-1.5"><label id="addBalRequestedAmountLabel" for="addBalRequestedAmount" class="font-bangla text-[11px] font-bold">পাঠানোর Amount (৳৫০–৳৫০,০০০)</label><input id="addBalRequestedAmount" type="number" min="50" max="50000" step="0.01" inputmode="decimal" placeholder="যেমন 500" class="w-full rounded-xl bg-white text-zinc-950 px-3.5 py-2.5 font-mono text-sm font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-200" /></div>
+                        <div class="space-y-1.5"><label id="addBalRequestedAmountLabel" for="addBalRequestedAmount" class="font-bangla text-[11px] font-bold">পাঠানোর Amount (৳৫–৳৫০,০০০)</label><input id="addBalRequestedAmount" type="number" min="5" max="50000" step="0.01" inputmode="decimal" placeholder="যেমন 500" class="w-full rounded-xl bg-white text-zinc-950 px-3.5 py-2.5 font-mono text-sm font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-200" /></div>
 
                         <div class="space-y-1.5">
                             <div class="flex items-center justify-between text-[11px] font-bold">
@@ -4454,7 +4454,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                                 saveState();
                                 renderDashboard();
                                 closeModal('modalAddFunds');
-                                notify('Payment received. ৳' + fmtBDT(active.amount) + ' added to your wallet.', 'পেমেন্ট পাওয়া গেছে। ৳' + fmtBDT(active.amount) + ' আপনার Wallet-এ যোগ হয়েছে।', 'success');
+                                showStatusPopup({ tone: 'success', titleBn: 'Add Balance সফল', titleEn: 'BALANCE ADDED SUCCESSFULLY', desc: 'Payment received. ৳' + fmtBDT(active.amount) + ' আপনার Wallet-এ যোগ হয়েছে। Transaction ID: ' + String(active.transaction_id || '') });
                             } else if (active.sms_review_status === 'matched_pending_review') {
                                 stopAddBalCountdown();
                                 if (btn) btn.querySelector('span').textContent = 'Admin Review Pending · অপেক্ষা করুন';
@@ -4472,9 +4472,11 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                                 if (addBalPollInterval) clearInterval(addBalPollInterval);
                             } else if (active.status === 'expired') {
                                 stopAddBalCountdown();
+                                if (addBalPollInterval) clearInterval(addBalPollInterval);
+                                addBalPollInterval = null;
                                 if (btn) btn.querySelector('span').textContent = 'সময় শেষ · নতুন Request দিন';
                                 if (addBalLastUiStatus !== 'expired') {
-                                    notify('The five-minute Add Balance request expired. No payment SMS has matched yet.', '৫ মিনিটের Request শেষ। এখনো কোনো মিল পাওয়া SMS আসেনি।', 'error');
+                                    showStatusPopup({ tone: 'error', titleBn: 'Add Balance Request শেষ', titleEn: 'PAYMENT REQUEST EXPIRED', desc: '৫ মিনিটের মধ্যে পেমেন্টের SMS match হয়নি। Wallet-এ কোনো টাকা যোগ হয়নি। পেমেন্ট করে থাকলে Admin-এর সাথে যোগাযোগ করুন।' });
                                     addBalLastUiStatus = 'expired';
                                 }
                             }
