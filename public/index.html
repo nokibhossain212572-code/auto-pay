@@ -5438,8 +5438,32 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     var summaryText = '৳' + fmtBDT(creditedAmount) + ' confirmed by Servcul for ' + resultPlayerName + '.';
                     if (sumEl) sumEl.textContent = summaryText;
                     setWithdrawResultState(true, summaryText);
-                    // Close the processing sheet first so the success overlay is always topmost and visible.
+                    // Close the processing sheet, then re-open the receipt as the final UI action.
+                    // Some mobile WebViews repaint the modal stack after async wallet refreshes;
+                    // showing the receipt here prevents that repaint from swallowing the first popup.
                     closeModal('modalWithdrawFlow');
+                    try {
+                        var finalReceipt = document.getElementById('transactionSuccessOverlay');
+                        if (finalReceipt) {
+                            if (finalReceipt.parentNode !== document.body) document.body.appendChild(finalReceipt);
+                            var finalAmount = document.getElementById('txSuccessAmount');
+                            var finalTitle = document.getElementById('txSuccessTitle');
+                            if (finalTitle) finalTitle.textContent = 'WITHDRAW SUCCESSFUL';
+                            if (finalAmount) finalAmount.textContent = '৳ ' + creditedAmount.toLocaleString('en-US', {minimumFractionDigits:2,maximumFractionDigits:2});
+                            if (typeof window.showTransactionSuccess === 'function') window.showTransactionSuccess('withdraw', creditedAmount);
+                            finalReceipt.style.setProperty('position','fixed','important');
+                            finalReceipt.style.setProperty('inset','0','important');
+                            finalReceipt.style.setProperty('display','flex','important');
+                            finalReceipt.style.setProperty('visibility','visible','important');
+                            finalReceipt.style.setProperty('opacity','1','important');
+                            finalReceipt.style.setProperty('pointer-events','auto','important');
+                            finalReceipt.style.setProperty('z-index','2147483647','important');
+                            finalReceipt.classList.add('show');
+                            finalReceipt.setAttribute('aria-hidden','false');
+                        }
+                    } catch (receiptDisplayError) {
+                        console.error('Unable to display confirmed withdrawal receipt:', receiptDisplayError);
+                    }
                 } catch (error) {
                     if (error.status === 400 || error.status === 422 || (error.data && ['failed','rejected'].includes(String(error.data.status || '').toLowerCase()))) CashdeskBotAPI.clearIdempotencyKey('payout');
                     var payoutStatus = error && error.data ? String(error.data.status || '').toLowerCase() : '';
@@ -7345,7 +7369,7 @@ function showTransactionSuccess(type, amount) {
   var successWrap=card.querySelector('.tx-check-wrap');
   if(successWrap){successWrap.style.background='radial-gradient(circle,#d9fff4 0 52%,#8cebd2 53% 100%)';successWrap.style.boxShadow='0 0 0 8px rgba(45,212,191,.10),0 0 40px rgba(45,212,191,.35)';}
   if(overlay.parentNode!==document.body)document.body.appendChild(overlay);overlay.style.setProperty('position','fixed','important');overlay.style.setProperty('inset','0','important');overlay.style.setProperty('display','flex','important');overlay.style.setProperty('z-index','2147483647','important');overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');
-  transactionSuccessTimer=setTimeout(closeTransactionSuccess,6500);
+  transactionSuccessTimer=setTimeout(closeTransactionSuccess,12000);
 }
 window.showTransactionSuccess = showTransactionSuccess;
 function showTransactionFailure(type, message) {
