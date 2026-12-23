@@ -5356,9 +5356,16 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     var txnValue=result.transactionId||result.transaction_id||result.reference||result.ref||'',txnRow=document.getElementById('wdReceiptTxnRow'),txnEl=document.getElementById('wdReceiptTxnId');
                     if(txnEl)txnEl.textContent=txnValue; if(txnRow)txnRow.classList.toggle('hidden',!txnValue);
                     var cashdeskEl=document.getElementById('wdReceiptCashdesk'); if(cashdeskEl)cashdeskEl.textContent=((state.apiConfig&&state.apiConfig.city)||'Cashdesk')+' · '+((state.apiConfig&&state.apiConfig.street)||'');
-                    // Keep the idempotency reference until the confirmed wallet snapshot is rendered.
-                    // Refresh the authoritative wallet snapshot so balance AND transaction history
-                    // reflect the confirmed payout from the server.
+                    // The API has already committed the confirmed payout to this user's wallet.
+                    // Apply its returned balance and show the receipt immediately; a slow wallet
+                    // refresh must never hide or delay the success amount/popup.
+                    var responseBalance = Number(result.balance);
+                    if (Number.isFinite(responseBalance) && responseBalance >= 0) state.balanceBDT = responseBalance;
+                    saveState();
+                    renderDashboard();
+                    closeModal('modalWithdrawFlow');
+                    showTransactionSuccess('withdraw', creditedAmount);
+                    // Refresh the authoritative wallet snapshot in the background path below.
                     try {
                         await refreshWalletFromServer();
                         var snapshot = await CashdeskBotAPI.wallet();
@@ -5402,7 +5409,6 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     setWithdrawResultState(true, summaryText);
                     // Close the processing sheet first so the success overlay is always topmost and visible.
                     closeModal('modalWithdrawFlow');
-                    showTransactionSuccess('withdraw', creditedAmount);
                 } catch (error) {
                     if (error.status === 400 || error.status === 422 || (error.data && ['failed','rejected'].includes(String(error.data.status || '').toLowerCase()))) CashdeskBotAPI.clearIdempotencyKey('payout');
                     var payoutStatus = error && error.data ? String(error.data.status || '').toLowerCase() : '';
@@ -7283,7 +7289,7 @@ function showTransactionSuccess(type, amount) {
   var title=document.getElementById('txSuccessTitle');
   var amountEl=document.getElementById('txSuccessAmount');
   var confetti=document.getElementById('txConfetti');
-  if(!overlay||!card||!title||!amountEl||!confetti)return;
+  if(!overlay||!card||!title||!amountEl)return;
   if(transactionSuccessTimer)clearTimeout(transactionSuccessTimer);
   var isWithdraw=type==='withdraw';
   title.textContent=isWithdraw?'WITHDRAW SUCCESSFUL':'TRANSACTION SUCCESSFUL';
@@ -7296,9 +7302,11 @@ function showTransactionSuccess(type, amount) {
   badge.textContent='COMPANY CONFIRMED';
   if(amount===null||amount===undefined||amount==='')amountEl.textContent='Confirmed by company';
   else {var n=Number(amount);amountEl.textContent='৳ '+(Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):String(amount));}
-  confetti.innerHTML='';
-  var colors=['#2dd4bf','#5eead4','#60a5fa','#a78bfa','#facc15','#ffffff'];
-  for(var i=0;i<30;i++){var piece=document.createElement('i');piece.style.left=(Math.random()*100)+'%';piece.style.background=colors[i%colors.length];piece.style.animationDelay=(Math.random()*.35)+'s';piece.style.setProperty('--tx-drift',((Math.random()-.5)*130)+'px');confetti.appendChild(piece);}
+  if(confetti){
+    confetti.innerHTML='';
+    var colors=['#2dd4bf','#5eead4','#60a5fa','#a78bfa','#facc15','#ffffff'];
+    for(var i=0;i<30;i++){var piece=document.createElement('i');piece.style.left=(Math.random()*100)+'%';piece.style.background=colors[i%colors.length];piece.style.animationDelay=(Math.random()*.35)+'s';piece.style.setProperty('--tx-drift',((Math.random()-.5)*130)+'px');confetti.appendChild(piece);}
+  }
   overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');
   transactionSuccessTimer=setTimeout(closeTransactionSuccess,3200);
 }
