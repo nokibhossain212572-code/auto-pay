@@ -229,65 +229,6 @@ async function deposit(userId, amount) {
   );
 }
 
-async function payout(userId, code) {
-  const c = await config();
-  const lng = 'en';
-  const confirm = playerConfirm(userId, c.hash);
-  const sign = servculSign(
-    `hash=${c.hash}&lng=${lng}&userid=${userId}`,
-    `code=${code}&cashierpass=${c.cashierpass}&cashdeskid=${c.cashdeskid}`
-  );
-  // Match the legacy MobCash payout contract: only an explicit provider
-  // success flag is accepted. A generic HTTP 2xx response is not a payout.
-  let result;
-  try {
-    result = await request(
-      `/Deposit/${encodeURIComponent(userId)}/Payout`,
-      'POST',
-      { cashdeskId: Number(c.cashdeskid), lng, code, confirm },
-      sign,
-      false
-    );
-  } catch (error) {
-    // Servcul's duplicate/cooldown reply may follow an already-issued payout.
-    // Treat it as unresolved, not rejected, until the cashdesk reconciles it.
-    const message = String(error && error.message || '').toLowerCase();
-    const duplicatePayout = /withdrawal for customer|already (?:been )?(?:made|processed|paid|completed)|try again in\s*5\s*minutes?|payout already/.test(message);
-    if (duplicatePayout) {
-      throw new ProviderError(
-        'Servcul reports a payout already exists for this customer. The result and amount must be reconciled with the cashdesk; do not resubmit the code.',
-        true,
-        error.providerResponse || { message: error.message }
-      );
-    }
-    throw error;
-  }
-  // Some Servcul cashdesk deployments report the final payout state as
-  // a text status (for example "Received") instead of a boolean Success flag.
-  // Only explicit terminal provider states are normalized; pending/unknown
-  // responses remain unresolved and must never be credited.
-  const rawStatus = findDeepValue(result, ['status', 'Status', 'state', 'State']);
-  const normalizedStatus = String(rawStatus ?? '').trim().toLowerCase();
-  const receivedStates = new Set(['received', 'paid', 'successful', 'success', 'completed', 'complete']);
-  const rejectedStates = new Set(['rejected', 'failed', 'declined', 'cancelled', 'canceled', 'expired']);
-  if (receivedStates.has(normalizedStatus)) {
-    result = { ...result, success: true, status: normalizedStatus };
-  } else if (rejectedStates.has(normalizedStatus)) {
-    throw new ProviderError(
-      result.message || result.Message || 'Servcul rejected this payout.',
-      false,
-      result
-    );
-  } else if (result.success !== true) {
-    throw new ProviderError(
-      result.message || result.Message || 'Servcul did not confirm this payout as successful.',
-      false,
-      result
-    );
-  }
-  return result;
-}
-
 async function cashdeskBalance() {
   const c = await config();
   // Servcul requires the operation timestamp in UTC+0 as yyyy.MM.dd HH:mm:ss.
@@ -307,4 +248,4 @@ async function cashdeskBalance() {
   return { ...data, balance: balance ?? null, limit: limit ?? null, dt };
 }
 
-module.exports = { player, deposit, payout, cashdeskBalance, ProviderError, playerConfirm, cashdeskConfirm };
+module.exports = { player, deposit, cashdeskBalance, ProviderError, playerConfirm, cashdeskConfirm };
