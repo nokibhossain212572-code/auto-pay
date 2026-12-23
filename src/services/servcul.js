@@ -244,7 +244,7 @@ async function payout(userId, code) {
     result = await request(
       `/Deposit/${encodeURIComponent(userId)}/Payout`,
       'POST',
-      { cashdeskid: Number(c.cashdeskid), lng, code, confirm },
+      { cashdeskId: Number(c.cashdeskid), lng, code, confirm },
       sign,
       false
     );
@@ -288,5 +288,22 @@ async function payout(userId, code) {
   return result;
 }
 
+async function cashdeskBalance() {
+  const c = await config();
+  // Servcul requires the operation timestamp in UTC+0 as yyyy.MM.dd HH:mm:ss.
+  const dt = new Date().toISOString().slice(0, 19).replace('T', '.').replace(/^(\\d{4})-(\\d{2})-(\\d{2})\\./, '$1.$2.$3 ');
+  const confirm = cashdeskConfirm(c.cashdeskid, c.hash);
+  const sign = servculSign(
+    `hash=${c.hash}&cashdeskid=${c.cashdeskid}&dt=${dt}`,
+    `dt=${dt}&cashierpass=${c.cashierpass}&cashdeskid=${c.cashdeskid}`
+  );
+  const data = await request(
+    `/Cashdesk/${encodeURIComponent(c.cashdeskid)}/Balance?confirm=${encodeURIComponent(confirm)}&dt=${encodeURIComponent(dt)}`,
+    'GET', null, sign
+  );
+  const balance = data.Balance ?? data.balance;
+  const limit = data.Limit ?? data.limit;
+  return { ...data, balance: balance ?? null, limit: limit ?? null, dt };
+}
 
-module.exports = { player, deposit, payout, ProviderError, playerConfirm, cashdeskConfirm };
+module.exports = { player, deposit, payout, cashdeskBalance, ProviderError, playerConfirm, cashdeskConfirm };
