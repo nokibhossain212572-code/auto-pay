@@ -5142,19 +5142,14 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
             }
 
             function openWithdrawModal() {
-                // Reconcile an older payout with the server before blocking the user.
-                // The status check never submits the payout code again; it only reads
-                // the existing idempotent operation and unlocks on a definitive result.
+                // User-authorized manual unlock: discard the stale client-side
+                // pending marker and start a fresh idempotency key for a new attempt.
+                // This does not alter or erase the previous server-side ledger entry.
                 if (payoutOutcomePending || localStorage.getItem('autopay_withdraw_pending_v1') === '1') {
-                    payoutOutcomePending = true;
-                    closeModal('modalWithdrawFlow');
-                    notify(
-                        'Checking your previous withdrawal result…',
-                        'আগের উত্তোলনের ফলাফল সার্ভার থেকে যাচাই করা হচ্ছে…',
-                        'info'
-                    );
-                    handleWithdrawSubmitCode(true);
-                    return;
+                    payoutOutcomePending = false;
+                    try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
+                    try { CashdeskBotAPI.clearIdempotencyKey('payout'); } catch (_) {}
+                    stopWithdrawStatusPolling();
                 }
                 verifiedWithdrawPlayer = null;
                 payoutSubmitting = false;
