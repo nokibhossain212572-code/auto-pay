@@ -5425,60 +5425,8 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     var summaryText = '৳' + fmtBDT(creditedAmount) + ' confirmed by Servcul for ' + resultPlayerName + '.';
                     if (sumEl) sumEl.textContent = summaryText;
                     setWithdrawResultState(true, summaryText);
-                    // Close the processing sheet and show a standalone receipt layer.
-                    // This layer is independent of the legacy CSS/modal stack and is created
-                    // only inside the API-confirmed successful-credit branch.
-                    closeModal('modalWithdrawFlow');
-                    try {
-                        var receiptId = 'autoPayConfirmedWithdrawReceipt';
-                        var receipt = document.getElementById(receiptId);
-                        if (!receipt) {
-                            receipt = document.createElement('div');
-                            receipt.id = receiptId;
-                            receipt.setAttribute('role','dialog');
-                            receipt.setAttribute('aria-modal','true');
-                            receipt.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,9,24,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);';
-                            var receiptCard = document.createElement('div');
-                            receiptCard.style.cssText = 'width:min(100%,360px);box-sizing:border-box;padding:30px 22px 24px;border-radius:26px;text-align:center;color:#eef6ff;background:linear-gradient(155deg,#142b49,#0b1930 58%,#101f3b);border:1px solid rgba(45,212,191,.45);box-shadow:0 25px 80px rgba(0,0,0,.55);font-family:Arial,sans-serif;';
-                            var receiptIcon = document.createElement('div');
-                            receiptIcon.textContent = '✓';
-                            receiptIcon.style.cssText = 'width:76px;height:76px;margin:0 auto 18px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#35e6b5,#079b83);color:#062c2a;font-size:46px;font-weight:800;box-shadow:0 0 0 9px rgba(45,212,191,.12);';
-                            var receiptTitle = document.createElement('div');
-                            receiptTitle.textContent = 'WITHDRAW SUCCESSFUL';
-                            receiptTitle.style.cssText = 'font-size:21px;font-weight:800;letter-spacing:.5px;margin-bottom:10px;';
-                            var receiptCaption = document.createElement('div');
-                            receiptCaption.textContent = 'টাকা সফলভাবে আপনার ওয়ালেটে রিসিভ হয়েছে';
-                            receiptCaption.style.cssText = 'font-size:14px;line-height:1.6;color:#b9c9dc;margin-bottom:22px;';
-                            var receiptLabel = document.createElement('div');
-                            receiptLabel.textContent = 'RECEIVED AMOUNT · রিসিভ করা টাকা';
-                            receiptLabel.style.cssText = 'font-size:11px;letter-spacing:1px;color:#9fb3ca;margin-bottom:8px;';
-                            var receiptAmount = document.createElement('div');
-                            receiptAmount.id = 'autoPayConfirmedWithdrawAmount';
-                            receiptAmount.style.cssText = 'font-size:32px;font-weight:900;color:#5eead4;margin-bottom:24px;overflow-wrap:anywhere;';
-                            var receiptDone = document.createElement('button');
-                            receiptDone.type = 'button';
-                            receiptDone.textContent = 'Done ✓';
-                            receiptDone.style.cssText = 'width:100%;padding:13px 18px;border:0;border-radius:13px;background:#2dd4bf;color:#062c2a;font-size:15px;font-weight:800;';
-                            receiptDone.addEventListener('click',function(){var el=document.getElementById(receiptId);if(el)el.remove();});
-                            receiptCard.appendChild(receiptIcon);
-                            receiptCard.appendChild(receiptTitle);
-                            receiptCard.appendChild(receiptCaption);
-                            receiptCard.appendChild(receiptLabel);
-                            receiptCard.appendChild(receiptAmount);
-                            receiptCard.appendChild(receiptDone);
-                            receipt.appendChild(receiptCard);
-                            document.body.appendChild(receipt);
-                        }
-                        var receiptAmountEl = document.getElementById('autoPayConfirmedWithdrawAmount');
-                        if (receiptAmountEl) receiptAmountEl.textContent = '৳ ' + creditedAmount.toLocaleString('en-US', {minimumFractionDigits:2,maximumFractionDigits:2});
-                        receipt.style.display = 'flex';
-                        receipt.style.visibility = 'visible';
-                        receipt.style.opacity = '1';
-                        clearTimeout(window.autoPayWithdrawReceiptTimer);
-                        window.autoPayWithdrawReceiptTimer = setTimeout(function(){var el=document.getElementById(receiptId);if(el)el.remove();},12000);
-                    } catch (receiptDisplayError) {
-                        console.error('Unable to display confirmed withdrawal receipt:', receiptDisplayError);
-                    }
+                    // The standard MobCash-style transaction success popup above is the only receipt layer.
+
                 } catch (error) {
                     if (error.status === 400 || error.status === 422 || (error.data && ['failed','rejected'].includes(String(error.data.status || '').toLowerCase()))) CashdeskBotAPI.clearIdempotencyKey('payout');
                     var payoutStatus = error && error.data ? String(error.data.status || '').toLowerCase() : '';
