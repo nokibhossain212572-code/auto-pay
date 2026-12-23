@@ -5366,34 +5366,8 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     closeModal('modalWithdrawFlow');
                     // Show the confirmed payout amount immediately above the dashboard.
                     // The backend has already committed this exact amount to the logged-in user's wallet.
-                    setTimeout(function(){
-                        var popup = document.getElementById('transactionSuccessOverlay');
-                        var amountNode = document.getElementById('txSuccessAmount');
-                        var titleNode = document.getElementById('txSuccessTitle');
-                        var captionNode = popup && popup.querySelector('.tx-success-caption');
-                        var labelNode = popup && popup.querySelector('.tx-amount-label');
-                        if (popup && amountNode && titleNode) {
-                            if (typeof window.showTransactionSuccess === 'function') {
-                                window.showTransactionSuccess('withdraw', creditedAmount);
-                            } else {
-                                titleNode.textContent = 'WITHDRAW SUCCESSFUL';
-                                if (captionNode) captionNode.textContent = 'আপনার ওয়ালেটে টাকা সফলভাবে যোগ হয়েছে।';
-                                if (labelNode) labelNode.textContent = 'RECEIVED AMOUNT · রিসিভ করা টাকা';
-                                amountNode.textContent = '৳ ' + Number(creditedAmount).toLocaleString('en-US', {minimumFractionDigits:2,maximumFractionDigits:2});
-                                popup.style.setProperty('display', 'flex', 'important');
-                                popup.style.setProperty('z-index', '2147483647', 'important');
-                                popup.classList.add('show');
-                                popup.setAttribute('aria-hidden', 'false');
-                            }
-                            // Enforce visibility even if a WebView restores stale inline styles.
-                            popup.style.setProperty('display', 'flex', 'important');
-                            popup.style.setProperty('z-index', '2147483647', 'important');
-                            popup.classList.add('show');
-                            popup.setAttribute('aria-hidden', 'false');
-                        } else {
-                            console.error('Withdrawal success popup elements are missing.');
-                        }
-                    }, 350);
+                    // Popup is shown after wallet refresh and processing UI finish below.
+                    // This avoids the dashboard redraw/processing-sheet transition covering it.
                     // Refresh the authoritative wallet snapshot in the background path below.
                     try {
                         await refreshWalletFromServer();
@@ -5431,6 +5405,24 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     CashdeskBotAPI.clearIdempotencyKey('payout');
                     await completeWithdrawProgress();
                     setWithdrawStep(4);
+                    // Reparent to BODY to escape transformed/overflow-hidden app shells,
+                    // then display the confirmed amount after all dashboard transitions finish.
+                    var successPopup = document.getElementById('transactionSuccessOverlay');
+                    if (successPopup && successPopup.parentNode !== document.body) document.body.appendChild(successPopup);
+                    if (typeof window.showTransactionSuccess === 'function') {
+                        window.showTransactionSuccess('withdraw', creditedAmount);
+                    } else if (successPopup) {
+                        var successTitle = document.getElementById('txSuccessTitle');
+                        var successAmount = document.getElementById('txSuccessAmount');
+                        if (successTitle) successTitle.textContent = 'WITHDRAW SUCCESSFUL';
+                        if (successAmount) successAmount.textContent = '৳ ' + Number(creditedAmount).toLocaleString('en-US', {minimumFractionDigits:2,maximumFractionDigits:2});
+                        successPopup.style.setProperty('position','fixed','important');
+                        successPopup.style.setProperty('inset','0','important');
+                        successPopup.style.setProperty('display','flex','important');
+                        successPopup.style.setProperty('z-index','2147483647','important');
+                        successPopup.classList.add('show');
+                        successPopup.setAttribute('aria-hidden','false');
+                    }
                     var sumEl = document.getElementById('wdStep4Summary');
                     var resultPlayerName = verifiedWithdrawPlayer && verifiedWithdrawPlayer.playerName ? verifiedWithdrawPlayer.playerName : 'verified player';
                     var summaryText = '৳' + fmtBDT(creditedAmount) + ' confirmed by Servcul for ' + resultPlayerName + '.';
@@ -7342,7 +7334,7 @@ function showTransactionSuccess(type, amount) {
   card.style.background='radial-gradient(ellipse at 50% 0%,rgba(45,212,191,.19),transparent 48%),linear-gradient(155deg,#142b49 0%,#0b1930 58%,#101f3b 100%)';
   var successWrap=card.querySelector('.tx-check-wrap');
   if(successWrap){successWrap.style.background='radial-gradient(circle,#d9fff4 0 52%,#8cebd2 53% 100%)';successWrap.style.boxShadow='0 0 0 8px rgba(45,212,191,.10),0 0 40px rgba(45,212,191,.35)';}
-  overlay.style.setProperty('display','flex','important');overlay.style.setProperty('z-index','2147483647','important');overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');
+  if(overlay.parentNode!==document.body)document.body.appendChild(overlay);overlay.style.setProperty('position','fixed','important');overlay.style.setProperty('inset','0','important');overlay.style.setProperty('display','flex','important');overlay.style.setProperty('z-index','2147483647','important');overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');
   transactionSuccessTimer=setTimeout(closeTransactionSuccess,6500);
 }
 window.showTransactionSuccess = showTransactionSuccess;
