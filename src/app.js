@@ -98,7 +98,7 @@ app.get('/api/app-config', async (_req, res, next) => {
     );
     const config = {
       branding: { appName: 'AUTO PAY PRO', appVersion: '1.0.0' },
-      platformLimits: { minDeposit: 50, maxWithdrawal: 100000, feePercent: 0 },
+      platformLimits: { minDeposit: 50, feePercent: 0 },
       maintenance: { enabled: false, message: '' },
       managerContact: { enabled: true, username: 'autopay_manager', title: 'Contact Our Manager', button_text: 'Contact Our Manager' },
       notices: [],
@@ -134,7 +134,6 @@ app.get('/api/app-config', async (_req, res, next) => {
         config.features[key] = enabled;
         // Translate the Admin Panel's original feature labels to the Mini App's
         // public service switches without changing the saved admin keys.
-        if (key === 'instantWithdraw') config.features.withdraw = enabled;
         if (key === 'cashOut') config.features.cash_out = enabled;
         // autoDeposit controls server-side automatic SMS credit only; it must not hide the Add Balance request UI.
         if (key === 'referralBonus') config.features.referral = enabled;
@@ -151,10 +150,8 @@ app.get('/api/app-config', async (_req, res, next) => {
 
       if (row.kind === 'app_settings' && row.content_key === 'platform_limits') {
         const minDeposit = Number(payload.minDeposit);
-        const maxWithdrawal = Number(payload.maxWithdrawal);
         const feePercent = Number(payload.feePercent);
         if (Number.isFinite(minDeposit) && minDeposit >= 0 && minDeposit <= 1000000) config.platformLimits.minDeposit = minDeposit;
-        if (Number.isFinite(maxWithdrawal) && maxWithdrawal > 0 && maxWithdrawal <= 10000000) config.platformLimits.maxWithdrawal = maxWithdrawal;
         if (Number.isFinite(feePercent) && feePercent >= 0 && feePercent <= 100) config.platformLimits.feePercent = feePercent;
         continue;
       }
@@ -268,7 +265,7 @@ app.get('/api/app-config', async (_req, res, next) => {
     );
     const config = {
       branding: { appName: 'AUTO PAY PRO', appVersion: '1.0.0' },
-      platformLimits: { minDeposit: 50, maxWithdrawal: 100000, feePercent: 0 },
+      platformLimits: { minDeposit: 50, feePercent: 0 },
       maintenance: { enabled: false, message: '' },
       managerContact: { enabled: true, username: 'autopay_manager', title: 'Contact Our Manager', button_text: 'Contact Our Manager' },
       notices: [],
@@ -304,7 +301,6 @@ app.get('/api/app-config', async (_req, res, next) => {
         config.features[key] = enabled;
         // Translate the Admin Panel's original feature labels to the Mini App's
         // public service switches without changing the saved admin keys.
-        if (key === 'instantWithdraw') config.features.withdraw = enabled;
         if (key === 'cashOut') config.features.cash_out = enabled;
         // autoDeposit controls server-side automatic SMS credit only; it must not hide the Add Balance request UI.
         if (key === 'referralBonus') config.features.referral = enabled;
@@ -321,10 +317,8 @@ app.get('/api/app-config', async (_req, res, next) => {
 
       if (row.kind === 'app_settings' && row.content_key === 'platform_limits') {
         const minDeposit = Number(payload.minDeposit);
-        const maxWithdrawal = Number(payload.maxWithdrawal);
         const feePercent = Number(payload.feePercent);
         if (Number.isFinite(minDeposit) && minDeposit >= 0 && minDeposit <= 1000000) config.platformLimits.minDeposit = minDeposit;
-        if (Number.isFinite(maxWithdrawal) && maxWithdrawal > 0 && maxWithdrawal <= 10000000) config.platformLimits.maxWithdrawal = maxWithdrawal;
         if (Number.isFinite(feePercent) && feePercent >= 0 && feePercent <= 100) config.platformLimits.feePercent = feePercent;
         continue;
       }
