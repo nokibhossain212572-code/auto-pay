@@ -1066,6 +1066,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
 @keyframes txConfettiFall{0%{opacity:0;transform:translate3d(0,-8px,0) rotate(0)}12%{opacity:1}100%{opacity:0;transform:translate3d(var(--tx-drift,20px),360px,0) rotate(620deg)}}
 @media(prefers-reduced-motion:reduce){.tx-success-overlay.show,.tx-success-card,.tx-check-wrap,.tx-confetti i,.tx-success-glow{animation:none!important}}
 </style>
+    <!-- Auto Pay PRO withdrawal flow parity build -->
 </head>
 <body class="min-h-screen page-backdrop-light dark:page-backdrop-dark text-zinc-900 dark:text-[#F1F5F9] flex justify-center items-start sm:items-center sm:py-5 transition-colors duration-200">
 
@@ -5348,7 +5349,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     var txnValue=result.transactionId||result.transaction_id||result.reference||result.ref||'',txnRow=document.getElementById('wdReceiptTxnRow'),txnEl=document.getElementById('wdReceiptTxnId');
                     if(txnEl)txnEl.textContent=txnValue; if(txnRow)txnRow.classList.toggle('hidden',!txnValue);
                     var cashdeskEl=document.getElementById('wdReceiptCashdesk'); if(cashdeskEl)cashdeskEl.textContent=((state.apiConfig&&state.apiConfig.city)||'Cashdesk')+' · '+((state.apiConfig&&state.apiConfig.street)||'');
-                    CashdeskBotAPI.clearIdempotencyKey('payout');
+                    // Keep the idempotency reference until the confirmed wallet snapshot is rendered.
                     // Refresh the authoritative wallet snapshot so balance AND transaction history
                     // reflect the confirmed payout from the server.
                     try {
@@ -5384,6 +5385,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     }
                     saveState();
                     renderDashboard();
+                    CashdeskBotAPI.clearIdempotencyKey('payout');
                     await completeWithdrawProgress();
                     setWithdrawStep(4);
                     var sumEl = document.getElementById('wdStep4Summary');
@@ -5391,9 +5393,9 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     var summaryText = '৳' + fmtBDT(creditedAmount) + ' confirmed by Servcul for ' + resultPlayerName + '.';
                     if (sumEl) sumEl.textContent = summaryText;
                     setWithdrawResultState(true, summaryText);
-                    showTransactionSuccess('withdraw', creditedAmount);
-                    // Close processing modal immediately after server-confirmed success and wallet refresh.
+                    // Close the processing sheet first so the success overlay is always topmost and visible.
                     closeModal('modalWithdrawFlow');
+                    showTransactionSuccess('withdraw', creditedAmount);
                 } catch (error) {
                     if (error.status === 400 || error.status === 422 || (error.data && ['failed','rejected'].includes(String(error.data.status || '').toLowerCase()))) CashdeskBotAPI.clearIdempotencyKey('payout');
                     var payoutStatus = error && error.data ? String(error.data.status || '').toLowerCase() : '';
@@ -7274,11 +7276,15 @@ function showTransactionSuccess(type, amount) {
   var confetti=document.getElementById('txConfetti');
   if(!overlay||!card||!title||!amountEl||!confetti)return;
   if(transactionSuccessTimer)clearTimeout(transactionSuccessTimer);
-  title.textContent=type==='withdraw'?'WITHDRAW SUCCESSFUL':'TRANSACTION SUCCESSFUL';
+  var isWithdraw=type==='withdraw';
+  title.textContent=isWithdraw?'WITHDRAW SUCCESSFUL':'TRANSACTION SUCCESSFUL';
   var caption=card.querySelector('.tx-success-caption');
-  if(caption)caption.textContent=type==='withdraw'?'Your payout has been confirmed by the company.':'Your transaction has been confirmed.';
+  var label=card.querySelector('.tx-amount-label');
+  if(caption)caption.textContent=isWithdraw?'Your payout has been confirmed by the company.':'Your transaction has been confirmed.';
+  if(label)label.textContent='TRANSACTION AMOUNT';
   var badge=card.querySelector('.tx-premium-badge');
-  if(badge)badge.remove();
+  if(!badge){badge=document.createElement('div');badge.className='tx-premium-badge';card.insertBefore(badge,title);}
+  badge.textContent='COMPANY CONFIRMED';
   if(amount===null||amount===undefined||amount==='')amountEl.textContent='Confirmed by company';
   else {var n=Number(amount);amountEl.textContent='৳ '+(Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):String(amount));}
   confetti.innerHTML='';
