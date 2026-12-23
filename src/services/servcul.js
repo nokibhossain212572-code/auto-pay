@@ -111,7 +111,6 @@ function cashdeskConfirm(cashdeskId, hash) {
 }
 
 
-// Servcul responses may wrap payout fields in several nested JSON envelopes.
 function findDeepValue(root, keys) {
   const queue = [root];
   const seen = new Set();
