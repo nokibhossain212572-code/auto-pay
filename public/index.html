@@ -2481,6 +2481,17 @@ html.dark .ap-copy-full-btn{background:#2563eb}
       animation: pulseRing 1.4s infinite;
     }
   
+
+/* Compact recovery view: keep an unresolved payout safe without trapping the user in the large animation. */
+#modalWithdrawFlow #wdPanel3:has(#wdPendingActions:not(.hidden))>div:first-child{padding:14px!important;gap:10px!important;box-shadow:none!important}
+#modalWithdrawFlow #wdPanel3:has(#wdPendingActions:not(.hidden))>div:first-child>.px-1{display:none!important}
+#modalWithdrawFlow #wdPanel3:has(#wdPendingActions:not(.hidden)) #wdProgressMessage{font-size:13px!important;color:#475569!important;margin-top:5px}
+#modalWithdrawFlow #wdPanel3:has(#wdPendingActions:not(.hidden)) #wdPendingActions{display:flex!important;flex-direction:column;gap:10px!important}
+#modalWithdrawFlow #wdPanel3:has(#wdPendingActions:not(.hidden)) #wdPendingMessage{background:#fffaf0!important;border:1px solid #f1d89a!important;border-radius:14px!important;padding:12px!important;color:#79552b!important;font-size:13px!important;line-height:1.55!important}
+#modalWithdrawFlow #wdPanel3:has(#wdPendingActions:not(.hidden)) #btnWdSafeReset{display:none!important}
+#modalWithdrawFlow #wdPanel3:has(#wdPendingActions:not(.hidden)) #btnWdCheckResult,
+#modalWithdrawFlow #wdPanel3:has(#wdPendingActions:not(.hidden)) #btnWdReturnWallet{min-height:44px!important;border-radius:14px!important}
+
 /* Uploaded index (1).html visual system — scoped to Withdraw only */
 #modalWithdrawFlow .center-modal-panel{background:rgba(255,255,255,.96)!important;backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.9)!important;border-radius:24px!important;box-shadow:0 24px 60px -15px rgba(15,23,42,.22),0 8px 24px -8px rgba(37,99,235,.14)!important;max-width:408px!important}
 #modalWithdrawFlow .center-modal-panel>div:first-child{border-radius:24px!important}
@@ -2895,16 +2906,16 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
         </div>
         <div id="wdPendingActions" class="hidden space-y-2">
           <p id="wdPendingMessage" class="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 p-3 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
-            Pending means Servcul has not confirmed the final result. Do not submit the same code again. Check the Cashdesk before starting a new attempt.
+            আগের উত্তোলনের চূড়ান্ত ফলাফল এখনো নিশ্চিত হয়নি। একই কোড আবার দেবেন না। ফলাফল যাচাই করুন অথবা ওয়ালেটে ফিরে যান।
           </p>
           <button id="btnWdCheckResult" type="button" class="w-full py-3 px-4 rounded-2xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-400/15 dark:hover:bg-amber-400/25 text-amber-900 dark:text-amber-200 border border-amber-300/70 dark:border-amber-400/25 font-bold text-sm transition-colors">
-            Check Previous Payout Result · আগের ফলাফল যাচাই করুন
+            Check Result · ফলাফল যাচাই করুন
           </button>
           <button id="btnWdSafeReset" type="button" class="w-full py-3 px-4 rounded-2xl bg-white dark:bg-[#17253E] text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 font-bold text-xs">
             Cashdesk confirms NOT paid · নতুন চেষ্টা শুরু
           </button>
           <button id="btnWdReturnWallet" type="button" class="w-full py-3 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 font-bold text-sm">
-            Return to Wallet · ওয়ালেটে ফিরে যান
+            Back to Wallet · ওয়ালেটে ফিরুন
           </button>
         </div>
       </div>
