@@ -64,7 +64,7 @@ The Cloudflare Worker runs idempotent `servcul_operations`, admin content, Add B
 - Servcul credentials exist only in backend environment variables. Never expose them to browser JavaScript.
 - A Servcul player deposit reserves Mini App wallet funds before the provider call; it finalizes only after explicit `success: true`.
 - Network timeouts, 5xx responses, malformed success responses, or database-finalization errors during Servcul deposits are treated as unknown outcomes. Funds are not automatically released; reconcile with Servcul before any manual action.
-- bKash/Nagad Add Funds verification and bKash/Nagad Cash Out disbursement are not implemented by the Servcul API. The legacy Mini App wallet deposit endpoint is disabled, and Servcul payout must not be used to approve a bKash/Nagad cash-out.
+- bKash/Nagad Add Funds verification and Cash Out disbursement are separate from the Servcul player-deposit API. Cash Out requests use the dedicated manual admin-review flow.
 - The supplied API notes did not explain how `login` is used, so it is not included in request signatures.
 - This backend is an integration starter, not a claim of live verification. Before public-money launch, confirm every signature/confirm field and response shape with Servcul, add provider transaction reconciliation/webhooks if available, and run end-to-end tests with a test cashdesk.
 
