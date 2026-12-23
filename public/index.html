@@ -2825,7 +2825,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
           </ul>
         </div>
         <div id="wdPendingActions" class="hidden space-y-2">
-          <p class="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 p-3 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+          <p id="wdPendingMessage" class="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 p-3 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
             Pending means Servcul has not confirmed the final result. Do not submit the same code again. Check the Cashdesk before starting a new attempt.
           </p>
           <button id="btnWdCheckResult" type="button" class="w-full py-3 px-4 rounded-2xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-400/15 dark:hover:bg-amber-400/25 text-amber-900 dark:text-amber-200 border border-amber-300/70 dark:border-amber-400/25 font-bold text-sm transition-colors">
@@ -2833,6 +2833,9 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
           </button>
           <button id="btnWdSafeReset" type="button" class="w-full py-3 px-4 rounded-2xl bg-white dark:bg-[#17253E] text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 font-bold text-xs">
             Cashdesk confirms NOT paid · নতুন চেষ্টা শুরু
+          </button>
+          <button id="btnWdReturnWallet" type="button" class="w-full py-3 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 font-bold text-sm">
+            Return to Wallet · ওয়ালেটে ফিরে যান
           </button>
         </div>
       </div>
@@ -5217,6 +5220,11 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                         if (checkResultBtn) { checkResultBtn.classList.remove('hidden'); checkResultBtn.disabled = false; checkResultBtn.textContent = 'Check Previous Payout Result · আগের ফলাফল যাচাই করুন'; }
                         var pendingActions = document.getElementById('wdPendingActions'); if (pendingActions) pendingActions.classList.remove('hidden');
                         scheduleWithdrawStatusPolling();
+                        if (withdrawStatusPollAttempts >= 12) {
+                            var pendingMessage = document.getElementById('wdPendingMessage');
+                            if (pendingMessage) pendingMessage.textContent = 'Automatic checks have paused after 1 minute. The payout is still pending confirmation. You may return to Wallet safely; this does not cancel or resubmit the payout. Check the Cashdesk before any new attempt.';
+                            if (checkResultBtn) checkResultBtn.textContent = 'Check Result Manually · ফলাফল আবার যাচাই করুন';
+                        }
                         notify('Payout is still being reconciled. Do not submit this code again.', 'পেআউটের ফলাফল যাচাই চলছে। একই কোড আবার জমা দেবেন না।', 'error');
                         return;
                     }
@@ -6740,6 +6748,12 @@ function renderHistoryBody(bodyEl) {
                 if(btnWdClearId)btnWdClearId.addEventListener('click',function(){if(wdIdInp){wdIdInp.value='';wdIdInp.focus();}verifiedWithdrawPlayer=null;});
                 if(btnWdClearCode)btnWdClearCode.addEventListener('click',function(){var el=document.getElementById('wdCodeInput');if(el){el.value='';el.disabled=false;el.focus();}});
                 if(btnWdCopyReceipt)btnWdCopyReceipt.addEventListener('click',function(){var txt=['Auto Pay PRO Withdraw Receipt','Player: '+(verifiedWithdrawPlayer?verifiedWithdrawPlayer.playerName:''),'Player ID: '+(verifiedWithdrawPlayer?verifiedWithdrawPlayer.playerId:''),'Amount: '+((document.getElementById('wdResultAmount')||{}).textContent||''),'Code: '+((document.getElementById('wdReceiptCode')||{}).textContent||'')].join('\n');copyTextToClipboard(txt);});
+                var btnWdReturnWallet = document.getElementById('btnWdReturnWallet');
+                if (btnWdReturnWallet) btnWdReturnWallet.addEventListener('click', function () {
+                    // Dismiss the pending screen only; preserve the operation key/lock to prevent duplicate payout.
+                    closeModal('modalWithdrawFlow');
+                    notify('Previous payout remains pending. You can return here to check its result; do not resubmit the code.', 'আগের পেআউট Pending আছে। পরে ফলাফল যাচাই করুন; একই কোড আবার জমা দেবেন না।', 'info');
+                });
                 var btnWdSafeReset = document.getElementById('btnWdSafeReset');
                 if (btnWdSafeReset) btnWdSafeReset.addEventListener('click', function () {
                     var approved = window.confirm('Only continue after checking your Servcul Cashdesk and confirming this payout was NOT processed. If it was paid, do not start another attempt. Have you confirmed it was NOT paid?');
