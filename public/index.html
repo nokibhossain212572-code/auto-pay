@@ -5444,11 +5444,10 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                         }
                         var pendingActions = document.getElementById('wdPendingActions'); if (pendingActions) pendingActions.classList.remove('hidden');
                         scheduleWithdrawStatusPolling();
-                        if (!checkExisting) {
-                            closeModal('modalWithdrawFlow');
-                            showStatusPopup({ tone: 'warning', titleBn: 'পেআউট যাচাই চলছে', titleEn: 'PAYOUT PENDING', desc: 'সার্ভার থেকে চূড়ান্ত ফলাফল পাওয়া যায়নি। একই কোড পুনরায় পাঠাবেন না; টাকা Received বা Rejected নিশ্চিত হলে ফলাফল আপডেট হবে।' });
-                        }
-                        notify('Payout is pending confirmation. Use Check Previous Payout Result; do not submit again.', 'পেআউট নিশ্চিতকরণের অপেক্ষায়। আগের ফলাফল যাচাই করুন; আবার সাবমিট করবেন না।', 'info');
+                        // Hide the withdrawal sheet and return to the dashboard while the
+                        // existing payout is checked in the background. Keep the idempotency
+                        // lock so a second payout cannot be submitted until a final result arrives.
+                        closeModal('modalWithdrawFlow');
                     } else if (confirmedFailure) {
                         stopWithdrawStatusPolling();
                         payoutOutcomePending = false;
@@ -5488,8 +5487,11 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                         var failureSummary = document.getElementById('wdRejectedSummary');
                         if (failureSummary) failureSummary.textContent = failureText;
                         setWithdrawResultState(false, failureText);
+                        // Close the withdrawal flow so the user returns to the dashboard
+                        // after the final rejected result; the status popup remains available.
+                        closeModal('modalWithdrawFlow');
+                        verifiedWithdrawPlayer = null;
                         showStatusPopup({ tone: 'error', titleBn: 'উইথড্র বাতিল', titleEn: 'WITHDRAW REJECTED', desc: (error.message || 'অনুরোধ প্রত্যাখ্যান হয়েছে।') + ' কোনো টাকা ওয়ালেটে যোগ হয়নি।' });
-                        // Keep the rejected Step 4 result visible.
                     } else {
                         setWithdrawStep(2);
                         notify(error.message || 'Payout outcome could not be confirmed. Check status before retrying.', 'পেআউটের ফলাফল নিশ্চিত হয়নি। আবার জমা দেওয়ার আগে স্ট্যাটাস যাচাই করুন।', 'error');
