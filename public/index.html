@@ -1531,21 +1531,6 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                             <p class="font-bangla text-[10px] font-semibold text-zinc-400 dark:text-[#94A3B8] mt-0.5 truncate">অ্যাড ব্যালেন্স · ওয়ালেট যোগ</p>
                         </button>
 
-                        <!-- 04. Cash Out -->
-                        <button type="button" data-service="cash-out" class="service-card rounded-2xl bg-white dark:bg-[#16233A] hover:border-amber-500/45 dark:hover:border-amber-300/35 border border-stone-200/90 dark:border-[#253859] p-3 text-left shadow-luxLight dark:shadow-none cursor-pointer min-w-0">
-                            <div class="flex items-center justify-between gap-2 mb-2">
-                                <div class="w-8 h-8 rounded-xl bg-pink-500/12 border border-pink-500/20 flex items-center justify-center text-pink-600 dark:text-pink-400 shrink-0">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" />
-                                    </svg>
-                                </div>
-                                <span class="px-1.5 py-0.5 rounded-md bg-[#F3EFE8] dark:bg-[#1C2C48] font-mono text-[9px] font-bold text-zinc-700 dark:text-[#F1F5F9] whitespace-nowrap shrink-0">04 · OUT</span>
-                            </div>
-                            <p class="text-[13px] font-extrabold text-zinc-950 dark:text-[#F1F5F9] leading-tight truncate">Cash Out</p>
-                            <p class="text-[10.5px] font-medium text-zinc-500 dark:text-[#94A3B8] mt-0.5 truncate">bKash &amp; Nagad cash-out</p>
-                            <p class="font-bangla text-[10px] font-semibold text-zinc-400 dark:text-[#94A3B8] mt-0.5 truncate">বিকাশ ও নগদ ক্যাশ আউট</p>
-                        </button>
-
                         <!-- 05. Transaction History -->
                         <button type="button" data-service="history" class="service-card rounded-2xl bg-white dark:bg-[#16233A] hover:border-amber-500/45 dark:hover:border-amber-300/35 border border-stone-200/90 dark:border-[#253859] p-3 text-left shadow-luxLight dark:shadow-none cursor-pointer min-w-0">
                             <div class="flex items-center justify-between gap-2 mb-2">
@@ -4141,141 +4126,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 }
             }
 
-            function renderCashOutBody(bodyEl) {
-                var defaultNum = (state.linkedAccount && /^01\d{9}$/.test(state.linkedAccount.number))
-                    ? state.linkedAccount.number
-                    : '';
-
-                bodyEl.innerHTML =
-                    '<div class="space-y-2">' +
-                        '<div class="flex items-center justify-between gap-2">' +
-                            '<span class="font-mono text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-[#94A3B8]">SELECT METHOD · মাধ্যম নির্বাচন</span>' +
-                            '<span class="font-mono text-[9.5px] font-bold text-emerald-600 dark:text-emerald-400">INSTANT</span>' +
-                        '</div>' +
-                        '<div class="grid grid-cols-2 gap-2.5">' +
-                            '<button type="button" id="cashOutCardNagad" data-cashout-method="Nagad" class="cashout-method-card is-selected-nagad rounded-2xl p-3 flex items-center gap-2.5 text-left cursor-pointer">' +
-                                getBrandBadgeHtml('Nagad', 'cashout-brand-badge') +
-                                '<div class="min-w-0 flex-1">' +
-                                    '<div class="flex items-center justify-between gap-1">' +
-                                        '<p class="text-xs font-extrabold text-zinc-950 dark:text-[#F8FAFC] truncate">Nagad</p>' +
-                                        '<span id="cashOutCheckNagad" class="w-4 h-4 rounded-full bg-[#F68B1E] text-white text-[9px] font-black flex items-center justify-center shrink-0">✓</span>' +
-                                    '</div>' +
-                                    '<p class="font-bangla text-[10.5px] font-bold text-[#D97706] dark:text-[#FFB057] truncate mt-0.5">নগদ ক্যাশ আউট</p>' +
-                                '</div>' +
-                            '</button>' +
-                            '<button type="button" id="cashOutCardBkash" data-cashout-method="bKash" class="cashout-method-card rounded-2xl p-3 flex items-center gap-2.5 text-left cursor-pointer">' +
-                                getBrandBadgeHtml('bKash', 'cashout-brand-badge') +
-                                '<div class="min-w-0 flex-1">' +
-                                    '<div class="flex items-center justify-between gap-1">' +
-                                        '<p class="text-xs font-extrabold text-zinc-950 dark:text-[#F8FAFC] truncate">bKash</p>' +
-                                        '<span id="cashOutCheckBkash" class="w-4 h-4 rounded-full border border-slate-300 dark:border-slate-600 text-transparent text-[9px] font-black flex items-center justify-center shrink-0">✓</span>' +
-                                    '</div>' +
-                                    '<p class="font-bangla text-[10.5px] font-bold text-[#E2136E] dark:text-[#FF7AB8] truncate mt-0.5">বিকাশ ক্যাশ আউট</p>' +
-                                '</div>' +
-                            '</button>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3.5 space-y-3">' +
-                        '<div class="flex items-center justify-between gap-2">' +
-                            '<span id="cashOutSelectedBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F68B1E]/12 text-[#D97706] dark:text-[#FFB057] font-mono text-[10px] font-extrabold">NAGAD PERSONAL</span>' +
-                            '<span class="font-mono text-[10px] text-zinc-500 dark:text-[#94A3B8]">0% FEE</span>' +
-                        '</div>' +
-                        '<div>' +
-                            '<label id="cashOutPhoneLabel" for="cashOutPhone" class="block text-[10px] font-extrabold uppercase text-zinc-500 dark:text-[#94A3B8] mb-1">Nagad Number · নগদ নম্বর *</label>' +
-                            '<input id="cashOutPhone" type="tel" inputmode="numeric" maxlength="11" value="' + esc(defaultNum) + '" placeholder="01XXXXXXXXX" class="w-full rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-300 dark:border-[#253859] px-3 py-2.5 font-mono text-sm font-bold text-zinc-950 dark:text-[#F8FAFC] focus:outline-none focus:border-[#E04F2B]" />' +
-                        '</div>' +
-                        '<div>' +
-                            '<label for="cashOutAmount" class="block text-[10px] font-extrabold uppercase text-zinc-500 dark:text-[#94A3B8] mb-1">Cash Out Amount (BDT) · টাকার পরিমাণ *</label>' +
-                            '<input id="cashOutAmount" type="number" min="50" step="1" placeholder="Enter amount (e.g. 500)" class="w-full rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-300 dark:border-[#253859] px-3 py-2.5 font-mono text-sm font-bold text-zinc-950 dark:text-[#F8FAFC] tabular-nums focus:outline-none focus:border-[#E04F2B]" />' +
-                        '</div>' +
-                        '<button type="button" id="btnConfirmCashOut" class="w-full py-3 rounded-xl bg-[#E04F2B] hover:bg-[#C43E1D] text-white text-xs font-extrabold shadow-goldGlow cursor-pointer transition-transform duration-150 active:scale-[0.98]">' +
-                            'Confirm Cash Out · ক্যাশ আউট নিশ্চিত করুন' +
-                        '</button>' +
-                    '</div>';
-
-                selectedCashOutMethod = 'Nagad';
-                var nagadCard = document.getElementById('cashOutCardNagad');
-                var bkashCard = document.getElementById('cashOutCardBkash');
-                var nagadCheck = document.getElementById('cashOutCheckNagad');
-                var bkashCheck = document.getElementById('cashOutCheckBkash');
-                var selBadge = document.getElementById('cashOutSelectedBadge');
-                var phoneLabel = document.getElementById('cashOutPhoneLabel');
-
-                function applyCashOutSelection(method) {
-                    selectedCashOutMethod = method === 'bKash' ? 'bKash' : 'Nagad';
-                    var isBk = selectedCashOutMethod === 'bKash';
-
-                    if (nagadCard) nagadCard.className = 'cashout-method-card rounded-2xl p-3 flex items-center gap-2.5 text-left cursor-pointer' + (!isBk ? ' is-selected-nagad' : '');
-                    if (bkashCard) bkashCard.className = 'cashout-method-card rounded-2xl p-3 flex items-center gap-2.5 text-left cursor-pointer' + (isBk ? ' is-selected-bkash' : '');
-
-                    if (nagadCheck) {
-                        nagadCheck.className = !isBk
-                            ? 'w-4 h-4 rounded-full bg-[#F68B1E] text-white text-[9px] font-black flex items-center justify-center shrink-0'
-                            : 'w-4 h-4 rounded-full border border-slate-300 dark:border-slate-600 text-transparent text-[9px] font-black flex items-center justify-center shrink-0';
-                    }
-                    if (bkashCheck) {
-                        bkashCheck.className = isBk
-                            ? 'w-4 h-4 rounded-full bg-[#E2136E] text-white text-[9px] font-black flex items-center justify-center shrink-0'
-                            : 'w-4 h-4 rounded-full border border-slate-300 dark:border-slate-600 text-transparent text-[9px] font-black flex items-center justify-center shrink-0';
-                    }
-
-                    if (selBadge) {
-                        selBadge.textContent = isBk ? 'BKASH PERSONAL' : 'NAGAD PERSONAL';
-                        selBadge.className = isBk
-                            ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E2136E]/12 text-[#E2136E] dark:text-[#FF7AB8] font-mono text-[10px] font-extrabold'
-                            : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F68B1E]/12 text-[#D97706] dark:text-[#FFB057] font-mono text-[10px] font-extrabold';
-                    }
-                    if (phoneLabel) {
-                        phoneLabel.textContent = isBk ? 'bKash Number · বিকাশ নম্বর *' : 'Nagad Number · নগদ নম্বর *';
-                    }
-                }
-
-                if (nagadCard) nagadCard.addEventListener('click', function () { applyCashOutSelection('Nagad'); });
-                if (bkashCard) bkashCard.addEventListener('click', function () { applyCashOutSelection('bKash'); });
-
-                var confirmBtn = document.getElementById('btnConfirmCashOut');
-                if (confirmBtn) confirmBtn.addEventListener('click', async function () {
- var phoneInput = document.getElementById('cashOutPhone');
- var amountInput = document.getElementById('cashOutAmount');
- // Convert Bangla/Arabic numerals to ASCII and ignore spaces or hyphens.
- var phone = String(phoneInput && phoneInput.value || '').trim()
-   .replace(/[০-৯]/g, function (d) { return String('০১২৩৪৫৬৭৮৯'.indexOf(d)); })
-   .replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); })
-   .replace(/[\s-]/g, '');
- var amount = Number(amountInput && amountInput.value);
- if (!/^01[3-9]\d{8}$/.test(phone)) {
-   return notify('Enter a valid 11-digit Bangladesh mobile number (01XXXXXXXXX).', 'সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন (01XXXXXXXXX)।', 'error');
- }
- if (!Number.isFinite(amount) || amount < 50 || Math.round(amount * 100) !== amount * 100) {
-   return notify('Enter a valid amount. Minimum Cash Out is ৳50.', 'সঠিক টাকার পরিমাণ দিন। সর্বনিম্ন ক্যাশ আউট ৫০ টাকা।', 'error');
- }
- if (!localStorage.getItem('autopay_api_token')) {
-   return notify('Please log in again before submitting Cash Out.', 'ক্যাশ আউট করতে আবার লগইন করুন।', 'error');
- }
- confirmBtn.disabled = true;
- confirmBtn.textContent = 'Submitting…';
- try {
-   var scope = selectedCashOutMethod + '_' + phone + '_' + amount.toFixed(2);
-   var key = CashdeskBotAPI.idempotencyKey('cashout', scope);
-   var result = await CashdeskBotAPI.request('/api/wallet/cashouts', {
-     method: 'POST',
-     headers: { 'Idempotency-Key': key },
-     body: JSON.stringify({ method: selectedCashOutMethod, phone: phone, amount: amount })
-   });
-   CashdeskBotAPI.clearIdempotencyKey('cashout', scope);
-   notify(result.message || 'Cash Out request submitted. Waiting for admin approval.', 'ক্যাশ আউট অনুরোধ জমা হয়েছে। অ্যাডমিন অনুমোদনের অপেক্ষায় আছে।', 'success');
-   if (amountInput) amountInput.value = '';
-   if (typeof refreshWallet === 'function') await refreshWallet();
- } catch (e) {
-   notify(e.message || 'Cash Out request failed.', e.message || 'ক্যাশ আউট অনুরোধ ব্যর্থ হয়েছে।', 'error');
- } finally {
-   confirmBtn.disabled = false;
-   confirmBtn.textContent = 'Confirm Cash Out · ক্যাশ আউট নিশ্চিত করুন';
- }
-});
-
-            }
-
+            
             function getFilteredTransactions() {
                 var list = state.transactions.slice();
                 if (state.ledgerFilter === 'IN') {
@@ -4498,7 +4349,7 @@ function renderHistoryBody(bodyEl) {
                     { value: '৫ মিনিটের অটো ভেরিফিকেশন', sub: 'অটো পেমেন্ট যাচাই', tag: 'SLA ~5m', color: 'emerald' },
                     { value: 'ডিপোজিট / পেমেন্ট সমস্যা', sub: 'TrxID বা ব্যালেন্স যোগ হয়নি', tag: 'Priority', color: 'sky' },
                     { value: 'উইথড্র রিকোয়েস্ট', sub: 'টাকা উত্তোলন স্ট্যাটাস', tag: 'Wallet', color: 'amber' },
-                    { value: 'bKash / Nagad Cash Out', sub: 'ক্যাশ আউট রিকোয়েস্ট', tag: 'Cash Out', color: 'orange' },
+                   
                     { value: 'অ্যাকাউন্ট / অন্যান্য', sub: 'প্রোফাইল বা সাধারণ সহায়তা', tag: 'General', color: 'indigo' }
                 ];
                 var selectedIssue = issueOptions[0].value;
@@ -4781,7 +4632,7 @@ function renderHistoryBody(bodyEl) {
                     return;
                 }
                 var metaMap = {
-                    'cash-out': { badge: 'OUT', titleEn: 'Cash Out', titleBn: 'বিকাশ ও নগদ ক্যাশ আউট', subEn: 'bKash & Nagad cash-out' },
+                    
                     history: { badge: 'LOG', titleEn: 'Transaction History', titleBn: 'লেনদেনের পূর্ণাঙ্গ বিবরণ', subEn: 'Full ledger & receipts' },
                     support: { badge: 'HELP', titleEn: 'Support', titleBn: '২৪/৭ সাপোর্ট ও সহায়তা', subEn: '24/7 live & ticket help' },
                     referral: { badge: 'REF', titleEn: 'Referral', titleBn: 'রেফার করুন ও বোনাস পান', subEn: 'Invite & earn bonuses' },
@@ -4803,7 +4654,7 @@ function renderHistoryBody(bodyEl) {
                 if (balEl) balEl.textContent = '৳' + fmtBDT(state.balanceBDT);
                 if (!bodyEl) return;
 
-                if (serviceKey === 'cash-out') renderCashOutBody(bodyEl);
+                
                 else if (serviceKey === 'history') renderHistoryBody(bodyEl);
                 else if (serviceKey === 'support') renderSupportBody(bodyEl);
                 else if (serviceKey === 'referral') renderReferralBody(bodyEl);
@@ -5612,7 +5463,7 @@ function renderHistoryBody(bodyEl) {
                     var featureSelectors = {
                         deposit: ['[data-service="deposit"]'],
                         add_balance: ['[data-service="add-balance"]'],
-                        cash_out: ['[data-service="cash-out"]'],
+                        
                         history: ['[data-service="history"]'],
                         support: ['[data-service="support"]', '#btnDashOpenSupportModal'],
                         referral: ['[data-service="referral"]']
