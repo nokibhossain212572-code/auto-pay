@@ -4816,6 +4816,24 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                         notify('No previous payout request exists on the server. You can safely start again.', 'সার্ভারে আগের পেআউট পাওয়া যায়নি। এখন নতুন করে চেষ্টা করতে পারবেন।', 'success');
                         return;
                     }
+                    // The API explicitly reports not_found when no payout operation was recorded.
+                    // This is a safe retry state, not an unknown payment outcome.
+                    if (checkExisting && result.status === 'not_found') {
+                        payoutOutcomePending = false;
+                        try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
+                        CashdeskBotAPI.clearIdempotencyKey('payout');
+                        if (codeInp) codeInp.disabled = false;
+                        if (checkResultBtn) checkResultBtn.classList.add('hidden');
+                        var missingPendingActions = document.getElementById('wdPendingActions');
+                        if (missingPendingActions) missingPendingActions.classList.add('hidden');
+                        setWithdrawStep(2);
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                            submitBtn.textContent = 'Confirm Withdraw · উত্তোলন নিশ্চিত করুন';
+                        }
+                        notify('No payout request was recorded. You can safely submit again.', 'কোনো পেআউট অনুরোধ রেকর্ড হয়নি। এখন নিরাপদে আবার সাবমিট করতে পারবেন।', 'info');
+                        return;
+                    }
                     if (result.status === 'unknown' || result.status === 'processing' || result.status === 'pending') {
                         showStatusPopup({
                             tone: 'warning',
