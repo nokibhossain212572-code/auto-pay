@@ -42,6 +42,27 @@ const playerSchema = z.string().trim().regex(/^\d{1,20}$/);
 const keyFrom = req => String(req.headers['idempotency-key'] || '').trim();
 const validKey = key => key.length >= 8 && key.length <= 100;
 
+// Collect payout amount fields from nested Servcul response envelopes.
+// Prefer the documented "summa" field, while accepting common provider wrappers.
+function collectPayoutAmountCandidates(root) {
+  const fields = ['summa', 'Summa', 'amount', 'Amount', 'transactionAmount', 'TransactionAmount'];
+  const byField = Object.fromEntries(fields.map(field => [field, []]));
+  const queue = [root];
+  const seen = new Set();
+  while (queue.length) {
+    const value = queue.shift();
+    if (!value || typeof value !== 'object' || seen.has(value)) continue;
+    seen.add(value);
+    for (const field of fields) {
+      if (Object.prototype.hasOwnProperty.call(value, field)) byField[field].push(value[field]);
+    }
+    for (const child of Object.values(value)) {
+      if (child && typeof child === 'object') queue.push(child);
+    }
+  }
+  return fields.flatMap(field => byField[field]);
+}
+
 router.use(auth);
 
 router.post('/player', playerLimit, async (req, res, next) => {
@@ -276,15 +297,7 @@ router.post('/payout', operationLimit, async (req, res, next) => {
     // then credit the actual positive payout amount exactly once. Some Servcul
     // responses include a zero/default "summa" alongside a populated amount or
     // transaction.amount; do not let that placeholder mask the real amount.
-    const responseLayers = [provider, provider?.data, provider?.Data, provider?.result, provider?.Result, provider?.response, provider?.Response]
-      .filter(value => value && typeof value === 'object' && !Array.isArray(value));
-    const amountCandidates = [];
-    for (const layer of responseLayers) {
-      amountCandidates.push(layer.summa, layer.Summa, layer.amount, layer.Amount,
-        layer.transactionAmount, layer.TransactionAmount,
-        layer.transaction?.amount, layer.Transaction?.Amount,
-        layer.payout?.amount, layer.Payout?.Summa);
-    }
+    const amountCandidates = collectPayoutAmountCandidates(provider);
     const validAmounts = amountCandidates
       .filter(value => value !== undefined && value !== null && value !== '')
       .map(value => Number(value))
