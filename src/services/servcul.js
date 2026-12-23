@@ -291,7 +291,8 @@ async function payout(userId, code) {
 async function cashdeskBalance() {
   const c = await config();
   // Servcul requires the operation timestamp in UTC+0 as yyyy.MM.dd HH:mm:ss.
-  const dt = new Date().toISOString().slice(0, 19).replace('T', '.').replace(/^(\\d{4})-(\\d{2})-(\\d{2})\\./, '$1.$2.$3 ');
+  const iso = new Date().toISOString();
+  const dt = iso.slice(0, 10).replace(/-/g, '.') + ' ' + iso.slice(11, 19);
   const confirm = cashdeskConfirm(c.cashdeskid, c.hash);
   const sign = servculSign(
     `hash=${c.hash}&cashdeskid=${c.cashdeskid}&dt=${dt}`,
