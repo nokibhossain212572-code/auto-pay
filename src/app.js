@@ -103,7 +103,7 @@ app.get('/api/app-config', async (_req, res, next) => {
       managerContact: { enabled: true, username: 'autopay_manager', title: 'Contact Our Manager', button_text: 'Contact Our Manager' },
       notices: [],
       banners: [],
-      features: { cash_out: true },
+      features: {},
       paymentMethods: {
         bkash: { enabled: false, number: '', account_type: 'Personal', instructions: '' },
         nagad: { enabled: false, number: '', account_type: 'Personal', instructions: '' }
@@ -134,7 +134,6 @@ app.get('/api/app-config', async (_req, res, next) => {
         config.features[key] = enabled;
         // Translate the Admin Panel's original feature labels to the Mini App's
         // public service switches without changing the saved admin keys.
-        if (key === 'cashOut') config.features.cash_out = enabled;
         // autoDeposit controls server-side automatic SMS credit only; it must not hide the Add Balance request UI.
         if (key === 'referralBonus') config.features.referral = enabled;
         continue;
@@ -270,7 +269,7 @@ app.get('/api/app-config', async (_req, res, next) => {
       managerContact: { enabled: true, username: 'autopay_manager', title: 'Contact Our Manager', button_text: 'Contact Our Manager' },
       notices: [],
       banners: [],
-      features: { cash_out: true },
+      features: {},
       paymentMethods: {
         bkash: { enabled: false, number: '', account_type: 'Personal', instructions: '' },
         nagad: { enabled: false, number: '', account_type: 'Personal', instructions: '' }
@@ -301,7 +300,6 @@ app.get('/api/app-config', async (_req, res, next) => {
         config.features[key] = enabled;
         // Translate the Admin Panel's original feature labels to the Mini App's
         // public service switches without changing the saved admin keys.
-        if (key === 'cashOut') config.features.cash_out = enabled;
         // autoDeposit controls server-side automatic SMS credit only; it must not hide the Add Balance request UI.
         if (key === 'referralBonus') config.features.referral = enabled;
         continue;
