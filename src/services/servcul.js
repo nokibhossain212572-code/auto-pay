@@ -147,23 +147,28 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
     }
     throw new ProviderError('Servcul returned an unreadable response; outcome unknown', true, providerResponse);
   }
-  // The older Mini App handled both camelCase and PascalCase provider fields.
-  // Normalize them here so Deposit and Payout keep the same response contract.
-  const successFlag = data.success ?? data.Success;
+  // Servcul may return the documented fields at the root or inside a
+  // common JSON envelope. Normalize both camelCase and PascalCase fields.
+  const nested = [data.data, data.Data, data.result, data.Result, data.response, data.Response]
+    .find(value => value && typeof value === 'object' && !Array.isArray(value)) || {};
+  const successFlag = data.success ?? data.Success ?? nested.success ?? nested.Success;
+  const message = data.message ?? data.Message ?? data.error ?? data.Error
+    ?? nested.message ?? nested.Message ?? nested.error ?? nested.Error;
+  const summa = data.summa ?? data.Summa ?? data.amount ?? data.Amount
+    ?? nested.summa ?? nested.Summa ?? nested.amount ?? nested.Amount;
   if (successFlag === false || successFlag === 'false') {
-    throw new ProviderError(data.message || data.Message || 'Servcul rejected the operation', false, providerResponse);
+    throw new ProviderError(message || 'Servcul rejected the operation', false, providerResponse);
   }
   if (acceptHttpSuccessWithoutFlag && successFlag !== true && successFlag !== 'true') {
-    // For Deposit/Add, Servcul's documented success response may be HTTP 2xx
-    // without a boolean success field. An explicit false above remains a rejection.
-    // Therefore a structured HTTP 2xx response without an explicit failure is accepted.
-    return { ...data, success: true, summa: data.summa ?? data.Summa, message: data.message ?? data.Message, httpStatus: response.status, confirmation: 'http_2xx' };
+    // Deposit/Add may return HTTP 2xx without a boolean success field.
+    return { ...data, ...nested, success: true, summa, message, httpStatus: response.status, confirmation: 'http_2xx' };
   }
   return {
     ...data,
-    ...(successFlag !== undefined ? { success: successFlag } : {}),
-    ...(data.summa === undefined && data.Summa !== undefined ? { summa: data.Summa } : {}),
-    ...(data.message === undefined && data.Message !== undefined ? { message: data.Message } : {}),
+    ...nested,
+    ...(successFlag !== undefined ? { success: successFlag === 'true' ? true : successFlag } : {}),
+    ...(summa !== undefined ? { summa } : {}),
+    ...(message !== undefined ? { message } : {}),
     httpStatus: response.status
   };
 }
