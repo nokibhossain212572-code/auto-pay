@@ -5364,7 +5364,16 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     saveState();
                     renderDashboard();
                     closeModal('modalWithdrawFlow');
-                    setTimeout(function(){ if(typeof window.showTransactionSuccess==='function') window.showTransactionSuccess('withdraw', creditedAmount); }, 120);
+                    // Show the confirmed payout amount immediately above the dashboard.
+                    // The backend has already committed this exact amount to the logged-in user's wallet.
+                    setTimeout(function(){
+                        var popup = document.getElementById('transactionSuccessOverlay');
+                        if (popup && typeof showTransactionSuccess === 'function') {
+                            showTransactionSuccess('withdraw', creditedAmount);
+                        } else if (typeof window.showStatusPopup === 'function') {
+                            window.showStatusPopup({tone:'success',titleBn:'টাকা সফলভাবে রিসিভ হয়েছে',titleEn:'WITHDRAW SUCCESSFUL',desc:'আপনার ওয়ালেটে ৳ '+fmtBDT(creditedAmount)+' যোগ হয়েছে।'});
+                        }
+                    }, 180);
                     // Refresh the authoritative wallet snapshot in the background path below.
                     try {
                         await refreshWalletFromServer();
@@ -7316,6 +7325,7 @@ function showTransactionSuccess(type, amount) {
   overlay.style.display='flex';overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');
   transactionSuccessTimer=setTimeout(closeTransactionSuccess,4800);
 }
+window.showTransactionSuccess = showTransactionSuccess;
 function showTransactionFailure(type, message) {
   var overlay=document.getElementById('transactionSuccessOverlay');
   var card=overlay&&overlay.querySelector('.tx-success-card');
