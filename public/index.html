@@ -5307,6 +5307,18 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                 updateWithdrawProcessing(20, 0); // Keep visual indeterminate until Servcul returns a confirmed result.
                 try {
                     var result = checkExisting ? await CashdeskBotAPI.payoutStatus() : await CashdeskBotAPI.payout(verifiedWithdrawPlayer.playerId, code);
+                    // One immediate ledger reconciliation prevents a stale provider timeout
+                    // from hiding a wallet credit that has already committed successfully.
+                    if (!checkExisting && result && ['unknown','processing','pending'].includes(String(result.status || '').toLowerCase())) {
+                        try {
+                            var reconciledPayout = await CashdeskBotAPI.payoutStatus();
+                            if (reconciledPayout && reconciledPayout.ok === true && reconciledPayout.status === 'successful' && Number(reconciledPayout.amount) > 0) {
+                                result = reconciledPayout;
+                            }
+                        } catch (reconcileError) {
+                            console.warn('Immediate payout ledger reconciliation failed:', reconcileError);
+                        }
+                    }
                     // A missing operation record is a safe retry state, not an unknown payment.
                     if (checkExisting && result.status === 'not_found') {
                         stopWithdrawStatusPolling();
