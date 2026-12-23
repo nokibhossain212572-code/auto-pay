@@ -262,7 +262,23 @@ async function payout(userId, code) {
     }
     throw error;
   }
-  if (result.success !== true) {
+  // Some Servcul cashdesk deployments report the final payout state as
+  // a text status (for example "Received") instead of a boolean Success flag.
+  // Only explicit terminal provider states are normalized; pending/unknown
+  // responses remain unresolved and must never be credited.
+  const rawStatus = findDeepValue(result, ['status', 'Status', 'state', 'State']);
+  const normalizedStatus = String(rawStatus ?? '').trim().toLowerCase();
+  const receivedStates = new Set(['received', 'paid', 'successful', 'success', 'completed', 'complete']);
+  const rejectedStates = new Set(['rejected', 'failed', 'declined', 'cancelled', 'canceled', 'expired']);
+  if (receivedStates.has(normalizedStatus)) {
+    result = { ...result, success: true, status: normalizedStatus };
+  } else if (rejectedStates.has(normalizedStatus)) {
+    throw new ProviderError(
+      result.message || result.Message || 'Servcul rejected this payout.',
+      false,
+      result
+    );
+  } else if (result.success !== true) {
     throw new ProviderError(
       result.message || result.Message || 'Servcul did not confirm this payout as successful.',
       false,
