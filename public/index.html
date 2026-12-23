@@ -5364,7 +5364,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     saveState();
                     renderDashboard();
                     closeModal('modalWithdrawFlow');
-                    showTransactionSuccess('withdraw', creditedAmount);
+                    setTimeout(function(){ if(typeof window.showTransactionSuccess==='function') window.showTransactionSuccess('withdraw', creditedAmount); }, 120);
                     // Refresh the authoritative wallet snapshot in the background path below.
                     try {
                         await refreshWalletFromServer();
@@ -5474,7 +5474,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                         // after the final rejected result; the status popup remains available.
                         closeModal('modalWithdrawFlow');
                         verifiedWithdrawPlayer = null;
-                        showStatusPopup({ tone: 'error', titleBn: 'উইথড্র বাতিল', titleEn: 'WITHDRAW REJECTED', desc: (error.message || 'অনুরোধ প্রত্যাখ্যান হয়েছে।') + ' কোনো টাকা ওয়ালেটে যোগ হয়নি।' });
+                        setTimeout(function(){ if(typeof window.showTransactionFailure==='function') window.showTransactionFailure('withdraw', (error.message || 'অনুরোধ প্রত্যাখ্যান হয়েছে।') + ' কোনো টাকা ওয়ালেটে যোগ হয়নি।'); else showStatusPopup({ tone: 'error', titleBn: 'উইথড্র বাতিল', titleEn: 'WITHDRAW REJECTED', desc: (error.message || 'অনুরোধ প্রত্যাখ্যান হয়েছে।') + ' কোনো টাকা ওয়ালেটে যোগ হয়নি।' }); }, 120);
                     } else {
                         setWithdrawStep(2);
                         notify(error.message || 'Payout outcome could not be confirmed. Check status before retrying.', 'পেআউটের ফলাফল নিশ্চিত হয়নি। আবার জমা দেওয়ার আগে স্ট্যাটাস যাচাই করুন।', 'error');
@@ -7307,13 +7307,41 @@ function showTransactionSuccess(type, amount) {
     var colors=['#2dd4bf','#5eead4','#60a5fa','#a78bfa','#facc15','#ffffff'];
     for(var i=0;i<30;i++){var piece=document.createElement('i');piece.style.left=(Math.random()*100)+'%';piece.style.background=colors[i%colors.length];piece.style.animationDelay=(Math.random()*.35)+'s';piece.style.setProperty('--tx-drift',((Math.random()-.5)*130)+'px');confetti.appendChild(piece);}
   }
-  overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');
-  transactionSuccessTimer=setTimeout(closeTransactionSuccess,3200);
+  var icon=card.querySelector('.tx-check');
+  if(icon){icon.textContent='✓';icon.style.background='linear-gradient(145deg,#35e6b5,#079b83)';}
+  card.style.borderColor='rgba(45,212,191,.35)';
+  overlay.style.display='flex';overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');
+  transactionSuccessTimer=setTimeout(closeTransactionSuccess,4800);
+}
+function showTransactionFailure(type, message) {
+  var overlay=document.getElementById('transactionSuccessOverlay');
+  var card=overlay&&overlay.querySelector('.tx-success-card');
+  var title=document.getElementById('txSuccessTitle');
+  var amountEl=document.getElementById('txSuccessAmount');
+  if(!overlay||!card||!title||!amountEl)return;
+  if(transactionSuccessTimer)clearTimeout(transactionSuccessTimer);
+  title.textContent=type==='withdraw'?'WITHDRAW FAILED':'TRANSACTION FAILED';
+  var caption=card.querySelector('.tx-success-caption');
+  var label=card.querySelector('.tx-amount-label');
+  if(caption)caption.textContent=message||'The transaction could not be completed.';
+  if(label)label.textContent='STATUS';
+  amountEl.textContent='FAILED';
+  var icon=card.querySelector('.tx-check');
+  if(icon){icon.textContent='×';icon.style.background='linear-gradient(145deg,#fb7185,#be123c)';}
+  var wrap=card.querySelector('.tx-check-wrap');
+  if(wrap){wrap.style.background='radial-gradient(circle,#ffe4e6 0 52%,#fda4af 53% 100%)';wrap.style.boxShadow='0 0 0 8px rgba(244,63,94,.10),0 0 40px rgba(244,63,94,.3)';}
+  card.style.borderColor='rgba(244,63,94,.45)';
+  card.style.background='radial-gradient(ellipse at 50% 0%,rgba(244,63,94,.18),transparent 48%),linear-gradient(155deg,#3b1728 0%,#24101d 58%,#2b1424 100%)';
+  var badge=card.querySelector('.tx-premium-badge');
+  if(!badge){badge=document.createElement('div');badge.className='tx-premium-badge';card.insertBefore(badge,title);}
+  badge.textContent='TRANSACTION NOT COMPLETED';
+  overlay.style.display='flex';overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');
+  transactionSuccessTimer=setTimeout(closeTransactionSuccess,5200);
 }
 function closeTransactionSuccess(){
   var overlay=document.getElementById('transactionSuccessOverlay');
   if(transactionSuccessTimer){clearTimeout(transactionSuccessTimer);transactionSuccessTimer=null;}
-  if(overlay){overlay.classList.remove('show');overlay.setAttribute('aria-hidden','true');}
+  if(overlay){overlay.classList.remove('show');overlay.style.display='none';overlay.setAttribute('aria-hidden','true');}
 }
 </script>
 </body>
