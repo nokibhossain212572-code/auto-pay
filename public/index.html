@@ -2625,7 +2625,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
             <label for="wdPlayerIdInput" class="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
               PLAYER ID &middot; <span class="font-bn">প্লেয়ার আইডি</span> <span class="text-[#E04F2B]">*</span>
             </label>
-            <span class="text-[11px] font-medium text-slate-400 dark:text-slate-400">8–12 Digits</span>
+            <span class="text-[11px] font-medium text-slate-400 dark:text-slate-400">1–20 Digits</span>
           </div>
 
           <div class="relative">
@@ -5190,15 +5190,19 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
             async function handleWithdrawVerifyId() {
                 var input=document.getElementById('wdPlayerIdInput'),btn=document.getElementById('btnWdVerifyId'),btnText=document.getElementById('btnWdVerifyIdText'),spinner=document.getElementById('wdVerifySpinner');
                 var rawId=(input&&input.value?input.value:'').trim();
-                if(!rawId){notify('Enter a Player ID first.','আগে Player ID লিখুন।','error');return;}
+                if(!/^\d{1,20}$/.test(rawId)){notify('Enter a numeric Player ID (1–20 digits).','সঠিক সংখ্যার Player ID লিখুন (১–২০ ডিজিট)।','error');return;}
                 if(!CashdeskBotAPI.configured()){notify('Login to your secure server account first.','আগে সার্ভার একাউন্টে লগইন করুন।','error');return;}
                 if(btn)btn.disabled=true;if(spinner)spinner.classList.remove('is-hidden');if(btnText)btnText.textContent='Verifying...';
                 try{
                     var profile=await CashdeskBotAPI.player(rawId);
-                    verifiedWithdrawPlayer={playerId:String(profile.playerId||rawId),playerName:String(profile.playerName||'Player #'+rawId)};
+                    if(String(profile.playerId||'')!==rawId||!String(profile.playerName||'').trim()){
+                        throw new Error('The company did not return a matching verified player profile.');
+                    }
+                    verifiedWithdrawPlayer={playerId:rawId,playerName:String(profile.playerName).trim()};
+                    if(input)input.disabled=true;
                     renderWithdrawNamePlate();
                     setWithdrawStep(2);var codeInp=document.getElementById('wdCodeInput');if(codeInp)codeInp.focus();
-                }catch(error){verifiedWithdrawPlayer=null;notify(error.message||'Player verification failed.','প্লেয়ার যাচাই করা যায়নি।','error');}
+                }catch(error){verifiedWithdrawPlayer=null;if(input)input.disabled=false;notify(error.message||'Player verification failed.','প্লেয়ার যাচাই করা যায়নি।','error');}
                 finally{if(spinner)spinner.classList.add('is-hidden');if(btnText)btnText.textContent='Verify Player ID · প্লেয়ার যাচাই করুন';if(btn)btn.disabled=false;}
             }
 
@@ -5275,7 +5279,18 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
             }
             async function handleWithdrawSubmitCode(checkExisting) {
                 if (payoutSubmitting || (payoutOutcomePending && checkExisting !== true)) return;
-                if (!checkExisting && !verifiedWithdrawPlayer) { setWithdrawStep(1); return; }
+                if (!checkExisting && !verifiedWithdrawPlayer) { setWithdrawStep(1); notify('Verify the Player ID before entering a withdrawal code.','উত্তোলন কোড দেওয়ার আগে Player ID যাচাই করুন।','error'); return; }
+                if (!checkExisting) {
+                    var currentPlayerId=String((document.getElementById('wdPlayerIdInput')||{}).value||'').trim();
+                    if(currentPlayerId!==String(verifiedWithdrawPlayer.playerId)){
+                        verifiedWithdrawPlayer=null;
+                        var playerInput=document.getElementById('wdPlayerIdInput');
+                        if(playerInput)playerInput.disabled=false;
+                        setWithdrawStep(1);
+                        notify('Player ID changed. Verify it again before submitting the code.','Player ID পরিবর্তন হয়েছে। কোড দেওয়ার আগে আবার যাচাই করুন।','error');
+                        return;
+                    }
+                }
                 var codeInp = document.getElementById('wdCodeInput');
                 var submitBtn = document.getElementById('btnWdSubmitCode');
                 var code = (codeInp && codeInp.value ? codeInp.value : '').trim();
