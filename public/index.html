@@ -5343,7 +5343,9 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                             if (pendingMessage) pendingMessage.textContent = 'Automatic checks have paused after 1 minute. The payout is still pending confirmation. You may return to Wallet safely; this does not cancel or resubmit the payout. Check the Cashdesk before any new attempt.';
                             if (checkResultBtn) checkResultBtn.textContent = 'Check Result Manually · ফলাফল আবার যাচাই করুন';
                         }
-                        notify('Payout is still being reconciled. Do not submit this code again.', 'পেআউটের ফলাফল যাচাই চলছে। একই কোড আবার জমা দেবেন না।', 'error');
+                        if (!checkExisting) {
+                            notify('Payout is still being reconciled. Do not submit this code again.', 'পেআউটের ফলাফল যাচাই চলছে। একই কোড আবার জমা দেবেন না।', 'info');
+                        }
                         return;
                     }
                     if (result.status === 'failed' || result.status === 'rejected') {
