@@ -4445,16 +4445,26 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                             var active = current.request;
                             if (!active || active.id !== addBalRequestId) return;
                             if (active.status === 'successful') {
+                                // Stop polling immediately so success is handled once, not repeatedly.
                                 stopAddBalCountdown();
-                                var snapshot = await CashdeskBotAPI.wallet();
-                                state.balanceBDT = Number(snapshot.wallet && snapshot.wallet.balance || 0);
-                                state.transactions = (snapshot.transactions || []).map(function(tx) {
-                                    return normalizeTransactionItem({id:tx.id,txnId:tx.reference,playerId:tx.reference,multiplierBadge:tx.type==='withdrawal'?'OUT':'1X',titleEn:tx.description||tx.type,titleBn:tx.description||tx.type,meta:tx.reference,amount:Number(tx.amount),direction:(tx.direction==='credit'||tx.direction==='release')?'IN':'OUT',dateISO:String(tx.created_at||'').slice(0,10),timestampDisplay:tx.created_at?new Date(tx.created_at).toLocaleString():''},0);
-                                });
-                                saveState();
-                                renderDashboard();
+                                addBalRequestId = null;
+                                addBalLastUiStatus = 'successful';
+                                var creditedAmount = Number(active.amount || 0);
+                                var txId = String(active.transaction_id || '');
+                                // Always dismiss the Add Balance window and show success, even if wallet refresh fails.
                                 closeModal('modalAddFunds');
-                                showStatusPopup({ tone: 'success', titleBn: 'Add Balance সফল', titleEn: 'BALANCE ADDED SUCCESSFULLY', desc: 'Payment received. ৳' + fmtBDT(active.amount) + ' আপনার Wallet-এ যোগ হয়েছে। Transaction ID: ' + String(active.transaction_id || '') });
+                                try {
+                                    var snapshot = await CashdeskBotAPI.wallet();
+                                    state.balanceBDT = Number(snapshot.wallet && snapshot.wallet.balance || 0);
+                                    state.transactions = (snapshot.transactions || []).map(function(tx) {
+                                        return normalizeTransactionItem({id:tx.id,txnId:tx.reference,playerId:tx.reference,multiplierBadge:tx.type==='withdrawal'?'OUT':'1X',titleEn:tx.description||tx.type,titleBn:tx.description||tx.type,meta:tx.reference,amount:Number(tx.amount),direction:(tx.direction==='credit'||tx.direction==='release')?'IN':'OUT',dateISO:String(tx.created_at||'').slice(0,10),timestampDisplay:tx.created_at?new Date(tx.created_at).toLocaleString():''},0);
+                                    });
+                                    saveState();
+                                } catch (walletRefreshError) {
+                                    // The provider request is already successful; don't suppress the popup.
+                                }
+                                renderDashboard();
+                                showStatusPopup({ tone: 'success', titleBn: 'Add Balance সফল', titleEn: 'BALANCE ADDED SUCCESSFULLY', desc: 'Payment received. ৳' + fmtBDT(creditedAmount) + ' আপনার Wallet-এ যোগ হয়েছে। Transaction ID: ' + txId });
                             } else if (active.sms_review_status === 'matched_pending_review') {
                                 stopAddBalCountdown();
                                 if (btn) btn.querySelector('span').textContent = 'Admin Review Pending · অপেক্ষা করুন';
