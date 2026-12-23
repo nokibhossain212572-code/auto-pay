@@ -5104,6 +5104,22 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
             var payoutOutcomePending = false;
             var withdrawProgressTimers = [];
             var withdrawProgressStage = 0;
+            var withdrawStatusPollTimer = null;
+            var withdrawStatusPollAttempts = 0;
+            function stopWithdrawStatusPolling() {
+                if (withdrawStatusPollTimer) clearTimeout(withdrawStatusPollTimer);
+                withdrawStatusPollTimer = null;
+                withdrawStatusPollAttempts = 0;
+            }
+            function scheduleWithdrawStatusPolling() {
+                if (withdrawStatusPollTimer || withdrawStatusPollAttempts >= 12) return;
+                withdrawStatusPollTimer = setTimeout(function () {
+                    withdrawStatusPollTimer = null;
+                    if (!payoutOutcomePending || payoutSubmitting) return;
+                    withdrawStatusPollAttempts++;
+                    handleWithdrawSubmitCode(true);
+                }, 5000);
+            }
 
             function updateWithdrawProcessing(progress, stage) {
                 withdrawProgressStage=Math.max(withdrawProgressStage,stage);
@@ -5179,6 +5195,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     var result = checkExisting ? await CashdeskBotAPI.payoutStatus() : await CashdeskBotAPI.payout(verifiedWithdrawPlayer.playerId, code);
                     // A missing operation record is a safe retry state, not an unknown payment.
                     if (checkExisting && result.status === 'not_found') {
+                        stopWithdrawStatusPolling();
                         payoutOutcomePending = false;
                         try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
                         CashdeskBotAPI.clearIdempotencyKey('payout');
@@ -5199,6 +5216,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Pending Reconciliation'; }
                         if (checkResultBtn) { checkResultBtn.classList.remove('hidden'); checkResultBtn.disabled = false; checkResultBtn.textContent = 'Check Previous Payout Result · আগের ফলাফল যাচাই করুন'; }
                         var pendingActions = document.getElementById('wdPendingActions'); if (pendingActions) pendingActions.classList.remove('hidden');
+                        scheduleWithdrawStatusPolling();
                         notify('Payout is still being reconciled. Do not submit this code again.', 'পেআউটের ফলাফল যাচাই চলছে। একই কোড আবার জমা দেবেন না।', 'error');
                         return;
                     }
@@ -5210,6 +5228,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                     if (result.ok !== true || result.status !== 'successful' || !(Number(result.amount) > 0)) {
                         throw new Error(result.message || 'Servcul payout was not confirmed; wallet was not credited.');
                     }
+                    stopWithdrawStatusPolling();
                     payoutOutcomePending = false;
                     try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
                     if (checkResultBtn) checkResultBtn.classList.add('hidden');
@@ -5273,8 +5292,10 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                             checkResultBtn.textContent = 'Check Previous Payout Result · আগের ফলাফল যাচাই করুন';
                         }
                         var pendingActions = document.getElementById('wdPendingActions'); if (pendingActions) pendingActions.classList.remove('hidden');
+                        scheduleWithdrawStatusPolling();
                         notify('Payout is pending confirmation. Use Check Previous Payout Result; do not submit again.', 'পেআউট নিশ্চিতকরণের অপেক্ষায়। আগের ফলাফল যাচাই করুন; আবার সাবমিট করবেন না।', 'error');
                     } else if (confirmedFailure) {
+                        stopWithdrawStatusPolling();
                         payoutOutcomePending = false;
                         try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
                         if (checkResultBtn) checkResultBtn.classList.add('hidden');
