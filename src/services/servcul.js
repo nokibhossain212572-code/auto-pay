@@ -239,13 +239,29 @@ async function payout(userId, code) {
   );
   // Match the legacy MobCash payout contract: only an explicit provider
   // success flag is accepted. A generic HTTP 2xx response is not a payout.
-  const result = await request(
-    `/Deposit/${encodeURIComponent(userId)}/Payout`,
-    'POST',
-    { cashdeskid: Number(c.cashdeskid), lng, code, confirm },
-    sign,
-    false
-  );
+  let result;
+  try {
+    result = await request(
+      `/Deposit/${encodeURIComponent(userId)}/Payout`,
+      'POST',
+      { cashdeskid: Number(c.cashdeskid), lng, code, confirm },
+      sign,
+      false
+    );
+  } catch (error) {
+    // Servcul's duplicate/cooldown reply may follow an already-issued payout.
+    // Treat it as unresolved, not rejected, until the cashdesk reconciles it.
+    const message = String(error && error.message || '').toLowerCase();
+    const duplicatePayout = /withdrawal for customer|already (?:been )?(?:made|processed|paid|completed)|try again in\\s*5\\s*minutes?|payout already/.test(message);
+    if (duplicatePayout) {
+      throw new ProviderError(
+        'Servcul reports a payout already exists for this customer. The result and amount must be reconciled with the cashdesk; do not resubmit the code.',
+        true,
+        error.providerResponse || { message: error.message }
+      );
+    }
+    throw error;
+  }
   if (result.success !== true) {
     throw new ProviderError(
       result.message || result.Message || 'Servcul did not confirm this payout as successful.',
