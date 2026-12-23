@@ -7310,6 +7310,9 @@ function showTransactionSuccess(type, amount) {
   var icon=card.querySelector('.tx-check');
   if(icon){icon.textContent='✓';icon.style.background='linear-gradient(145deg,#35e6b5,#079b83)';}
   card.style.borderColor='rgba(45,212,191,.35)';
+  card.style.background='radial-gradient(ellipse at 50% 0%,rgba(45,212,191,.19),transparent 48%),linear-gradient(155deg,#142b49 0%,#0b1930 58%,#101f3b 100%)';
+  var successWrap=card.querySelector('.tx-check-wrap');
+  if(successWrap){successWrap.style.background='radial-gradient(circle,#d9fff4 0 52%,#8cebd2 53% 100%)';successWrap.style.boxShadow='0 0 0 8px rgba(45,212,191,.10),0 0 40px rgba(45,212,191,.35)';}
   overlay.style.display='flex';overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');
   transactionSuccessTimer=setTimeout(closeTransactionSuccess,4800);
 }
