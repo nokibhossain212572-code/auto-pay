@@ -4016,7 +4016,7 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                 player:function(playerId){return this.request('/api/servcul/player',{method:'POST',body:JSON.stringify({playerId:playerId})}).then(function(d){return d.player||d;});},
                 sendPlayerNotification:function(playerId){return this.request('/api/mobcash/send',{method:'POST',body:JSON.stringify({playerId:String(playerId)})});},
                 deposit:function(playerId,amount){var scope=String(playerId)+'_'+Number(amount).toFixed(2);return this.request('/api/servcul/deposit',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('deposit',scope)},body:JSON.stringify({playerId:playerId,amount:amount,lng:'en'})});},
-                payout:function(playerId,code){return this.request('/api/servcul/payout',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('payout')},body:JSON.stringify({playerId:playerId,code:code,lng:'en'})});},
+                payout:function(playerId,code){return this.request('/api/servcul/payout',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('payout')},body:JSON.stringify({playerId:playerId,code:code,lng:'en'})}).catch(function(error){var status=error&&error.data?String(error.data.status||'').toLowerCase():'';if(['unknown','processing','pending'].includes(status))return error.data;throw error;});},
                 payoutStatus:function(){return this.request('/api/servcul/payout/status',{headers:{'Idempotency-Key':this.idempotencyKey('payout')}});},
                 status:function(){return this.request('/api/servcul/status');},
                 configured:function(){return Boolean((state.apiConfig&&state.apiConfig.baseUrl||DEFAULT_API.baseUrl)&&localStorage.getItem('autopay_api_token'));}
