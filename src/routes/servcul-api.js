@@ -376,9 +376,10 @@ router.post('/payout', operationLimit, async (req, res, next) => {
     if (error.outcomeUnknown) {
       // If this payout code was already successfully credited in an earlier
       // request, reconcile the duplicate/cooldown response to that verified ledger entry.
+      // Reconcile a committed wallet credit even if the provider response timed out.
       const priorCredit = await pool.query(
-        "SELECT amount FROM wallet_transactions WHERE user_id=$1 AND reference=$2 AND status='successful' LIMIT 1",
-        [req.user.id, payoutReference]
+        "SELECT amount FROM wallet_transactions WHERE user_id=$1 AND status='successful' AND (reference=$2 OR metadata->>'operationId'=$3) ORDER BY created_at DESC LIMIT 1",
+        [req.user.id, payoutReference, String(operation.id)]
       );
       if (priorCredit.rows[0]) {
         const amount = Number(priorCredit.rows[0].amount);
@@ -420,6 +421,20 @@ router.get('/payout/status', async (req, res, next) => {
     if (op.status === 'successful') {
       const wallet = await pool.query('SELECT balance FROM wallets WHERE user_id=$1',[req.user.id]);
       return res.json({ok:true,status:'successful',amount:Number(op.amount),balance:wallet.rows[0]?.balance});
+    }
+    // Trust only a successful credit ledger row tied to this exact operation.
+    const credited = await pool.query(
+      "SELECT amount FROM wallet_transactions WHERE user_id=$1 AND status='successful' AND direction='credit' AND metadata->>'operationId'=(SELECT id::text FROM servcul_operations WHERE user_id=$1 AND operation='payout' AND idempotency_key=$2 LIMIT 1) ORDER BY created_at DESC LIMIT 1",
+      [req.user.id,key]
+    );
+    if (credited.rows[0] && Number(credited.rows[0].amount)>0) {
+      const amount=Number(credited.rows[0].amount);
+      const wallet=await pool.query('SELECT balance FROM wallets WHERE user_id=$1',[req.user.id]);
+      await pool.query(
+        "UPDATE servcul_operations SET amount=$1,status='successful',provider_response=COALESCE(provider_response,'{}'::jsonb)||$2::jsonb,updated_at=NOW() WHERE user_id=$3 AND operation='payout' AND idempotency_key=$4",
+        [amount,JSON.stringify({reconciledFromWalletLedger:true}),req.user.id,key]
+      );
+      return res.json({ok:true,status:'successful',amount,balance:wallet.rows[0]?.balance,reconciled:true});
     }
     if (op.status === 'failed') {
       const details=op.provider_response||{};
