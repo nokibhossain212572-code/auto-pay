@@ -5328,23 +5328,17 @@ html.dark #modalWithdrawFlow #wdPanel3 [class*="min-h-[268px]"]{background:radia
                         try { localStorage.setItem('autopay_withdraw_pending_v1', '1'); } catch (_) {}
                         setWithdrawStep(3);
                         if (codeInp) codeInp.disabled = true;
-                        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Pending Reconciliation'; }
-                        if (checkResultBtn) { checkResultBtn.classList.remove('hidden'); checkResultBtn.disabled = false; checkResultBtn.textContent = 'Check Previous Payout Result · আগের ফলাফল যাচাই করুন'; }
+                        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Checking with Company… · ফলাফল যাচাই হচ্ছে'; }
+                        if (checkResultBtn) { checkResultBtn.classList.remove('hidden'); checkResultBtn.disabled = false; checkResultBtn.textContent = 'Check Result · ফলাফল যাচাই করুন'; }
                         var pendingActions = document.getElementById('wdPendingActions'); if (pendingActions) pendingActions.classList.remove('hidden');
+                        // Keep the original processing screen visible. Do not show a separate
+                        // PENDING popup or repeated toast; show only the final Success/Failed
+                        // result when the provider confirms it. Never resubmit the payout code.
                         scheduleWithdrawStatusPolling();
-                        // Stop the blocking processing sheet and show a visible pending-result popup.
-                        // The provider has not returned a final paid/rejected result yet.
-                        if (!checkExisting) {
-                            closeModal('modalWithdrawFlow');
-                            showStatusPopup({ tone: 'warning', titleBn: 'পেআউট যাচাই চলছে', titleEn: 'PAYOUT PENDING', desc: 'Servcul এখনো Success বা Fail নিশ্চিত করেনি। টাকা নিশ্চিত না হওয়া পর্যন্ত একই কোড আবার জমা দেবেন না। আগের ফলাফল পরে যাচাই করুন।' });
-                        }
                         if (withdrawStatusPollAttempts >= 12) {
                             var pendingMessage = document.getElementById('wdPendingMessage');
-                            if (pendingMessage) pendingMessage.textContent = 'Automatic checks have paused after 1 minute. The payout is still pending confirmation. You may return to Wallet safely; this does not cancel or resubmit the payout. Check the Cashdesk before any new attempt.';
-                            if (checkResultBtn) checkResultBtn.textContent = 'Check Result Manually · ফলাফল আবার যাচাই করুন';
-                        }
-                        if (!checkExisting) {
-                            notify('Payout is still being reconciled. Do not submit this code again.', 'পেআউটের ফলাফল যাচাই চলছে। একই কোড আবার জমা দেবেন না।', 'info');
+                            if (pendingMessage) pendingMessage.textContent = 'Automatic checking paused. Tap Check Result to verify again. Do not submit this withdrawal code again.';
+                            if (checkResultBtn) checkResultBtn.textContent = 'Check Result · ফলাফল যাচাই করুন';
                         }
                         return;
                     }
