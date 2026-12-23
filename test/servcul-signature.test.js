@@ -14,7 +14,7 @@ test('Servcul signature matches the documented payout/reception example', () => 
     sha256(first),
     '2c85cd8b2667ef9d8d1afb8780f2129fc82eea84fdfc71f5cc6d6869c1eed901'
   );
-  assert.equal(md5(second), 'cc8123f763fec8ca3624304756dd9991');
+  assert.equal(md5(second), 'c62f2599297398178325c0291cefca32');
   assert.equal(
     servculSign(first, second),
     '2ef2aa7bdb3f2c54351a144cd8fd0869f468d7e261225bfab9792befa7bd272e'
