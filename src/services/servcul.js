@@ -111,6 +111,24 @@ function cashdeskConfirm(cashdeskId, hash) {
 }
 
 
+// Servcul responses may wrap payout fields in several nested JSON envelopes.
+function findDeepValue(root, keys) {
+  const queue = [root];
+  const seen = new Set();
+  while (queue.length) {
+    const value = queue.shift();
+    if (!value || typeof value !== 'object' || seen.has(value)) continue;
+    seen.add(value);
+    for (const key of keys) {
+      if (Object.prototype.hasOwnProperty.call(value, key)) return value[key];
+    }
+    for (const child of Object.values(value)) {
+      if (child && typeof child === 'object') queue.push(child);
+    }
+  }
+  return undefined;
+}
+
 async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = false) {
   let response;
   try {
@@ -151,11 +169,9 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
   // common JSON envelope. Normalize both camelCase and PascalCase fields.
   const nested = [data.data, data.Data, data.result, data.Result, data.response, data.Response]
     .find(value => value && typeof value === 'object' && !Array.isArray(value)) || {};
-  const successFlag = data.success ?? data.Success ?? nested.success ?? nested.Success;
-  const message = data.message ?? data.Message ?? data.error ?? data.Error
-    ?? nested.message ?? nested.Message ?? nested.error ?? nested.Error;
-  const summa = data.summa ?? data.Summa ?? data.amount ?? data.Amount
-    ?? nested.summa ?? nested.Summa ?? nested.amount ?? nested.Amount;
+  const successFlag = findDeepValue(data, ['success', 'Success']);
+  const message = findDeepValue(data, ['message', 'Message', 'error', 'Error']);
+  const summa = findDeepValue(data, ['summa', 'Summa', 'amount', 'Amount']);
   if (successFlag === false || successFlag === 'false') {
     throw new ProviderError(message || 'Servcul rejected the operation', false, providerResponse);
   }
