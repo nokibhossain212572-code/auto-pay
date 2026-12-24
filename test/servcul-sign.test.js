@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { money, md5, sha256, servculSign } = require('../src/utils');
-const { playerConfirm, cashdeskConfirm } = require('../src/services/servcul');
+const { playerConfirm, cashdeskConfirm, normalizeProviderAmount } = require('../src/services/servcul');
 
 test('Servcul player confirm uses MD5(userId:hash)', () => {
   const expected = crypto.createHash('md5').update('76:fhd.ncbf9hf2ythr').digest('hex');
@@ -26,4 +26,12 @@ test('money normalizes to two decimal places and rejects invalid values', () => 
   assert.equal(money('12.5'), '12.50');
   assert.throws(() => money('0'));
   assert.throws(() => money('1.001'));
+});
+
+
+test('Servcul payout amount accepts grouped thousands without changing value', () => {
+  assert.equal(normalizeProviderAmount('1,250.00'), 1250);
+  assert.equal(normalizeProviderAmount('250'), '250');
+  assert.equal(normalizeProviderAmount(99.5), 99.5);
+  assert.equal(normalizeProviderAmount(undefined), undefined);
 });
