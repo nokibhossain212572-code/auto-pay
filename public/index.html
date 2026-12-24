@@ -2440,6 +2440,11 @@ html.dark .ap-copy-full-btn{background:#2563eb}
     #wdPanel3 {padding:18px!important;border:1px solid #D8E5EC!important;border-radius:18px!important;background:#fff!important;color:#24364A!important}
     html.dark #wdPanel3 {background:#111F33!important;border-color:#2A405B!important;color:#F1F5F9!important}
     #wdPanel3:before {width:44px!important;height:44px!important;border-width:4px!important;border-color:rgba(20,184,166,.16)!important;border-top-color:#14B8A6!important}
+    #wdPanel3.is-pending:before {display:none!important}
+    #wdPanel3.is-pending {border-color:#E8D39A!important;background:#FFFCF2!important}
+    html.dark #wdPanel3.is-pending {border-color:#725B2D!important;background:#241F16!important}
+    #wdPanel3.is-pending #wdProgressTitle {color:#8A5A12!important}
+    html.dark #wdPanel3.is-pending #wdProgressTitle {color:#FCD98B!important}
     #wdPanel3 .w-full.h-2\.5,#wdPanel3 ul[aria-label="Verification Checklist"],#wdProgressText {display:none!important}
     #wdPendingActions button {border-radius:12px!important}
     #wdPanel4>div>div {border-radius:18px!important}
@@ -2736,7 +2741,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
           <!-- Header + Live Percentage -->
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">
+              <h2 id="wdProgressTitle" class="text-sm font-extrabold text-slate-900 dark:text-white">
                 Verifying Payout &middot; <span class="font-bn">যাচাই চলছে</span>
               </h2>
               <p id="wdProgressMessage" class="text-xs text-slate-500 dark:text-slate-300">
@@ -5002,6 +5007,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     var pendingActions = document.getElementById('wdPendingActions');
                     if (pendingActions) pendingActions.classList.remove('hidden');
                     setWithdrawStep(3);
+                    setWithdrawPendingView(true);
                     return;
                 }
                 verifiedWithdrawPlayer = null;
@@ -5059,7 +5065,21 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             var withdrawProgressTimers = [];
             var withdrawProgressStage = 0;
 
+            function setWithdrawPendingView(isPending) {
+                var panel = document.getElementById('wdPanel3');
+                var title = document.getElementById('wdProgressTitle');
+                var message = document.getElementById('wdProgressMessage');
+                if (panel) panel.classList.toggle('is-pending', !!isPending);
+                if (title) title.innerHTML = isPending
+                    ? 'Payout confirmation pending · <span class="font-bn">নিশ্চিতকরণ অপেক্ষমাণ</span>'
+                    : 'Verifying Payout · <span class="font-bn">যাচাই চলছে</span>';
+                if (message) message.textContent = isPending
+                    ? 'Servcul এখনো চূড়ান্ত ফলাফল দেয়নি। একই কোড আবার জমা দেবেন না।'
+                    : 'Servcul-এর কাছে নিরাপদে উত্তোলনের অনুরোধ যাচাই হচ্ছে...';
+            }
+
             function updateWithdrawProcessing(progress, stage) {
+                setWithdrawPendingView(false);
                 withdrawProgressStage=Math.max(withdrawProgressStage,stage);
                 var bar=document.getElementById('wdProgressBar'),percent=document.getElementById('wdProgressText'),message=document.getElementById('wdProgressMessage');
                 var messages=['প্লেয়ার আইডি যাচাই সম্পন্ন। সার্ভার অনুরোধ প্রস্তুত হচ্ছে...','উইথড্র কোড সার্ভারে যাচাইয়ের জন্য পাঠানো হয়েছে...','Servcul-এর নিশ্চিত ফলাফলের অপেক্ষা চলছে...','সার্ভার নিশ্চিতকরণ পাওয়া গেছে।'];
@@ -5126,6 +5146,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 var checkResultBtn = document.getElementById('btnWdCheckResult');
                 if (checkResultBtn) checkResultBtn.disabled = true;
                 setWithdrawStep(3);
+                setWithdrawPendingView(false);
                 updateWithdrawProcessing(20, 0);
                 withdrawProgressTimers.push(setTimeout(function () { updateWithdrawProcessing(55, 1); }, 220));
                 withdrawProgressTimers.push(setTimeout(function () { updateWithdrawProcessing(85, 2); }, 480));
@@ -5135,6 +5156,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         payoutOutcomePending = true;
                         try { localStorage.setItem('autopay_withdraw_pending_v1', '1'); } catch (_) {}
                         setWithdrawStep(3);
+                        setWithdrawPendingView(true);
                         if (codeInp) codeInp.disabled = true;
                         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Pending Reconciliation'; }
                         if (checkResultBtn) { checkResultBtn.classList.remove('hidden'); checkResultBtn.disabled = false; checkResultBtn.textContent = 'Check Previous Payout Result · আগের ফলাফল যাচাই করুন'; }
@@ -5226,6 +5248,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         payoutOutcomePending = true;
                         try { localStorage.setItem('autopay_withdraw_pending_v1', '1'); } catch (_) {}
                         setWithdrawStep(3);
+                        setWithdrawPendingView(true);
                         if (codeInp) codeInp.disabled = true;
                         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Pending Reconciliation · যাচাই চলছে'; }
                         if (checkResultBtn) {
