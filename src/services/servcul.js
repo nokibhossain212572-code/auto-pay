@@ -257,7 +257,7 @@ async function payout(userId, code) {
     { cashdeskId: Number(c.cashdeskid), lng, code, confirm },
     sign,
     false,
-    true
+    false
   );
 }
 
