@@ -111,7 +111,7 @@ function cashdeskConfirm(cashdeskId, hash) {
 }
 
 
-async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = false) {
+async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = false, strictBooleanSuccess = false) {
   let response;
   try {
     response = await fetch(baseUrl() + path, {
@@ -186,7 +186,7 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
   }
   return {
     ...data,
-    ...(rawSuccessFlag !== undefined || successFlag ? { success: successFlag } : {}),
+    ...(strictBooleanSuccess ? { success: rawSuccessFlag === true } : (rawSuccessFlag !== undefined || successFlag ? { success: successFlag } : {})),
     ...(normalizedSumma !== undefined ? { summa: normalizedSumma } : {}),
     ...(data.message === undefined && data.Message !== undefined ? { message: data.Message } : {}),
     httpStatus: response.status
@@ -246,7 +246,8 @@ async function payout(userId, code) {
     'POST',
     { cashdeskId: Number(c.cashdeskid), lng, code, confirm },
     sign,
-    false
+    false,
+    true
   );
 }
 
