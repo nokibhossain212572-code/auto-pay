@@ -117,7 +117,8 @@ router.post('/player', playerLimit, async (req, res, next) => {
 });
 
 // Mini App wallet -> 1xBet/Servcul player. Funds are reserved before calling the provider.
-router.post('/deposit', operationLimit, async (req, res, next) => {
+// Deposit has no app-side per-minute request cap; wallet balance, idempotency, and provider responses still govern each request.
+router.post('/deposit', async (req, res, next) => {
   let client;
   let operation;
   let amount;
