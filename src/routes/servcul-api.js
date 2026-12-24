@@ -42,6 +42,26 @@ const playerSchema = z.string().trim().regex(/^\d{1,20}$/);
 const keyFrom = req => String(req.headers['idempotency-key'] || '').trim();
 const validKey = key => key.length >= 8 && key.length <= 100;
 
+// Only accept explicit amount fields from known provider response containers.
+function extractConfirmedPayoutAmount(value) {
+  const amountKeys = ['summa','Summa','amount','Amount','transactionAmount','TransactionAmount','payoutAmount','PayoutAmount','paidAmount','PaidAmount','withdrawalAmount','WithdrawalAmount','withdrawAmount','WithdrawAmount'];
+  const containers = ['provider','providerResponse','body','data','result','response','payout','operation','transaction','details'];
+  const queue = [value], seen = new Set();
+  for (let i = 0; i < queue.length && i < 30; i += 1) {
+    const item = queue[i];
+    if (!item || typeof item !== 'object' || seen.has(item)) continue;
+    seen.add(item);
+    for (const key of amountKeys) {
+      const raw = item[key];
+      if (raw === undefined || raw === null || raw === '') continue;
+      const normalized = typeof raw === 'string' && /^\\d{1,3}(,\\d{3})+(\\.\\d+)?$/.test(raw.trim()) ? raw.replace(/,/g, '') : raw;
+      try { const amount = money(normalized); if (Number(amount) > 0 && Number(amount) <= 100000000) return amount; } catch (_) {}
+    }
+    for (const key of containers) if (item[key] && typeof item[key] === 'object') queue.push(item[key]);
+  }
+  return null;
+}
+
 router.use(auth);
 
 router.post('/player', playerLimit, async (req, res, next) => {
@@ -259,11 +279,55 @@ router.post('/payout', operationLimit, async (req, res, next) => {
         [req.user.id, key]
       );
       const prior = priorResult.rows[0];
+      if (!prior) {
+        await client.query('ROLLBACK');
+        client.release(); client = null;
+        return res.status(409).json({ ok: false, success: false, status: 'failed', message: 'Could not load the original payout operation.' });
+      }
+      // A confirmed payout with a pending wallet credit is reconciled locally.
+      // This path never calls Servcul again and checks the ledger before crediting.
+      if (prior.status === 'credit_pending') {
+        const recoveredAmount = prior.amount && Number(prior.amount) > 0
+          ? money(prior.amount)
+          : extractConfirmedPayoutAmount(prior.provider_response);
+        if (!recoveredAmount) {
+          const current = await client.query('SELECT balance FROM wallets WHERE user_id=$1', [req.user.id]);
+          await client.query('COMMIT');
+          client.release(); client = null;
+          return res.status(202).json({ ok: false, success: false, status: 'credit_pending', balance: Number(current.rows[0]?.balance || 0), message: 'Servcul payout was confirmed, but its exact amount is not present in the saved response. Manual amount verification is required; do not resubmit this code.' });
+        }
+        const priorCredit = await client.query(
+          "SELECT id FROM wallet_transactions WHERE user_id=$1 AND metadata->>'operationId'=$2 AND direction='credit' AND status='successful' LIMIT 1",
+          [req.user.id, String(prior.id)]
+        );
+        let balance;
+        if (priorCredit.rows[0]) {
+          const current = await client.query('SELECT balance FROM wallets WHERE user_id=$1', [req.user.id]);
+          balance = current.rows[0]?.balance;
+        } else {
+          const credited = await client.query(
+            'UPDATE wallets SET balance=balance+$1,updated_at=NOW() WHERE user_id=$2 RETURNING balance',
+            [recoveredAmount, req.user.id]
+          );
+          if (!credited.rows[0]) throw new Error('Wallet account not found while reconciling confirmed payout.');
+          balance = credited.rows[0].balance;
+          await client.query(
+            "INSERT INTO wallet_transactions(user_id,type,direction,amount,balance_after,reference,status,description,metadata) VALUES($1,'deposit','credit',$2,$3,$4,'successful','Previously confirmed Servcul payout reconciled to wallet',$5)",
+            [req.user.id, recoveredAmount, balance, ref('WDR'), JSON.stringify({ operationId: prior.id, playerId: playerId.data, reconciled: true })]
+          );
+        }
+        await client.query(
+          "UPDATE servcul_operations SET amount=$1,status='successful',updated_at=NOW() WHERE id=$2 AND status='credit_pending'",
+          [recoveredAmount, prior.id]
+        );
+        await client.query('COMMIT');
+        client.release(); client = null;
+        return res.json({ ok: true, success: true, status: 'successful', summa: Number(recoveredAmount), amount: Number(recoveredAmount), balance: Number(balance), duplicate: true, reconciled: true, message: 'Previously confirmed Servcul payout credited successfully.' });
+      }
       const walletResult = await client.query('SELECT balance FROM wallets WHERE user_id=$1', [req.user.id]);
       await client.query('COMMIT');
       client.release();
       client = null;
-      if (!prior) return res.status(409).json({ ok: false, success: false, status: 'failed', message: 'Could not load the original payout operation.' });
       if (prior.status === 'successful') {
         return res.json({ ok: true, success: true, status: 'successful', summa: Number(prior.amount), amount: Number(prior.amount), balance: Number(walletResult.rows[0]?.balance || 0), duplicate: true });
       }
