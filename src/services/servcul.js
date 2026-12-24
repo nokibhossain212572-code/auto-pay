@@ -300,4 +300,4 @@ async function payout(userId, code) {
 }
 
 
-module.exports = { player, deposit, payout, ProviderError, playerConfirm, cashdeskConfirm, normalizeProviderAmount };
+module.exports = { player, deposit, payout, ProviderError, playerConfirm, cashdeskConfirm, normalizeProviderAmount, extractPayoutAmount };
