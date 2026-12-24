@@ -2554,24 +2554,24 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             <div class="inline-flex p-0.5 rounded-xl bg-[#F3EFE8] dark:bg-[#0F172A] border border-[#E2D9CB] dark:border-[#263652]" role="tablist" aria-label="Player Name Plate Style">
               <button
                 id="plateTab1"
+                data-wd-variant="champagne"
                 type="button"
-                onclick="selectWithdrawNamePlate('champagne')"
                 class="px-2 py-1 rounded-lg text-[10px] font-bold transition-all bg-white dark:bg-[#1B2B47] text-[#E04F2B] dark:text-amber-300 shadow-xs"
               >
                 1. Champagne Silk
               </button>
               <button
                 id="plateTab2"
+                data-wd-variant="obsidian"
                 type="button"
-                onclick="selectWithdrawNamePlate('obsidian')"
                 class="px-2 py-1 rounded-lg text-[10px] font-semibold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               >
                 2. Royal Obsidian
               </button>
               <button
                 id="plateTab3"
+                data-wd-variant="vault"
                 type="button"
-                onclick="selectWithdrawNamePlate('vault')"
                 class="px-2 py-1 rounded-lg text-[10px] font-semibold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               >
                 3. Vermilion Vault
@@ -6205,6 +6205,9 @@ function renderHistoryBody(bodyEl) {
                 var btnWdCity = document.getElementById('btnWdCopyCity');
                 var btnWdStreet = document.getElementById('btnWdCopyStreet');
                 var btnWdVerify = document.getElementById('btnWdVerifyId');
+                var btnWdThemeLight=document.getElementById('btnWdThemeLight'),btnWdThemeDark=document.getElementById('btnWdThemeDark');
+                if(btnWdThemeLight)btnWdThemeLight.addEventListener('click',function(){setTheme('light');});
+                if(btnWdThemeDark)btnWdThemeDark.addEventListener('click',function(){setTheme('dark');});
                 var btnWdBack1 = document.getElementById('btnWdBackToStep1');
                 var btnWdCode = document.getElementById('btnWdSubmitCode');
                 var btnWdCheckResult = document.getElementById('btnWdCheckResult');
