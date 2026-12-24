@@ -180,7 +180,7 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
   }
   return {
     ...data,
-    ...(successFlag !== undefined ? { success: successFlag === 'true' ? true : successFlag } : {}),
+    ...(successFlag !== undefined ? { success: (successFlag === true || successFlag === 'true' || successFlag === 1 || successFlag === '1') ? true : (successFlag === false || successFlag === 'false' || successFlag === 0 || successFlag === '0') ? false : successFlag } : {}),
     ...(data.summa === undefined && data.Summa !== undefined ? { summa: data.Summa } : {}),
     ...(data.message === undefined && data.Message !== undefined ? { message: data.Message } : {}),
     httpStatus: response.status
