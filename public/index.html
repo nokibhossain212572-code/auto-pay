@@ -1931,20 +1931,552 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     <button type="button" id="btnUnlinkAccount" class="px-3.5 py-2.5 rounded-xl bg-[#F3EFE8] dark:bg-[#1C2C48] text-xs font-bold text-zinc-700 dark:text-[#F1F5F9] cursor-pointer">Unlink</button>
                     <button type="button" id="btnSaveLinkAccount" class="flex-1 py-2.5 rounded-xl bg-zinc-950 dark:bg-[#FAF8F5] text-[#FAF8F5] dark:text-zinc-950 text-xs font-extrabold cursor-pointer transition-transform duration-150 active:scale-[0.98]">
                         Save Account · সংরক্ষণ করুন
-                    </button>
-                </div>
-            </div>
-        </div>
+                function renderCashOutBody(bodyEl) {
+                var defaultNum = (state.linkedAccount && /^01\d{9}$/.test(state.linkedAccount.number))
+                    ? state.linkedAccount.number
+                    : '';
 
-        <!-- CENTERED MODAL 4: DEPOSIT FLOW -->
-        <div id="modalDepositFlow" class="center-modal fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-            <div class="center-modal-panel w-full max-w-[396px] rounded-3xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-200 dark:border-[#253859] p-5 space-y-4 max-h-[98vh] overflow-y-auto custom-scroll shadow-2xl">
-                <div class="flex items-center justify-between gap-2 pb-3 border-b border-stone-200 dark:border-[#253859]">
-                    <div>
-                        <h3 class="text-base font-extrabold text-zinc-950 dark:text-[#F1F5F9]">Deposit · ডিপোজিট</h3>
-                        <p class="font-bangla text-[11px] font-semibold text-zinc-500 dark:text-[#94A3B8]">প্লেয়ার আইডি যাচাই ও দ্রুত ডিপোজিট</p>
-                    </div>
-                    <button type="button" data-close-modal="modalDepositFlow" aria-label="Close" class="w-8 h-8 rounded-xl bg-[#F3EFE8] dark:bg-[#1C2C48] flex items-center justify-center text-zinc-700 dark:text-[#F1F5F9] cursor-pointer">
+                bodyEl.innerHTML =
+                    '<div class="space-y-2">' +
+                        '<div class="flex items-center justify-between gap-2">' +
+                            '<span class="font-mono text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-[#94A3B8]">SELECT METHOD · মাধ্যম নির্বাচন</span>' +
+                            '<span class="font-mono text-[9.5px] font-bold text-emerald-600 dark:text-emerald-400">INSTANT</span>' +
+                        '</div>' +
+                        '<div class="grid grid-cols-2 gap-2.5">' +
+                            '<button type="button" id="cashOutCardNagad" data-cashout-method="Nagad" class="cashout-method-card is-selected-nagad rounded-2xl p-3 flex items-center gap-2.5 text-left cursor-pointer">' +
+                                getBfunction renderHistoryBody(bodyEl) {
+                var filter = state.ledgerFilter || 'ALL';
+                var isCustom = filter === 'CUSTOM';
+                var list = getFilteredTransactions();
+                var allTransactions = state.transactions || [];
+                var totalDeposit = allTransactions.reduce(function (sum, tx) {
+                    return sum + (tx.direction === 'IN' ? Math.max(0, Number(tx.amount) || 0) : 0);
+                }, 0);
+                var totalWithdrawal = allTransactions.reduce(function (sum, tx) {
+                    return sum + (tx.direction === 'OUT' ? Math.max(0, Number(tx.amount) || 0) : 0);
+                }, 0);
+                function escText(value) { return esc(value == null ? '' : String(value)); }
+                function transactionType(tx) { return tx.direction === 'IN' ? 'deposit' : 'withdraw'; }
+                function dateLabel(value) {
+                    if (!value) return '';
+                    var function renderSupportBody(bodyEl) {
+                var handle = getTelegramManagerHandle();
+                var balance = Number(state.balanceBDT || 0);
+                var balanceText = balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                var issueOptions = [
+                    { value: '৫ মিনিটের অটো ভেরিফিকেশন', sub: 'অটো পেমেন্ট যাচাই', tag: 'SLA ~5m', color: 'emerald' },
+                    { value: 'ডিপোজিট / পেমেন্ট সমস্যা', sub: 'TrxID বা ব্যালেন্স যোগ হয়নি', tag: 'Priority', color: 'sky' },
+                    { value: 'উইথড্র রিকোয়েস্ট', sub: 'টাকা উত্তোলন স্ট্যাটাস', tag: 'Wallet', color: 'amber' },
+                    { value: 'bKash / Nagad Cash Out', sub: 'ক্যাশ আউট রিকোয়েস্ট', tag: 'Cash Out', color: 'orange' },
+                    { value: 'অ্যাকাউন্ট / অন্যান্য', sub: 'প্রোফাইল বা সাধারণ সহায়তা', tag: 'General', color: 'indigo' }
+                ];
+                var selectedIssue = issfunction renderReferralBody(bodyEl) {
+                var ref = state.referralStats || initialState.referralStats;
+                var active = getActiveAccount();
+                var code = active && active.referralCode ? active.referralCode : '';
+                var link = code ? (window.location.origin + window.location.pathname + '?ref=' + encodeURIComponent(code)) : '';
+                bodyEl.innerHTML =
+                    '<div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3.5 space-y-3">' +
+                        '<div><span class="text-[10px] font-bold uppercase text-zinc-400">YOUR PERSONAL REFERRAL LINK · আপনার ব্যক্তিগত রেফারেল লিংক</span>' +
+                        '<p id="apReferralCode" class="font-mono text-base font-extrabold text-[#E04F2B] mt-1">' + (code ? esc(code) : 'Loading...') + '</p></div>' +
+ function renderAnalysisBody(bodyEl) {
+                bodyEl.innerHTML = '<div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111827] p-5 text-center"><div class="mx-auto mb-3 h-7 w-7 animate-spin rounded-full border-[3px] border-slate-200 border-t-slate-700"></div><p class="text-xs font-semibold text-slate-500">আপনার হিসাব লোড হচ্ছে...</p></div>';
+                if (!CashdeskBotAPI.configured()) {
+                    bodyEl.innerHTML = '<div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center dark:border-amber-500/20 dark:bg-amber-500/10"><p class="text-sm font-bold text-amber-800 dark:text-amber-300">লগইন প্রয়োজন</p><p class="mt-1 text-xs text-amber-700 dark:text-amber-200">হিসাব দেখতে আপনার অ্যাকাউন্টে লগইন করুন।</p></div>';
+                    return;
+                }
+                CashdeskBotAPI.wallet().then(function(snapshot) {
+                    var a = snapshot.analysis || {};
+                    var walletIn = Number(a.walletDepositTotal) || 0;
+                    var bkash = Number(a.bkashTotal) || 0;
+                    var nagad = Number(a.nagadTotal) || 0;
+                    var playerIn = Number(a.playerDepositTotal) || 0;
+                    var withdrawn = Number(a.withdrawalTotal) || 0;
+                    var balance = Number(snapshot.wallet && snapshot.wallet.balance) || 0;
+                    var net = walletIn - withdrawn;
+                    var money = function(v) { return '৳' + fmtBDT(v); };
+                    var icon = function(paths) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true">'+paths+'</svg>'; };
+                    var icons = {
+                        wallet: icon('<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18M16 14h.01"/>'),
+                        bkash: icon('<path d="M12 3 5 7v10l7 4 7-4V7l-7-4Z"/><path d="m9 12 2 2 4-4"/>'),
+                        nagad: icon('<path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/><path d="M8 12h8"/>'),
+                        player: icon('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.4 3-5 7-5s6.3 1.6 7 5"/>'),
+                        withdraw: icon('<path d="M12 3v13m-5-5 5 5 5-5"/><path d="M4 20h16"/>'),
+                        report: icon('<path d="M4 19V5m0 14h16"/><path d="m7 15 4-4 3 2 5-6"/>')
+                    };
+                    var metric = function(label, amount, count, tone, svg, note) {
+                        return '<article class="relative min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_3px_14px_rgba(15,23,42,.045)] dark:border-slate-700 dark:bg-[#151F30]">' +
+                          '<div class="flex items-center gap-2.5"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl '+tone+'">'+svg+'</span><div class="min-w-0"><p class="truncate text-[10px] font-extrabold tracking-wide text-slate-500 dark:text-slate-400">'+label+'</p><p class="mt-0.5 text-[9px] text-slate-400">'+(Number(count)||0)+'টি সফল লেনদেন</p></div></div>' +
+                          '<p class="mt-3 break-words font-mono text-[clamp(18px,5vw,23px)] font-black tracking-tight text-slate-900 dark:text-white">'+money(amount)+'</p>' +
+                          (note ? '<p class="mt-1 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">'+note+'</p>' : '') +
+                        '</article>';
+                    };
+                    var bar = function(label, amount, color, max) {
+                        var width = Math.min(100, Math.max(0, amount / Math.max(max,1) * 100));
+                        return '<div><div class="mb-1.5 flex items-center justify-between gap-3 text-[11px]"><span class="font-medium text-slate-500 dark:text-slate-400">'+label+'</span><strong class="font-mono text-slate-800 dark:text-slate-100">'+money(amount)+'</strong></div><div class="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><div class="h-full rounded-full '+color+'" style="width:'+width.toFixed(1)+'%"></div></div></div>';
+                    };
+                    var maxFlow = Math.max(walletIn, playerIn, withdrawn, 1);
+                    var insight = walletIn === 0 && playerIn === 0 && withdrawn === 0
+                      ? 'এখনো কোনো সফল আর্থিক লেনদেন পাওয়া যায়নি। লেনদেন সম্পন্ন হলে এখানে রিপোর্ট দেখা যাবে।'
+                      : 'Wallet-এ '+money(walletIn)+' জমা হয়েছে, Player Account-এ '+money(playerIn)+' ডিপোজিট হয়েছে এবং '+money(withdrawn)+' Withdraw হয়েছে।';
+                    bodyEl.innerHTML =
+                      '<div class="space-y-3.5">' +
+                        '<section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_3px_14px_rgba(15,23,42,.04)] dark:border-slate-700 dark:bg-[#151F30]">' +
+                          '<div class="mb-3 flex items-center gap-2"><span class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">'+icons.report+'</span><div><p class="text-[9px] font-bold tracking-[.14em] text-slate-400">AT A GLANCE</p><h3 class="text-sm font-extrabold text-slate-900 dark:text-white">এক নজরে সম্পূর্ণ হিসাব</h3></div></div>' +
+                          '<div class="grid grid-cols-3 gap-2">' +
+                            '<div class="min-w-0 rounded-xl border border-emerald-100 bg-emerald-50 p-2.5 dark:border-emerald-500/20 dark:bg-emerald-500/10"><p class="text-[9px] font-bold leading-tight text-emerald-700 dark:text-emerald-300">Wallet-এ জমা</p><p class="mt-1 break-all font-mono text-xs font-black text-emerald-800 dark:text-emerald-200">'+money(walletIn)+'</p></div>' +
+                            '<div class="min-w-0 rounded-xl border border-indigo-100 bg-indigo-50 p-2.5 dark:border-indigo-500/20 dark:bg-indigo-500/10"><p class="text-[9px] font-bold leading-tight text-indigo-700 dark:text-indigo-300">Player-এ Deposit</p><p class="mt-1 break-all font-mono text-xs font-black text-indigo-800 dark:text-indigo-200">'+money(playerIn)+'</p></div>' +
+                            '<div class="min-w-0 rounded-xl border border-rose-100 bg-rose-50 p-2.5 dark:border-rose-500/20 dark:bg-rose-500/10"><p class="text-[9px] font-bold leading-tight text-rose-700 dark:text-rose-300">Withdraw</p><p class="mt-1 break-all font-mono text-xs font-black text-rose-800 dark:text-rose-200">'+money(withdrawn)+'</p></div>' +
+                          '</div><p class="mt-3 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">Wallet Deposit হলো bKash/Nagad দিয়ে অ্যাপে জমা। Player Deposit হলো Wallet থেকে Player Account-এ পাঠানো টাকা—দুই হিসাব আলাদা, তাই একসঙ্গে যোগ করা হয়নি।</p>' +
+                        '</section>' +
+                        '<section class="overflow-hidden rounded-2xl border border-slate-700 bg-[#111C2E] p-4 text-white shadow-lg">' +
+                          '<div class="flex items-center justify-between gap-3"><div class="flex items-center gap-2.5"><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-sky-200">'+icons.wallet+'</span><div><p class="text-[9px] font-bold tracking-[.16em] text-slate-400">WALLET OVERVIEW</p><h3 class="mt-0.5 text-sm font-extrabold">বর্তমান ব্যালেন্স</h3></div></div><span class="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[9px] font-bold text-slate-300">LIVE</span></div>' +
+                          '<p class="mt-4 font-mono text-3xl font-black tracking-tight">'+money(balance)+'</p><div class="mt-4 grid grid-cols-2 gap-2 border-t border-white/10 pt-3"><div><p class="text-[9px] text-slate-400">মোট Wallet Deposit</p><p class="mt-1 font-mono text-xs font-bold text-emerald-300">'+money(walletIn)+'</p></div><div><p class="text-[9px] text-slate-400">মোট Withdraw</p><p class="mt-1 font-mono text-xs font-bold text-rose-300">'+money(withdrawn)+'</p></div></div>' +
+                        '</section>' +
+                        '<section><div class="mb-2 flex items-center gap-2"><span class="h-5 w-1 rounded-full bg-sky-500"></span><div><h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Mini App Wallet Deposit</h3><p class="text-[9px] text-slate-400">bKash ও Nagad থেকে জমা</p></div></div>' +
+                          '<div class="grid grid-cols-2 gap-2">'+metric('BKASH',bkash,a.bkashCount,'bg-pink-50 text-pink-600 dark:bg-pink-500/10 dark:text-pink-300',icons.bkash)+metric('NAGAD',nagad,a.nagadCount,'bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-300',icons.nagad)+'</div>' +
+                          '<div class="mt-2 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 dark:border-emerald-500/20 dark:bg-emerald-500/10"><div><p class="text-[9px] font-extrabold tracking-wide text-emerald-700 dark:text-emerald-300">TOTAL WALLET DEPOSIT</p><p class="mt-0.5 text-[9px] text-emerald-700/70 dark:text-emerald-200/70">bKash + Nagad</p></div><strong class="font-mono text-lg font-black text-emerald-700 dark:text-emerald-300">'+money(walletIn)+'</strong></div></section>' +
+                        '<section><div class="mb-2 flex items-center gap-2"><span class="h-5 w-1 rounded-full bg-indigo-500"></span><div><h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Player Account Deposit</h3><p class="text-[9px] text-slate-400">Player account-এ সফল Deposit</p></div></div>'+metric('TOTAL PLAYER DEPOSIT',playerIn,a.playerDepositCount,'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300',icons.player)+'</section>' +
+                        '<section><div class="mb-2 flex items-center gap-2"><span class="h-5 w-1 rounded-full bg-rose-500"></span><div><h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Withdraw</h3><p class="text-[9px] text-slate-400">Wallet থেকে সফল উত্তোলন</p></div></div>'+metric('TOTAL WITHDRAWAL',withdrawn,a.withdrawalCount,'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300',icons.withdraw)+'</section>' +
+                        '<section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_3px_14px_rgba(15,23,42,.04)] dark:border-slate-700 dark:bg-[#151F30]"><div class="mb-4 flex items-center gap-2.5"><span class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">'+icons.report+'</span><div><p class="text-[9px] font-bold tracking-[.14em] text-slate-400">FINANCIAL REPORT</p><h3 class="text-sm font-extrabold text-slate-900 dark:text-white">সম্পূর্ণ হিসাব</h3></div></div>' +
+                          '<div class="space-y-3">'+bar('Mini App Wallet Deposit',walletIn,'bg-emerald-500',maxFlow)+bar('Player Account Deposit',playerIn,'bg-indigo-500',maxFlow)+bar('Withdraw',withdrawn,'bg-rose-500',maxFlow)+'</div>' +
+                          '<div class="my-4 border-t border-dashed border-slate-200 dark:border-slate-700"></div><div class="space-y-2.5 text-xs"><div class="flex justify-between gap-3"><span class="text-slate-500 dark:text-slate-400">Wallet-এ মোট জমা</span><strong class="font-mono text-slate-900 dark:text-white">'+money(walletIn)+'</strong></div><div class="flex justify-between gap-3"><span class="text-slate-500 dark:text-slate-400">Player Account Deposit</span><strong class="font-mono text-slate-900 dark:text-white">'+money(playerIn)+'</strong></div><div class="flex justify-between gap-3"><span class="text-slate-500 dark:text-slate-400">মোট Withdraw</span><strong class="font-mono text-rose-600 dark:text-rose-300">'+money(withdrawn)+'</strong></div><div class="flex items-center justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-700"><span class="font-extrabold text-slate-700 dark:text-slate-200">Wallet Deposit − Withdraw</span><strong class="font-mono text-base font-black '+(net>=0?'text-emerald-600 dark:text-emerald-300':'text-rose-600 dark:text-rose-300')+'">'+money(net)+'</strong></div></div>' +
+                          '<div class="mt-4 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60"><p class="text-[9px] font-extrabold tracking-wide text-slate-600 dark:text-slate-300">SUMMARY</p><p class="mt-1 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">'+insight+'</p></div></section>' +
+                        '<div class="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/40"><span class="text-slate-400">'+icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>')+'</span><p class="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">শুধু সফল লেনদেন গণনা করা হয়েছে। Pending, Failed বা বাতিল লেনদেন অন্তর্ভুক্ত নয়। Player Deposit আলাদা হিসাব; এটি Wallet Balance-এর সঙ্গে যোগ করা হয় না।</p></div>' +
+                      '</div>';
+                }).catch(function(error) {
+                    bodyEl.innerHTML = '<div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center dark:border-rose-500/20 dark:bg-rose-500/10"><p class="text-sm font-bold text-rose-700 dark:text-rose-300">হিসাব লোড করা যায়নি</p><p class="mt-1 text-xs text-rose-600 dark:text-rose-300/80">' + esc(error.message || 'অনুগ্রহ করে আবার চেষ্টা করুন।') + '</p></div>';
+                });
+            }skBotAPI.configured()) {
+                    CashdeskBotAPI.referral().then(function(data){
+                        var current = getActiveAccount();
+                        if (!current || !data.referralCode) return;
+                        current.referralCode = data.referralCode;
+                        var codeEl = document.getElementById('apReferralCode');
+                        var linkEl = document.getElementById('apReferralLink');
+                        var countEl = document.getElementById('apReferralCount');
+                        var nextLink = window.location.origin + window.location.pathname + '?ref=' + encodeURIComponent(data.referralCode);
+                        if (codeEl) codeEl.textContent = data.referralCode;
+                        if (linkEl) linkEl.textContent = nextLink;
+                        if (countEl) countEl.textContent = String(Number(data.invitedCount)||0);
+                        var btn = document.getElementById('btnCopyRefLink');
+                        if (btn) { btn.disabled = false; btn.onclick = function(){ copyTextToClipboard(nextLink); }; }
+                        saveAuthStore();
+                    }).catch(function(error){
+                        var codeEl = document.getElementById('apReferralCode');
+                        if (codeEl) codeEl.textContent = error.message || 'Login required';
+                    });
+                } else if (code) {
+                    CashdeskBotAPI.referral().then(function(data){
+                        var countEl = document.getElementById('apReferralCount');
+                        if (countEl) countEl.textContent = String(Number(data.invitedCount)||0);
+                    }).catch(function(){});
+                }
+            }shrink-0">' + esc(o.tag) + '</span></span></span>' +
+                        '<span class="ap-support-radio w-3.5 h-3.5 rounded-full border-2 border-stone-300 dark:border-slate-600 flex items-center justify-center shrink-0"></span></button>';
+                }).join('');
+
+                bodyEl.innerHTML =
+                    '<style>' +
+                        '.ap-support-select-menu{background:var(--ap-support-menu-bg,#fff);border-color:var(--ap-support-menu-border,#cbd2dc);box-shadow:0 18px 36px -14px rgba(15,23,42,.28);transform-origin:top center;transition:opacity .12s ease,transform .12s ease;}' +
+                        'html.dark .ap-support-select-menu{--ap-support-menu-bg:#0e1117;--ap-support-menu-border:#2e3748;}' +
+                        '.ap-support-select-menu[data-open="false"]{opacity:0;transform:translateY(-4px) scale(.985);pointer-events:none;}' +
+                        '.ap-support-select-menu[data-open="true"]{opacity:1;transform:translateY(0) scale(1);pointer-events:auto;}' +
+                        '.ap-support-option:hover,.ap-support-option[data-focused="true"]{background:rgba(148,163,184,.12);}' +
+                        '.ap-support-option[aria-selected="true"]{background:rgba(99,102,241,.10);}' +
+                        '.ap-support-option[aria-selected="true"] .ap-support-radio{border-color:#6366f1;}' +
+                        '.ap-support-option[aria-selected="true"] .ap-support-radio:after{content:"";width:7px;height:7px;border-radius:50%;background:#6366f1;}' +
+                    '</style>' +
+                    '<div class="space-y-2.5">' +
+                      '<section class="rounded-2xl border border-stone-200 dark:border-[#253859] bg-white dark:bg-[#090E1A] overflow-hidden">' +
+                        '<div class="px-3.5 pt-3 pb-2.5 border-b border-stone-200 dark:border-[#253859]">' +
+                          '<div class="flex items-start justify-between gap-2"><div>' +
+                            '<div class="flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-orange-500/10 border border-orange-500/20 text-orange-700 dark:text-orange-300 text-[9px] font-extrabold">HELP</span><span class="text-[10.5px] text-zinc-500 dark:text-[#94A3B8]">24/7 live &amp; ticket help</span></div>' +
+                            '<div class="flex items-baseline gap-2 mt-1"><h2 class="text-[18px] font-extrabold text-zinc-950 dark:text-white leading-none">Support</h2><span class="text-[11.5px] font-medium text-zinc-500 dark:text-[#94A3B8]">২৪/৭ সাপোর্ট ও সহায়তা</span></div>' +
+                          '</div><span class="px-2 py-1 rounded-lg bg-stone-100 dark:bg-[#16233A] text-[10px] font-bold text-zinc-600 dark:text-[#94A3B8]">HELP DESK</span></div>' +
+                          '<div class="mt-2.5 rounded-xl px-3 py-2 border border-stone-200 dark:border-[#253859] bg-stone-50 dark:bg-[#16233A] flex items-center justify-between gap-2"><span class="text-[11px] font-semibold text-zinc-600 dark:text-[#94A3B8]">Available · বর্তমান ব্যালেন্স</span><span class="text-[13.5px] font-extrabold text-zinc-950 dark:text-white tabular-nums">৳' + balanceText + '</span></div>' +
+                        '</div>' +
+                        '<div class="p-2.5 space-y-2.5">' +
+                          '<div class="rounded-xl p-3 border border-sky-200 dark:border-sky-900/60 bg-sky-50 dark:bg-sky-950/20">' +
+                            '<div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2.5 min-w-0"><span class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M21.944 4.668a1.5 1.5 0 0 0-1.612-.24L3.25 11.014c-1.42.548-1.396 2.57.037 3.084l4.122 1.477 1.572 5.033c.377 1.206 1.946 1.478 2.695.467l2.26-3.05 4.18 3.084c1.045.771 2.536.197 2.796-1.077l2.248-11.042a1.5 1.5 0 0 0-.214-1.244ZM9.72 15.13l8.396-7.463-6.647 8.854a.75.75 0 0 0-.114.236l-.657 2.103-1.087-3.48a.75.75 0 0 1 .109-.632Z"/></svg></span><div class="min-w-0"><div class="flex items-center gap-1.5"><h3 class="text-[12.5px] font-extrabold text-zinc-900 dark:text-white">সরাসরি সাপোর্ট</h3><button type="button" id="btnCopySupportHandle" class="px-1.5 py-0.5 rounded bg-white dark:bg-[#0E1117] border border-sky-200 dark:border-sky-900/60 text-sky-700 dark:text-sky-300 text-[10px] font-bold">@' + esc(handle) + '</button></div><p class="text-[10.5px] text-zinc-600 dark:text-[#94A3B8] truncate mt-0.5">ম্যানেজারের সাথে Telegram-এ যোগাযোগ করুন</p></div></div><span class="px-2 py-0.5 rounded-md bg-white dark:bg-[#0E1117] border border-sky-200 dark:border-sky-900/60 text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 shrink-0">24/7</span></div>' +
+                            '<button type="button" id="btnDirectSupportTelegram" class="mt-2 w-full py-2 px-3 rounded-lg bg-zinc-950 dark:bg-[#E04F2B] text-white text-[11.5px] font-bold flex items-center justify-center gap-1">Telegram-এ যোগাযোগ করুন ↗</button>' +
+                          '</div>' +
+                          '<div class="rounded-xl p-3 border border-stone-200 dark:border-[#253859] bg-white dark:bg-[#090E1A]">' +
+                            '<div class="flex items-center justify-between gap-2 mb-2"><div><h3 class="text-[12.5px] font-extrabold text-zinc-900 dark:text-white">সাপোর্ট টিকিট তৈরি করুন</h3><p class="text-[10.5px] text-zinc-500 dark:text-[#94A3B8]">আপনার সমস্যাটি লিখে আমাদের জানান</p></div><span class="w-8 h-8 rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-300 flex items-center justify-center">✉</span></div>' +
+                            '<form id="apTicketForm" class="space-y-2">' +
+                              '<div class="relative"><label id="apIssueLabel" for="apIssueTrigger" class="block text-[10.5px] font-bold text-zinc-600 dark:text-[#94A3B8] mb-1">সমস্যার ধরন</label>' +
+                                '<button type="button" id="apIssueTrigger" role="combobox" aria-labelledby="apIssueLabel" aria-haspopup="listbox" aria-expanded="false" aria-controls="apIssueListbox" class="w-full text-left text-[11.5px] font-bold px-3 py-2.5 rounded-xl border border-stone-300 dark:border-[#2E3748] bg-stone-50 dark:bg-[#16233A] text-zinc-900 dark:text-white outline-none flex items-center justify-between gap-2"><span id="apIssueDisplay" class="truncate">' + esc(selectedIssue) + '</span><svg id="apIssueChevron" class="w-4 h-4 text-zinc-500 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg></button>' +
+                                '<div id="apIssueListbox" role="listbox" aria-labelledby="apIssueLabel" data-open="false" class="ap-support-select-menu absolute left-0 right-0 mt-1 rounded-xl border p-1 z-50 max-h-64 overflow-y-auto">' + menuOptions + '</div>' +
+                              '</div>' +
+                              '<div><div class="flex items-center justify-between gap-2"><label for="ticketDetails" class="block text-[10.5px] font-bold text-zinc-600 dark:text-[#94A3B8] mb-1">সমস্যার বিস্তারিত</label><span id="apCharCounter" class="text-[9.5px] text-zinc-400">সর্বোচ্চ ৫০০ অক্ষর</span></div><textarea id="ticketDetails" rows="3" maxlength="500" placeholder="আপনার সমস্যাটি বিস্তারিত লিখুন..." class="w-full text-[11.5px] leading-snug p-2.5 rounded-xl border border-stone-300 dark:border-[#2E3748] bg-stone-50 dark:bg-[#16233A] text-zinc-900 dark:text-white outline-none resize-none placeholder:text-zinc-400"></textarea><span id="apTicketError" class="hidden text-[10px] font-bold text-rose-500">* সমস্যার বিস্তারিত লিখুন</span></div>' +
+                              '<button id="apSubmitBtn" type="submit" class="w-full py-2.5 px-3 rounded-xl bg-zinc-950 dark:bg-[#E04F2B] text-white text-[12px] font-bold">টিকেট জমা দিন · Telegram-এ পাঠান</button>' +
+                            '</form>' +
+                          '</div>' +
+                          '<div class="rounded-xl p-3 border border-stone-200 dark:border-[#253859] bg-white dark:bg-[#090E1A]"><div class="flex items-center justify-between mb-2"><h3 class="text-[11.5px] font-extrabold text-zinc-900 dark:text-white">সাম্প্রতিক টিকেট</h3><span class="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-[#16233A] border border-stone-200 dark:border-[#253859] text-[9px] font-bold text-zinc-500">0 টি</span></div><div class="rounded-lg border border-dashed border-stone-300 dark:border-[#253859] p-4 text-center"><p class="text-[11px] font-semibold text-zinc-500 dark:text-[#94A3B8]">এখনো কোনো টিকেট নেই</p><p class="mt-1 text-[9.5px] text-zinc-400">আপনার সাপোর্ট অনুরোধ Telegram-এ পাঠানো হবে।</p></div></div>' +
+                          '<a id="apSupportFooterLink" href="https://t.me/' + encodeURIComponent(handle) + '" target="_blank" rel="noopener noreferrer" class="rounded-lg px-3 py-2 border border-stone-200 dark:border-[#253859] bg-white dark:bg-[#090E1A] flex items-center justify-between gap-2"><span class="flex items-center gap-2 min-w-0"><span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span><span class="text-[11px] font-bold text-zinc-900 dark:text-white">Contact Our Manager</span><span class="text-[10px] text-zinc-500 dark:text-[#94A3B8] truncate">· @' + esc(handle) + ' · সরাসরি টেলিগ্রাম সাপোর্ট</span></span><span class="text-xs font-bold text-zinc-500">↗</span></a>' +
+                        '</div>' +
+                      '</section>' +
+                      '<div id="apDetailModal" class="hidden fixed inset-0 z-[90] bg-black/55 flex flex-col justify-end p-3"><div class="rounded-2xl border border-stone-200 dark:border-[#253859] bg-white dark:bg-[#090E1A] p-4 space-y-3 shadow-2xl"><div class="flex items-center justify-between pb-2 border-b border-stone-200 dark:border-[#253859]"><div class="flex items-center gap-2"><span id="apDetailId" class="px-2 py-1 rounded bg-stone-100 dark:bg-[#16233A] text-xs font-extrabold text-zinc-900 dark:text-white">টিকেট আইডি</span><span id="apDetailStatus" class="px-2 py-1 rounded bg-amber-500/10 text-amber-600 text-[10px] font-bold">স্ট্যাটাস</span></div><button type="button" id="apCloseDetail" class="w-7 h-7 rounded-lg bg-stone-100 dark:bg-[#16233A] text-zinc-600 dark:text-white">×</button></div><div><p class="text-[10px] text-zinc-500">সমস্যার ধরন</p><p id="apDetailCat" class="text-[12.5px] font-extrabold text-zinc-900 dark:text-white"></p></div><div><p class="text-[10px] text-zinc-500">সমস্যার বিস্তারিত</p><p id="apDetailBody" class="text-[11.5px] text-zinc-700 dark:text-[#CBD5E1] bg-stone-50 dark:bg-[#16233A] p-3 rounded-xl mt-1"></p></div><div class="rounded-xl p-3 border border-sky-200 dark:border-sky-900/60 bg-sky-50 dark:bg-sky-950/20"><div class="flex items-center justify-between mb-1"><span class="text-[10px] font-extrabold text-sky-700 dark:text-sky-300">সাপোর্ট আপডেট</span><span id="apDetailTime" class="text-[9px] text-zinc-500"></span></div><p id="apDetailNote" class="text-[11px] text-zinc-700 dark:text-[#CBD5E1]">বাস্তব টিকেটের আপডেট এখানে দেখা যাবে।</p></div><button type="button" id="apCloseDetailBottom" class="w-full py-2 rounded-xl bg-zinc-950 dark:bg-[#E04F2B] text-white text-xs font-bold">বন্ধ করুন</button></div></div>' +
+                    '</div>';
+
+                var trigger = document.getElementById('apIssueTrigger');
+                var menu = document.getElementById('apIssueListbox');
+                var display = document.getElementById('apIssueDisplay');
+                var chevron = document.getElementById('apIssueChevron');
+                function closeMenu(returnFocus) {
+                    if (!menu || !trigger) return;
+                    menu.setAttribute('data-open', 'false');
+                    trigger.setAttribute('aria-expanded', 'false');
+                    if (chevron) chevron.classList.remove('rotate-180');
+                    if (returnFocus) trigger.focus();
+                }
+                function openMenu() {
+                    if (!menu || !trigger) return;
+                    menu.setAttribute('data-open', 'true');
+                    trigger.setAttribute('aria-expanded', 'true');
+                    if (chevron) chevron.classList.add('rotate-180');
+                    var active = menu.querySelector('[aria-selected="true"]');
+                    if (active) active.setAttribute('data-focused', 'true');
+                }
+                if (trigger) trigger.addEventListener('click', function () {
+                    if (menu.getAttribute('data-open') === 'true') closeMenu(false);
+                    else openMenu();
+                });
+                if (menu) menu.querySelectorAll('[role="option"]').forEach(function (option) {
+                    option.addEventListener('click', function () {
+                        selectedIssue = option.getAttribute('data-value');
+                        if (display) display.textContent = selectedIssue;
+                        menu.querySelectorAll('[role="option"]').forEach(function (item) {
+                            item.setAttribute('aria-selected', item === option ? 'true' : 'false');
+                            item.removeAttribute('data-focused');
+                        });
+                        closeMenu(true);
+                    });
+                });
+                document.addEventListener('click', function (event) {
+                    if (menu && menu.getAttribute('data-open') === 'true' && !menu.contains(event.target) && !trigger.contains(event.target)) closeMenu(false);
+                }, { once: true });
+
+                var details = document.getElementById('ticketDetails');
+                var counter = document.getElementById('apCharCounter');
+                if (details) details.addEventListener('input', function () {
+                    if (counter) counter.textContent = details.value.length ? 'সর্বোচ্চ ৫০০ অক্ষর (' + details.value.length + '/500)' : 'সর্বোচ্চ ৫০০ অক্ষর';
+                    var error = document.getElementById('apTicketError');
+                    if (error && details.value.trim()) error.classList.add('hidden');
+                });
+
+                var direct = document.getElementById('btnDirectSupportTelegram');
+                if (direct) direct.addEventListener('click', function () { openTelegramManagerChat(handle); });
+                var copy = document.getElementById('btnCopySupportHandle');
+                if (copy) copy.addEventListener('click', function () {
+                    var value = '@' + handle;
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(value).then(function () {
+                            notify('Telegram ID copied.', 'টেলিগ্রাম আইডি কপি হয়েছে।', 'success');
+                        }).catch(function () {
+                            notify('Could not copy Telegram ID.', 'টেলিগ্রাম আইডি কপি করা যায়নি।', 'error');
+                        });
+                    } else {
+                        notify('Telegram: ' + value, 'টেলিগ্রাম: ' + value, 'info');
+                    }
+                });
+                var footer = document.getElementById('apSupportFooterLink');
+                if (footer) footer.addEventListener('click', function (event) {
+                    event.preventDefault();
+                    openTelegramManagerChat(handle);
+                });
+                var form = document.getElementById('apTicketForm');
+                if (form) form.addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    closeMenu(false);
+                    var message = details && details.value ? details.value.trim() : '';
+                    var error = document.getElementById('apTicketError');
+                    if (!message) {
+                        if (error) error.classList.remove('hidden');
+                        if (details) details.classList.add('border-rose-500');
+                        if (details) details.focus();
+                        notify('Please enter support details.', 'অনুগ্রহ করে সমস্যার বিস্তারিত লিখুন।', 'error');
+                        return;
+                    }
+                    if (message.length > 500) return;
+                    var draft = 'আসসালামু আলাইকুম, Auto Pay PRO সাপোর্ট প্রয়োজন।\nসমস্যার ধরন: ' + selectedIssue +
+                        '\nসমস্যার বিস্তারিত: ' + message +
+                        '\nবর্তমান ব্যালেন্স: ৳' + balanceText;
+                    openTelegramManagerChat(handle, draft);
+                });
+                var closeDetail = document.getElementById('apCloseDetail');
+                var closeDetailBottom = document.getElementById('apCloseDetailBottom');
+                function hideSupportTicketDetail() {
+                    var detail = document.getElementById('apDetailModal');
+                    if (detail) detail.classList.add('hidden');
+                }
+                if (closeDetail) closeDetail.addEventListener('click', hideSupportTicketDetail);
+                if (closeDetailBottom) closeDetailBottom.addEventListener('click', hideSupportTicketDetail);
+            }" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>';
+                    return '<div class="ap-txn-card" data-ap-receipt-index="' + index + '" role="button" tabindex="0">' +
+                        '<div class="ap-icon-wrap ' + type + '">' + arrow + '<span class="ap-mini-1x">1X</span></div>' +
+                        '<div class="ap-txn-mid"><div class="ap-id-row"><span class="ap-player-id">' + player + '</span><span class="ap-1x-badge">1X</span></div>' +
+                        '<div class="ap-ref-row"><span class="ap-ref-text">' + reference + '</span><button type="button" class="ap-copy-btn" data-ap-copy="' + reference + '" aria-label="Copy reference">' +
+                        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div></div>' +
+                        '<div class="ap-txn-right"><div class="ap-amount ' + type + '">' + amount + '</div><div class="ap-time">' + stamp + '</div></div></div>';
+                }).join('') : '<div style="text-align:center;padding:32px 16px;color:var(--ap-muted);font-size:13px;">কোনো ট্রানজেকশন পাওয়া যায়নি · No transactions found</div>';
+                bodyEl.innerHTML =
+                    '<div class="ap-history-wrap">' +
+                    '<section class="ap-summary-card"><div class="ap-summary-top"><span style="font-size:11px;font-weight:600;color:var(--ap-muted)">Available · বর্তমান ব্যালেন্স</span><span class="ap-summary-balance">৳' + fmtBDT(state.balanceBDT) + '</span></div>' +
+                    '<div class="ap-summary-totals"><div class="ap-summary-cell deposit"><span class="ap-summary-label">↓ Deposit</span><span class="ap-summary-value" id="apTotalDeposit">+৳' + fmtBDT(totalDeposit) + '</span></div>' +
+                    '<div class="ap-summary-cell withdraw"><span class="ap-summary-label">↑ Withdrawal</span><span class="ap-summary-value" id="apTotalWithdraw">-৳' + fmtBDT(totalWithdrawal) + '</span></div></div></section>' +
+                    '<div class="ap-filter-bar" role="tablist" aria-label="Transaction filters">' +
+                    '<button type="button" id="tab-all" class="ap-tab ' + (filter === 'ALL' ? 'active' : '') + '" data-filter="all">All</button>' +
+                    '<button type="button" id="tab-deposit" class="ap-tab ' + (filter === 'IN' ? 'active' : '') + '" data-filter="deposit">Deposit</button>' +
+                    '<button type="button" id="tab-withdraw" class="ap-tab ' + (filter === 'OUT' ? 'active' : '') + '" data-filter="withdraw">Withdraw</button>' +
+                    '<button type="button" id="tab-custom" class="ap-tab ' + (isCustom ? 'active' : '') + '" data-filter="custom"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Custom</button></div>' +
+                    '<div id="apCustomDateBox" class="ap-date-drawer" style="display:' + (isCustom ? 'block' : 'none') + '">' +
+                    '<div class="ap-date-inputs"><div class="ap-date-field"><label for="apStartDate">Start Date</label><input type="date" id="apStartDate" value="' + esc(state.dateRangeFrom || '') + '"></div>' +
+                    '<div class="ap-date-field"><label for="apEndDate">End Date</label><input type="date" id="apEndDate" value="' + esc(state.dateRangeTo || '') + '"></div></div>' +
+                    '<div class="ap-date-actions"><span id="apActiveRangeText" class="ap-range-badge">' + (state.dateRangeFrom && state.dateRangeTo ? dateLabel(state.dateRangeFrom) + ' – ' + dateLabel(state.dateRangeTo) : 'Select date range') + '</span>' +
+                    '<button type="button" class="ap-clear-btn" id="apClearDateBtn">Clear</button></div></div>' +
+                    '<div class="ap-history-count"><span>Recent Transactions</span><span>' + list.length + ' RECORDS</span></div>' +
+                    '<div id="apTxnList" class="ap-txn-list">' + rowsHtml + '</div>' +
+                    '<div id="apReceiptSheet" class="ap-receipt-overlay" style="display:none" aria-hidden="true"><div class="ap-receipt-card">' +
+                    '<div class="ap-receipt-handle"></div><div class="ap-receipt-header"><div id="apReceiptBadge" class="ap-receipt-type-pill">DEPOSIT RECEIPT</div><button type="button" class="ap-close-sm" id="apReceiptClose" aria-label="Close receipt">✕</button></div>' +
+                    '<div id="apReceiptAmount" class="ap-receipt-amount"></div><div id="apReceiptStatus" class="ap-receipt-status">● Transaction recorded</div>' +
+                    '<div class="ap-receipt-rows"><div class="ap-r-row"><span>Service</span><strong>Auto Pay PRO Wallet</strong></div>' +
+                    '<div class="ap-r-row"><span>Details</span><strong id="apReceiptPlayerId"></strong></div><div class="ap-r-row"><span>Reference ID</span><strong class="ap-mono" id="apReceiptRef"></strong></div>' +
+                    '<div class="ap-r-row"><span>Transaction ID</span><strong class="ap-mono" id="apReceiptTxn"></strong></div><div class="ap-r-row"><span>Date &amp; Time</span><strong id="apReceiptTime"></strong></div></div>' +
+                    '<button type="button" id="apCopyFullReceiptBtn" class="ap-copy-full-btn" style="margin-bottom:8px">Copy Receipt · রিসিট কপি</button>' +
+                    '<button type="button" id="apPrintReceiptBtn" class="ap-copy-full-btn" style="background:#E04F2B">Print / Save PDF · PDF সংরক্ষণ</button></div></div>' +
+                    '<div id="apToast" class="ap-toast">Copied to clipboard!</div></div>';
+
+                var filterButtons = bodyEl.querySelectorAll('[data-filter]');
+                filterButtons.forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var value = btn.getAttribute('data-filter');
+                        state.ledgerFilter = value === 'deposit' ? 'IN' : value === 'withdraw' ? 'OUT' : value === 'custom' ? 'CUSTOM' : 'ALL';
+                        saveState();
+                        renderHistoryBody(bodyEl);
+                    });
+                });
+
+                var startInput = bodyEl.querySelector('#apStartDate');
+                var endInput = bodyEl.querySelector('#apEndDate');
+                function applyDates() {
+                    state.dateRangeFrom = startInput ? startInput.value : '';
+                    state.dateRangeTo = endInput ? endInput.value : '';
+                    state.ledgerFilter = 'CUSTOM';
+                    saveState();
+                    renderHistoryBody(bodyEl);
+                }
+                if (startInput) startInput.addEventListener('change', applyDates);
+                if (endInput) endInput.addEventListener('change', applyDates);
+                var clearDate = bodyEl.querySelector('#apClearDateBtn');
+                if (clearDate) clearDate.addEventListener('click', function () {
+                    state.dateRangeFrom = '';
+                    state.dateRangeTo = '';
+                    state.ledgerFilter = 'ALL';
+                    saveState();
+                    renderHistoryBody(bodyEl);
+                });
+
+                var selectedReceipt = null;
+                function closeReceipt() {
+                    var sheet = bodyEl.querySelector('#apReceiptSheet');
+                    if (sheet) { sheet.style.display = 'none'; sheet.setAttribute('aria-hidden', 'true'); }
+                    selectedReceipt = null;
+                }
+                function openReceipt(tx) {
+                    if (!tx) return;
+                    selectedReceipt = tx;
+                    var deposit = tx.direction === 'IN';
+                    var badge = bodyEl.querySelector('#apReceiptBadge');
+                    var amount = bodyEl.querySelector('#apReceiptAmount');
+                    badge.textContent = deposit ? 'DEPOSIT RECEIPT' : 'WITHDRAWAL RECEIPT';
+                    badge.style.background = deposit ? 'var(--ap-green-bg)' : 'var(--ap-red-bg)';
+                    badge.style.color = deposit ? 'var(--ap-green)' : 'var(--ap-red)';
+                    amount.textContent = (deposit ? '+' : '-') + '৳' + fmtBDT(tx.amount);
+                    amount.style.color = deposit ? 'var(--ap-green)' : 'var(--ap-red)';
+                    bodyEl.querySelector('#apReceiptPlayerId').textContent = tx.titleEn || tx.playerId || 'Wallet transaction';
+                    bodyEl.querySelector('#apReceiptRef').textContent = tx.referenceId || tx.txnId || tx.id || '—';
+                    bodyEl.querySelector('#apReceiptTxn').textContent = tx.txnId || tx.id || '—';
+                    bodyEl.querySelector('#apReceiptTime').textContent = tx.timestampDisplay || tx.dateISO || '—';
+                    var sheet = bodyEl.querySelector('#apReceiptSheet');
+                    sheet.style.display = 'flex';
+                    sheet.setAttribute('aria-hidden', 'false');
+                }
+                bodyEl.querySelectorAll('[data-ap-receipt-index]').forEach(function (card, idx) {
+                    card.addEventListener('click', function () { openReceipt(list[idx]); });
+                    card.addEventListener('keydown', function (ev) {
+                        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openReceipt(list[idx]); }
+                    });
+                });
+                bodyEl.querySelectorAll('[data-ap-copy]').forEach(function (btn) {
+                    btn.addEventListener('click', function (ev) {
+                        ev.stopPropagation();
+                        copyTextToClipboard(btn.getAttribute('data-ap-copy') || '');
+                    });
+                });
+                var closeReceiptBtn = bodyEl.querySelector('#apReceiptClose');
+                if (closeReceiptBtn) closeReceiptBtn.addEventListener('click', closeReceipt);
+                var sheetOverlay = bodyEl.querySelector('#apReceiptSheet');
+                if (sheetOverlay) sheetOverlay.addEventListener('click', function (ev) {
+                    if (ev.target === sheetOverlay) closeReceipt();
+                });
+                var copyReceiptBtn = bodyEl.querySelector('#apCopyFullReceiptBtn');
+                if (copyReceiptBtn) copyReceiptBtn.addEventListener('click', function () {
+                    if (!selectedReceipt) return;
+                    var tx = selectedReceipt;
+                    var receiptText = [
+                        'Auto Pay PRO - ' + (tx.direction === 'IN' ? 'DEPOSIT' : 'WITHDRAWAL') + ' RECEIPT',
+                        'Player ID: ' + (tx.playerId || '—'),
+                        'Amount: ' + (tx.direction === 'IN' ? '+' : '-') + '৳' + fmtBDT(tx.amount),
+                        'Reference ID: ' + (tx.referenceId || tx.txnId || tx.id || '—'),
+                        'TXN: ' + (tx.txnId || tx.id || '—'),
+                        'Date & Time: ' + (tx.timestampDisplay || tx.dateISO || '—')
+                    ].join('\n');
+                    copyTextToClipboard(receiptText);
+                });
+                var printReceiptBtn = bodyEl.querySelector('#apPrintReceiptBtn');
+                if (printReceiptBtn) printReceiptBtn.addEventListener('click', function () {
+                    if (!selectedReceipt) return;
+                    var tx = selectedReceipt;
+                    var popup = window.open('', '_blank');
+                    if (!popup) {
+                        notify('Allow pop-ups to print or save the receipt.', 'রিসিট প্রিন্ট বা PDF করতে Pop-up অনুমতি দিন।', 'error');
+                        return;
+                    }
+                    var direction = tx.direction === 'IN' ? 'CREDIT' : 'DEBIT';
+                    var amountText = (tx.direction === 'IN' ? '+' : '-') + '৳' + fmtBDT(tx.amount);
+                    var details = tx.titleEn || tx.playerId || 'Wallet transaction';
+                    var reference = tx.referenceId || tx.txnId || tx.id || '—';
+                    var txn = tx.txnId || tx.id || '—';
+                    var stamp = tx.timestampDisplay || tx.dateISO || '—';
+                    popup.document.open();
+                    popup.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Auto Pay PRO Receipt</title><style>body{font-family:Arial,sans-serif;margin:0;padding:28px;background:#f5f7fb;color:#101828}.receipt{max-width:520px;margin:20px auto;background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:26px;box-shadow:0 8px 30px #10182812}.brand{font-size:13px;letter-spacing:2px;font-weight:800;color:#e04f2b}.sub{color:#667085;font-size:12px;margin-top:5px}.pill{display:inline-block;margin:22px 0 8px;padding:6px 10px;border-radius:20px;background:#ecfdf3;color:#067647;font-size:11px;font-weight:800}.amount{font-size:32px;font-weight:900;text-align:center;margin:8px 0;color:'+(tx.direction==='IN'?'#067647':'#c43220')+'}.status{text-align:center;color:#067647;font-size:12px;font-weight:700;margin-bottom:22px}.row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px dashed #d0d5dd;font-size:13px}.row span{color:#667085}.row strong{text-align:right;overflow-wrap:anywhere}.foot{text-align:center;color:#98a2b3;font-size:10px;margin-top:22px}@media print{body{background:#fff;padding:0}.receipt{box-shadow:none;border:0;margin:0 auto}}</style></head><body><main class="receipt"><div class="brand">AUTO PAY PRO</div><div class="sub">DIGITAL WALLET TRANSACTION RECEIPT</div><div class="pill">'+direction+'</div><div class="amount">'+amountText+'</div><div class="status">● Transaction recorded</div><div class="row"><span>Details</span><strong>'+esc(details)+'</strong></div><div class="row"><span>Reference ID</span><strong>'+esc(reference)+'</strong></div><div class="row"><span>Transaction ID</span><strong>'+esc(txn)+'</strong></div><div class="row"><span>Date &amp; Time</span><strong>'+esc(stamp)+'</strong></div><div class="foot">Keep this receipt for your records · Auto Pay PRO</div></main></body></html>');
+                    popup.document.close();
+                    popup.focus();
+                    window.setTimeout(function () { popup.print(); }, 300);
+                });
+                var toast = bodyEl.querySelector('#apToast');
+                if (toast) {
+                    var originalCopy = copyTextToClipboard;
+                    bodyEl.querySelectorAll('[data-ap-copy], #apCopyFullReceiptBtn').forEach(function (el) {
+                        el.addEventListener('click', function () {
+                            toast.textContent = 'Copied to clipboard!';
+                            toast.classList.add('show');
+                            window.setTimeout(function () { toast.classList.remove('show'); }, 1800);
+                        });
+                    });
+                }}-3 flex items-center gap-2.5 text-left cursor-pointer">' +
+                                getBrandBadgeHtml('bKash', 'cashout-brand-badge') +
+                                '<div class="min-w-0 flex-1">' +
+                                    '<div class="flex items-center justify-between gap-1">' +
+                                        '<p class="text-xs font-extrabold text-zinc-950 dark:text-[#F8FAFC] truncate">bKash</p>' +
+                                        '<span id="cashOutCheckBkash" class="w-4 h-4 rounded-full border border-slate-300 dark:border-slate-600 text-transparent text-[9px] font-black flex items-center justify-center shrink-0">✓</span>' +
+                                    '</div>' +
+                                    '<p class="font-bangla text-[10.5px] font-bold text-[#E2136E] dark:text-[#FF7AB8] truncate mt-0.5">বিকাশ ক্যাশ আউট</p>' +
+                                '</div>' +
+                            '</button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="rounded-2xl bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] p-3.5 space-y-3">' +
+                        '<div class="flex items-center justify-between gap-2">' +
+                            '<span id="cashOutSelectedBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F68B1E]/12 text-[#D97706] dark:text-[#FFB057] font-mono text-[10px] font-extrabold">NAGAD PERSONAL</span>' +
+                            '<span class="font-mono text-[10px] text-zinc-500 dark:text-[#94A3B8]">0% FEE</span>' +
+                        '</div>' +
+                        '<div>' +
+                            '<label id="cashOutPhoneLabel" for="cashOutPhone" class="block text-[10px] font-extrabold uppercase text-zinc-500 dark:text-[#94A3B8] mb-1">Nagad Number · নগদ নম্বর *</label>' +
+                            '<input id="cashOutPhone" type="tel" inputmode="numeric" maxlength="11" value="' + esc(defaultNum) + '" placeholder="01XXXXXXXXX" class="w-full rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-300 dark:border-[#253859] px-3 py-2.5 font-mono text-sm font-bold text-zinc-950 dark:text-[#F8FAFC] focus:outline-none focus:border-[#E04F2B]" />' +
+                        '</div>' +
+                        '<div>' +
+                            '<label for="cashOutAmount" class="block text-[10px] font-extrabold uppercase text-zinc-500 dark:text-[#94A3B8] mb-1">Cash Out Amount (BDT) · টাকার পরিমাণ *</label>' +
+                            '<input id="cashOutAmount" type="number" min="50" step="1" placeholder="Enter amount (e.g. 500)" class="w-full rounded-xl bg-[#FAF8F5] dark:bg-[#16233A] border border-stone-300 dark:border-[#253859] px-3 py-2.5 font-mono text-sm font-bold text-zinc-950 dark:text-[#F8FAFC] tabular-nums focus:outline-none focus:border-[#E04F2B]" />' +
+                        '</div>' +
+                        '<button type="button" id="btnConfirmCashOut" class="w-full py-3 rounded-xl bg-[#E04F2B] hover:bg-[#C43E1D] text-white text-xs font-extrabold shadow-goldGlow cursor-pointer transition-transform duration-150 active:scale-[0.98]">' +
+                            'Confirm Cash Out · ক্যাশ আউট নিশ্চিত করুন' +
+                        '</button>' +
+                    '</div>';
+
+                selectedCashOutMethod = 'Nagad';
+                var nagadCard = document.getElementById('cashOutCardNagad');
+                var bkashCard = document.getElementById('cashOutCardBkash');
+                var nagadCheck = document.getElementById('cashOutCheckNagad');
+                var bkashCheck = document.getElementById('cashOutCheckBkash');
+                var selBadge = document.getElementById('cashOutSelectedBadge');
+                var phoneLabel = document.getElementById('cashOutPhoneLabel');
+
+                function applyCashOutSelection(method) {
+                    selectedCashOutMethod = method === 'bKash' ? 'bKash' : 'Nagad';
+                    var isBk = selectedCashOutMethod === 'bKash';
+
+                    if (nagadCard) nagadCard.className = 'cashout-method-card rounded-2xl p-3 flex items-center gap-2.5 text-left cursor-pointer' + (!isBk ? ' is-selected-nagad' : '');
+                    if (bkashCard) bkashCard.className = 'cashout-method-card rounded-2xl p-3 flex items-center gap-2.5 text-left cursor-pointer' + (isBk ? ' is-selected-bkash' : '');
+
+                    if (nagadCheck) {
+                        nagadCheck.className = !isBk
+                            ? 'w-4 h-4 rounded-full bg-[#F68B1E] text-white text-[9px] font-black flex items-center justify-center shrink-0'
+                            : 'w-4 h-4 rounded-full border border-slate-300 dark:border-slate-600 text-transparent text-[9px] font-black flex items-center justify-center shrink-0';
+                    }
+                    if (bkashCheck) {
+                        bkashCheck.className = isBk
+                            ? 'w-4 h-4 rounded-full bg-[#E2136E] text-white text-[9px] font-black flex items-center justify-center shrink-0'
+                            : 'w-4 h-4 rounded-full border border-slate-300 dark:border-slate-600 text-transparent text-[9px] font-black flex items-center justify-center shrink-0';
+                    }
+
+                    if (selBadge) {
+                        selBadge.textContent = isBk ? 'BKASH PERSONAL' : 'NAGAD PERSONAL';
+                        selBadge.className = isBk
+                            ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E2136E]/12 text-[#E2136E] dark:text-[#FF7AB8] font-mono text-[10px] font-extrabold'
+                            : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F68B1E]/12 text-[#D97706] dark:text-[#FFB057] font-mono text-[10px] font-extrabold';
+                    }
+                    if (phoneLabel) {
+                        phoneLabel.textContent = isBk ? 'bKash Number · বিকাশ নম্বর *' : 'Nagad Number · নগদ নম্বর *';
+                    }
+                }
+
+                if (nagadCard) nagadCard.addEventListener('click', function () { applyCashOutSelection('Nagad'); });
+                if (bkashCard) bkashCard.addEventListener('click', function () { applyCashOutSelection('bKash'); });
+
+                var confirmBtn = document.getElementById('btnConfirmCashOut');
+                if (confirmBtn) confirmBtn.addEventListener('click', async function () {
+ var phoneInput = document.getElementById('cashOutPhone');
+ var amountInput = document.getElementById('cashOutAmount');
+ // Convert Bangla/Arabic numerals to ASCII and ignore spaces or hyphens.
+ var phone = String(phoneInput && phoneInput.value || '').trim()
+   .replace(/[০-৯]/g, function (d) { return String('০১২৩৪৫৬৭৮৯'.indexOf(d)); })
+   .replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); })
+   .replace(/[\s-]/g, '');
+ var amount = Number(amountInput && amountInput.value);
+ if (!/^01[3-9]\d{8}$/.test(phone)) {
+   return notify('Enter a valid 11-digit Bangladesh mobile number (01XXXXXXXXX).', 'সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন (01XXXXXXXXX)।', 'error');
+ }
+ if (!Number.isFinite(amount) || amount < 50 || Math.round(amount * 100) !== amount * 100) {
+   return notify('Enter a valid amount. Minimum Cash Out is ৳50.', 'সঠিক টাকার পরিমাণ দিন। সর্বনিম্ন ক্যাশ আউট ৫০ টাকা।', 'error');
+ }
+ if (!localStorage.getItem('autopay_api_token')) {
+   return notify('Please log in again before submitting Cash Out.', 'ক্যাশ আউট করতে আবার লগইন করুন।', 'error');
+ }
+ confirmBtn.disabled = true;
+ confirmBtn.textContent = 'Submitting…';
+ try {
+   var scope = selectedCashOutMethod + '_' + phone + '_' + amount.toFixed(2);
+   var key = CashdeskBotAPI.idempotencyKey('cashout', scope);
+   var result = await CashdeskBotAPI.request('/api/wallet/cashouts', {
+     method: 'POST',
+     headers: { 'Idempotency-Key': key },
+     body: JSON.stringify({ method: selectedCashOutMethod, phone: phone, amount: amount })
+   });
+   CashdeskBotAPI.clearIdempotencyKey('cashout', scope);
+   notify(result.message || 'Cash Out request submitted. Waiting for admin approval.', 'ক্যাশ আউট অনুরোধ জমা হয়েছে। অ্যাডমিন অনুমোদনের অপেক্ষায় আছে।', 'success');
+   if (amountInput) amountInput.value = '';
+   if (typeof refreshWallet === 'function') await refreshWallet();
+ } catch (e) {
+   notify(e.message || 'Cash Out request failed.', e.message || 'ক্যাশ আউট অনুরোধ ব্যর্থ হয়েছে।', 'error');
+ } finally {
+   confirmBtn.disabled = false;
+   confirmBtn.textContent = 'Confirm Cash Out · ক্যাশ আউট নিশ্চিত করুন';
+ }
+});
+
+            }F3EFE8] dark:bg-[#1C2C48] flex items-center justify-center text-zinc-700 dark:text-[#F1F5F9] cursor-pointer">
                         ✕
                     </button>
                 </div>
