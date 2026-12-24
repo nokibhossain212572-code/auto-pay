@@ -1,6 +1,6 @@
 const crypto = require('node:crypto');
 const { pool } = require('../db');
-const { sha256, md5, servculSign } = require('../utils');
+const { sha256, md5, servculSign, money } = require('../utils');
 const { getEnv } = require('../runtime');
 
 class ProviderError extends Error {
@@ -119,6 +119,45 @@ function normalizeProviderAmount(value) {
   const text = value.trim();
   if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(text)) return Number(text.replace(/,/g, ''));
   return text;
+}
+
+const PAYOUT_AMOUNT_KEYS = new Set([
+  'summa', 'amount', 'transactionamount', 'payoutamount', 'paidamount',
+  'withdrawalamount', 'withdrawamount', 'creditedamount', 'creditamount',
+  'payoutsum', 'withdrawsum'
+]);
+const PAYOUT_CONTAINERS = new Set([
+  'provider', 'providerresponse', 'body', 'data', 'result', 'response',
+  'payload', 'responsedata', 'resultdata', 'payout', 'payoutdata',
+  'operation', 'transaction', 'transactiondata', 'details', 'item'
+]);
+
+// Read only explicit payout-amount fields. Never infer an amount from a balance,
+// player ID, code, or arbitrary numeric property.
+function extractPayoutAmount(value) {
+  const queue = [value];
+  const seen = new Set();
+  for (let i = 0; i < queue.length && i < 100; i += 1) {
+    const item = queue[i];
+    if (!item || typeof item !== 'object' || seen.has(item)) continue;
+    seen.add(item);
+    if (Array.isArray(item)) {
+      for (const child of item) if (child && typeof child === 'object') queue.push(child);
+      continue;
+    }
+    for (const [key, raw] of Object.entries(item)) {
+      const normalizedKey = key.replace(/[^a-z0-9]/gi, '').toLowerCase();
+      if (PAYOUT_AMOUNT_KEYS.has(normalizedKey) && raw !== undefined && raw !== null && raw !== '') {
+        const candidate = normalizeProviderAmount(raw);
+        try {
+          const amount = money(candidate);
+          if (Number(amount) <= 100000000) return amount;
+        } catch (_) {}
+      }
+      if (PAYOUT_CONTAINERS.has(normalizedKey) && raw && typeof raw === 'object') queue.push(raw);
+    }
+  }
+  return null;
 }
 
 async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = false, strictBooleanSuccess = false) {
