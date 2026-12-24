@@ -2097,31 +2097,31 @@ html.dark .ap-copy-full-btn{background:#2563eb}
         
         
         <!-- New Withdraw experience: UI foundation only; provider actions are wired separately. -->
-<div id="modalWithdrawFlow" class="center-modal fixed inset-0 z-50 bg-[#06121B]/80 backdrop-blur-xl items-center justify-center p-3 sm:p-5" aria-hidden="true">
-  <div class="center-modal-panel relative w-full max-w-[410px] max-h-[94vh] overflow-y-auto rounded-[30px] border border-emerald-200/40 bg-[#F5FAF8] text-slate-900 shadow-[0_30px_90px_-25px_rgba(0,0,0,.65)] dark:border-[#1D5A50] dark:bg-[#071A1B] dark:text-[#E9FFF8]">
-    <div class="relative overflow-hidden rounded-t-[29px] bg-[#0C2928] px-5 pb-6 pt-5 text-white">
+<div id="modalWithdrawFlow" class="center-modal fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xl items-center justify-center p-3 sm:p-5" aria-hidden="true">
+  <div class="center-modal-panel relative w-full max-w-[410px] max-h-[94vh] overflow-y-auto rounded-[30px] border border-slate-200 bg-white text-slate-900 shadow-luxLight dark:border-[#1E2E4A] dark:bg-[#0F172A] dark:text-[#F1F5F9]">
+    <div class="relative overflow-hidden rounded-t-[29px] bg-white dark:bg-[#16233A] px-5 pb-6 pt-5 text-slate-900 dark:text-[#F1F5F9]">
       <div class="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full border-[26px] border-emerald-300/10"></div>
       <div class="pointer-events-none absolute -bottom-20 left-24 h-40 w-40 rounded-full bg-teal-300/10 blur-2xl"></div>
       <div class="relative flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <span class="grid h-9 w-9 place-items-center rounded-xl border border-emerald-200/20 bg-emerald-300/10 text-emerald-200">
+          <span class="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-slate-100 text-[#E04F2B] dark:border-[#2A3F64] dark:bg-[#1E2E4A] dark:text-emerald-300">
             <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg>
           </span>
           <div>
-            <p class="text-[10px] font-bold uppercase tracking-[.24em] text-emerald-200/70">AUTOPAY • TRANSFER DESK</p>
+            <p class="text-[10px] font-bold uppercase tracking-[.24em] text-slate-500 dark:text-slate-400">AUTOPAY • TRANSFER DESK</p>
             <h2 class="mt-0.5 text-xl font-extrabold tracking-tight">Withdraw</h2>
           </div>
         </div>
-        <button type="button" data-close-modal="modalWithdrawFlow" aria-label="Close withdraw" class="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/80 transition hover:bg-white/10">✕</button>
+        <button type="button" data-close-modal="modalWithdrawFlow" aria-label="Close withdraw" class="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-900 dark:text-[#F1F5F9]/80 transition hover:bg-white/10">✕</button>
       </div>
-      <p class="relative mt-3 text-xs font-medium text-emerald-50/70">নিরাপদে আপনার Player Account থেকে উত্তোলন করুন</p>
-      <div class="relative mt-5 rounded-2xl border border-white/10 bg-white/[.07] p-4">
+      <p class="relative mt-3 text-xs font-medium text-slate-500 dark:text-slate-400">নিরাপদে আপনার Player Account থেকে উত্তোলন করুন</p>
+      <div class="relative mt-5 rounded-2xl border border-slate-200 bg-slate-50 dark:border-[#2A3F64] dark:bg-[#1E2E4A] p-4">
         <div class="flex items-center justify-between gap-3">
           <div>
-            <p class="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-100/60">WALLET BALANCE</p>
-            <p class="mt-1 text-[11px] text-emerald-50/65">আপনার বর্তমান Auto Pay ব্যালেন্স</p>
+            <p class="text-[10px] font-bold uppercase tracking-[.18em] text-slate-500 dark:text-slate-400">WALLET BALANCE</p>
+            <p class="mt-1 text-[11px] text-slate-600 dark:text-slate-300">আপনার বর্তমান Auto Pay ব্যালেন্স</p>
           </div>
-          <span class="rounded-lg border border-emerald-200/20 bg-emerald-300/10 px-2.5 py-1 text-[9px] font-extrabold tracking-wider text-emerald-200">BDT • ৳</span>
+          <span class="rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1 text-[9px] font-extrabold tracking-wider text-[#C43E1D] dark:border-orange-400/20 dark:bg-orange-400/10 dark:text-orange-300">BDT • ৳</span>
         </div>
         <div id="withdrawAvailableBalance" class="mt-2 font-mono text-[27px] font-extrabold tracking-tight tabular-nums">৳0.00</div>
       </div>
@@ -2133,41 +2133,41 @@ html.dark .ap-copy-full-btn{background:#2563eb}
           <p class="text-sm font-extrabold">উত্তোলনের তথ্য</p>
           <p class="mt-0.5 text-[10px] font-medium text-slate-500 dark:text-teal-100/45">আপনার তথ্য সঠিকভাবে লিখুন</p>
         </div>
-        <span class="rounded-full border border-teal-700/15 bg-teal-500/10 px-2.5 py-1 text-[9px] font-extrabold tracking-wider text-teal-700 dark:text-teal-200">SECURE FORM</span>
+        <span class="rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-[9px] font-extrabold tracking-wider text-[#C43E1D] dark:border-orange-400/20 dark:bg-orange-400/10 dark:text-orange-300">SECURE FORM</span>
       </div>
 
-      <div class="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-white/10 dark:bg-white/[.045]">
+      <div class="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-[#1E2E4A] dark:bg-[#16233A]">
         <label for="withdrawPlayerIdInput" class="mb-2 flex items-center justify-between text-[11px] font-extrabold">
           <span>PLAYER ID <span class="font-semibold text-slate-400">/ প্লেয়ার আইডি</span></span>
           <span class="text-[9px] font-bold text-slate-400">01</span>
         </label>
-        <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-[#F5F8F7] px-3 dark:border-white/10 dark:bg-[#061415]">
-          <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-teal-600 dark:text-teal-300" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 4 18.5V20m10-13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Zm4 1h4m-2-2v4"/></svg>
+        <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 dark:bg-[#0F172A] px-3 dark:border-white/10 dark:bg-[#061415]">
+          <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-[#E04F2B] dark:text-emerald-300" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 4 18.5V20m10-13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Zm4 1h4m-2-2v4"/></svg>
           <input id="withdrawPlayerIdInput" type="text" inputmode="numeric" autocomplete="off" placeholder="আপনার Player ID লিখুন" class="min-w-0 w-full bg-transparent py-3 text-sm font-bold outline-none placeholder:font-medium placeholder:text-slate-400 dark:placeholder:text-slate-500" />
         </div>
       </div>
 
-      <div class="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-white/10 dark:bg-white/[.045]">
+      <div class="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-[#1E2E4A] dark:bg-[#16233A]">
         <label for="withdrawCodeInput" class="mb-2 flex items-center justify-between text-[11px] font-extrabold">
           <span>WITHDRAW CODE <span class="font-semibold text-slate-400">/ উত্তোলন কোড</span></span>
           <span class="text-[9px] font-bold text-slate-400">02</span>
         </label>
-        <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-[#F5F8F7] px-3 dark:border-white/10 dark:bg-[#061415]">
-          <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-teal-600 dark:text-teal-300" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2"/><path stroke-linecap="round" d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg>
+        <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 dark:bg-[#0F172A] px-3 dark:border-white/10 dark:bg-[#061415]">
+          <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-[#E04F2B] dark:text-emerald-300" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2"/><path stroke-linecap="round" d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg>
           <input id="withdrawCodeInput" type="text" autocomplete="off" placeholder="Company থেকে পাওয়া কোড লিখুন" class="min-w-0 w-full bg-transparent py-3 text-sm font-bold outline-none placeholder:font-medium placeholder:text-slate-400 dark:placeholder:text-slate-500" />
         </div>
         <p class="mt-2 text-[10px] leading-relaxed text-slate-500 dark:text-teal-100/45">কোডটি গোপন রাখুন। Auto Pay কখনো আপনার কোড অন্য কাউকে দেখাবে না।</p>
       </div>
 
-      <div class="flex items-start gap-2.5 rounded-xl border border-teal-700/15 bg-teal-500/[.07] px-3 py-3 dark:border-teal-300/10 dark:bg-teal-300/[.06]">
-        <span class="mt-0.5 text-teal-700 dark:text-teal-200">ⓘ</span>
-        <p class="text-[10px] leading-relaxed text-slate-600 dark:text-teal-50/65">কোড জমা দেওয়ার পর কোম্পানির সার্ভার থেকে ফলাফল যাচাই করা হবে। যাচাই শেষ না হওয়া পর্যন্ত এই স্ক্রিনে প্রসেসিং অবস্থা দেখা যাবে।</p>
+      <div class="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3 dark:border-emerald-400/15 dark:bg-emerald-400/[.07]">
+        <span class="mt-0.5 text-emerald-700 dark:text-emerald-300">ⓘ</span>
+        <p class="text-[10px] leading-relaxed text-slate-600 dark:text-slate-400">কোড জমা দেওয়ার পর কোম্পানির সার্ভার থেকে ফলাফল যাচাই করা হবে। যাচাই শেষ না হওয়া পর্যন্ত এই স্ক্রিনে প্রসেসিং অবস্থা দেখা যাবে।</p>
       </div>
 
-      <button type="button" id="btnWithdrawContinue" disabled class="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0E7768] px-4 py-3.5 text-xs font-extrabold text-white opacity-55 shadow-[0_10px_24px_-12px_rgba(13,148,136,.8)]">
+      <button type="button" id="btnWithdrawContinue" disabled class="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E04F2B] px-4 py-3.5 text-xs font-extrabold text-slate-900 dark:text-[#F1F5F9] opacity-55 shadow-goldGlow">
         <span>উত্তোলন শুরু করুন</span><span aria-hidden="true">→</span>
       </button>
-      <p class="text-center text-[9px] font-semibold tracking-wide text-slate-400 dark:text-teal-100/35">SECURE CASHDESK CONNECTION • AUTOPAY</p>
+      <p class="text-center text-[9px] font-semibold tracking-wide text-slate-400 dark:text-slate-400 dark:text-slate-500">SECURE CASHDESK CONNECTION • AUTOPAY</p>
     </div>
   </div>
 </div>
@@ -2181,10 +2181,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 </div>
                 <p id="txnStatusDesc" class="text-xs text-zinc-600 dark:text-zinc-300 bg-white dark:bg-[#090E1A] border border-stone-200 dark:border-[#253859] rounded-2xl p-3 leading-relaxed"></p>
                 <div class="flex items-center gap-2 pt-1">
-                    <button type="button" id="btnTxnStatusRetry" class="hidden flex-1 py-2.5 rounded-xl bg-[#E04F2B] text-white text-xs font-extrabold cursor-pointer">
+                    <button type="button" id="btnTxnStatusRetry" class="hidden flex-1 py-2.5 rounded-xl bg-[#E04F2B] text-slate-900 dark:text-[#F1F5F9] text-xs font-extrabold cursor-pointer">
                         Retry · পুনরায় চেষ্টা
                     </button>
-                    <button type="button" id="btnTxnStatusDone" class="flex-1 py-2.5 rounded-xl bg-zinc-950 dark:bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">
+                    <button type="button" id="btnTxnStatusDone" class="flex-1 py-2.5 rounded-xl bg-zinc-950 dark:bg-emerald-600 text-slate-900 dark:text-[#F1F5F9] text-xs font-extrabold cursor-pointer">
                         Done · ঠিক আছে
                     </button>
                 </div>
