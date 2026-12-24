@@ -505,6 +505,24 @@
             box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.65);
         }
 
+        /* Withdraw must use the same true viewport center as Deposit, including Telegram WebView. */
+        #modalWithdrawFlow.center-modal {
+            position: fixed !important;
+            inset: 0 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            box-sizing: border-box;
+            padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)) !important;
+            overflow-y: auto;
+            z-index: 50;
+        }
+        #modalWithdrawFlow .center-modal-panel {
+            margin: auto !important;
+            max-height: calc(100dvh - 24px) !important;
+            flex: 0 1 auto;
+        }
+
         /* Centered Scale-Fade Modal System */
         .center-modal {
             opacity: 0;
