@@ -209,5 +209,23 @@ async function deposit(userId, amount) {
 }
 
 
+async function payout(userId, code) {
+  const c = await config();
+  const lng = 'en';
+  const cleanCode = String(code || '').trim();
+  if (!cleanCode || cleanCode.length > 120) throw new ProviderError('Enter a valid withdrawal code.', false);
+  const confirm = playerConfirm(userId, c.hash);
+  const sign = servculSign(
+    `hash=${c.hash}&lng=${lng}&userid=${userId}`,
+    `code=${cleanCode}&cashierpass=${c.cashierpass}&cashdeskid=${c.cashdeskid}`
+  );
+  return request(
+    `/Deposit/${encodeURIComponent(userId)}/Payout`,
+    'POST',
+    { cashdeskid: Number(c.cashdeskid), lng, code: cleanCode, confirm },
+    sign,
+    false
+  );
+}
 
-module.exports = { player, deposit, ProviderError, playerConfirm, cashdeskConfirm };
+module.exports = { player, deposit, payout, ProviderError, playerConfirm, cashdeskConfirm };
