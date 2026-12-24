@@ -4139,6 +4139,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 if (playerInput) playerInput.disabled = true;
                 if (codeInput) codeInput.disabled = true;
                 var stage = 'verify';
+                var keepPending = false;
                 var key = CashdeskBotAPI.idempotencyKey('payout', playerId);
                 try {
                     setWithdrawStep(1, 'Player ID যাচাই হচ্ছে', 'Company server-এ Player ID যাচাই করা হচ্ছে।');
@@ -4175,9 +4176,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     var data = error && error.data || {};
                     var unknown = stage === 'payout' && (!error.status || error.status === 202 || data.status === 'unknown' || data.status === 'processing');
                     if (unknown) {
-                        setWithdrawStep(3, 'ফলাফল অপেক্ষমাণ', 'Company response নিশ্চিত নয়। একই কোড আবার জমা দেবেন না।', 'error');
+                        keepPending = true;
+                        setWithdrawStep(3, 'ফলাফল অপেক্ষমাণ', 'Company response নিশ্চিত নয়। একই কোড আবার জমা দেবেন না।');
                         if (button) { button.textContent = 'ফলাফল অপেক্ষমাণ'; button.disabled = true; }
-                        showStatusPopup({ titleBn: 'যাচাই অপেক্ষমাণ', titleEn: 'PAYOUT PENDING', desc: 'কোম্পানির ফলাফল নিশ্চিত নয়। আপনার Wallet-এ টাকা যোগ করা হয়নি। একই কোড আবার জমা দেবেন না; Support-এর সঙ্গে যোগাযোগ করুন।', tone: 'warning' });
+                        notify('Payout result is pending. Do not submit the code again.', 'ফলাফল অপেক্ষমাণ। একই কোড আবার জমা দেবেন না।', 'info');
                     } else {
                         CashdeskBotAPI.clearIdempotencyKey('payout', playerId);
                         setWithdrawStep(stage === 'verify' ? 1 : 2, 'উত্তোলন সম্পন্ন হয়নি', String(error && error.message || 'Request failed.'), 'error');
@@ -4186,8 +4188,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     }
                 } finally {
                     if (closeButton) closeButton.disabled = false;
-                    if (playerInput) playerInput.disabled = false;
-                    if (codeInput) codeInput.disabled = false;
+                    if (!keepPending) {
+                        if (playerInput) playerInput.disabled = false;
+                        if (codeInput) codeInput.disabled = false;
+                    }
                     if (button && button.dataset.busy === '1') button.dataset.busy = '0';
                 }
             }
