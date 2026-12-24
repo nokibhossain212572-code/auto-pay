@@ -21,6 +21,13 @@ test('Servcul signature follows SHA256(SHA256(first) + MD5(second))', () => {
   assert.equal(servculSign(first, second), expected);
 });
 
+test('Servcul payout signature uses the payout code and cashier credentials', () => {
+  const first = 'hash=fhd.ncbf9hf2ythr&lng=en&userid=76';
+  const second = 'code=ABCD1234&cashierpass=123123&cashdeskid=77';
+  const expected = sha256(sha256(first) + md5(second));
+  assert.equal(servculSign(first, second), expected);
+});
+
 test('money normalizes to two decimal places and rejects invalid values', () => {
   assert.equal(money('100'), '100.00');
   assert.equal(money('12.5'), '12.50');
