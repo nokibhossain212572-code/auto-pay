@@ -40,6 +40,7 @@ test('payout amount extraction finds explicit nested provider fields', () => {
   assert.equal(extractPayoutAmount({ data: { Result: [{ PayoutAmount: '1,250.00' }] } }), '1250.00');
   assert.equal(extractPayoutAmount({ providerResponse: { body: { credited_amount: 375 } } }), '375.00');
   assert.equal(extractPayoutAmount({ response: { transaction: { WithdrawalAmount: '99.50' } } }), '99.50');
+  assert.equal(extractPayoutAmount({ result: [{ data: { summa: '45.25' } }] }), '45.25');
 });
 
 test('payout amount extraction never guesses from balances or unrelated numbers', () => {
