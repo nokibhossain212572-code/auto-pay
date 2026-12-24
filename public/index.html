@@ -5007,10 +5007,21 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 withdrawProgressTimers.push(setTimeout(function () { updateWithdrawProcessing(85, 2); }, 480));
                 try {
                     var result = checkExisting ? await CashdeskBotAPI.payoutStatus() : await CashdeskBotAPI.payout(verifiedWithdrawPlayer.playerId, code);
+                    // Give the server several chances to finish crediting a payout already confirmed by Servcul.
+                    // This only checks the same idempotent operation; it never submits the withdraw code twice.
+                    for (var payoutCheck = 0; payoutCheck < 6 && ['unknown','processing','pending'].includes(String(result.status || '').toLowerCase()); payoutCheck++) {
+                        await new Promise(function(resolve) { setTimeout(resolve, 1800); });
+                        result = await CashdeskBotAPI.payoutStatus();
+                    }
                     if (result.status === 'unknown' || result.status === 'processing' || result.status === 'pending') {
                         payoutOutcomePending = true;
                         try { localStorage.setItem('autopay_withdraw_pending_v1', '1'); } catch (_) {}
                         setWithdrawStep(3);
+                        updateWithdrawProcessing(100, 3);
+                        var pendingMessageEl = document.getElementById('wdProgressMessage');
+                        var pendingPercentEl = document.getElementById('wdProgressText');
+                        if (pendingMessageEl) pendingMessageEl.textContent = 'Servcul ফলাফল নিশ্চিত হয়েছে কি না এবং Wallet Credit সম্পন্ন হয়েছে কি না যাচাই চলছে।';
+                        if (pendingPercentEl) pendingPercentEl.textContent = 'CHECK';
                         if (codeInp) codeInp.disabled = true;
                         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Pending Reconciliation'; }
                         if (checkResultBtn) { checkResultBtn.classList.remove('hidden'); checkResultBtn.disabled = false; checkResultBtn.textContent = 'Check Previous Payout Result · আগের ফলাফল যাচাই করুন'; }
@@ -5088,7 +5099,12 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         var failureSummary = document.getElementById('wdRejectedSummary');
                         if (failureSummary) failureSummary.textContent = failureText;
                         setWithdrawResultState(false, failureText);
-                        // Keep the rejected Step 4 result visible; popup is user-triggered.
+                        showStatusPopup({
+                            titleBn: 'উত্তোলন ব্যর্থ',
+                            titleEn: 'PAYOUT FAILED',
+                            desc: failureText,
+                            tone: 'error'
+                        });
                     } else {
                         setWithdrawStep(2);
                         notify(error.message || 'Payout outcome could not be confirmed. Check status before retrying.', 'পেআউটের ফলাফল নিশ্চিত হয়নি। আবার জমা দেওয়ার আগে স্ট্যাটাস যাচাই করুন।', 'error');
