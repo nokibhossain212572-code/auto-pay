@@ -5052,7 +5052,13 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     var summaryText = '৳' + fmtBDT(creditedAmount) + ' confirmed by Servcul for ' + resultPlayerName + '.';
                     if (sumEl) sumEl.textContent = summaryText;
                     setWithdrawResultState(true, summaryText);
-                    // Keep Step 4 visible; the user can open the detailed popup with its button.
+                    // Show the confirmed provider amount and the refreshed Auto Pay wallet balance.
+                    showStatusPopup({
+                        titleBn: 'উত্তোলন সফল',
+                        titleEn: 'PAYOUT SUCCESSFUL',
+                        desc: 'Servcul থেকে পাওয়া ৳' + fmtBDT(creditedAmount) + ' আপনার Auto Pay Wallet-এ যোগ হয়েছে। বর্তমান ব্যালেন্স: ৳' + fmtBDT(state.balanceBDT) + '.',
+                        tone: 'success'
+                    });
                 } catch (error) {
                     if (error.status === 400 || error.status === 422 || (error.data && ['failed','rejected'].includes(String(error.data.status || '').toLowerCase()))) CashdeskBotAPI.clearIdempotencyKey('payout');
                     var payoutStatus = error && error.data ? String(error.data.status || '').toLowerCase() : '';
