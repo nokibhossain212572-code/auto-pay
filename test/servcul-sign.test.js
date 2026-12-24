@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { money, md5, sha256, servculSign } = require('../src/utils');
-const { playerConfirm, cashdeskConfirm, normalizeProviderAmount } = require('../src/services/servcul');
+const { playerConfirm, cashdeskConfirm, normalizeProviderAmount, extractPayoutAmount } = require('../src/services/servcul');
 
 test('Servcul player confirm uses MD5(userId:hash)', () => {
   const expected = crypto.createHash('md5').update('76:fhd.ncbf9hf2ythr').digest('hex');
@@ -34,4 +34,15 @@ test('Servcul payout amount accepts grouped thousands without changing value', (
   assert.equal(normalizeProviderAmount('250'), '250');
   assert.equal(normalizeProviderAmount(99.5), 99.5);
   assert.equal(normalizeProviderAmount(undefined), undefined);
+});
+
+test('payout amount extraction finds explicit nested provider fields', () => {
+  assert.equal(extractPayoutAmount({ data: { Result: [{ PayoutAmount: '1,250.00' }] } }), '1250.00');
+  assert.equal(extractPayoutAmount({ providerResponse: { body: { credited_amount: 375 } } }), '375.00');
+  assert.equal(extractPayoutAmount({ response: { transaction: { WithdrawalAmount: '99.50' } } }), '99.50');
+});
+
+test('payout amount extraction never guesses from balances or unrelated numbers', () => {
+  assert.equal(extractPayoutAmount({ balance: 900, playerId: 12345, code: '777' }), null);
+  assert.equal(extractPayoutAmount({ data: { balance: 500, available: 200 } }), null);
 });
