@@ -234,7 +234,7 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
 async function finalizeConfirmedPayout(operationId, userId, playerId, provider) {
   const amountText = String((provider && (provider.summa ?? provider.Summa)) ?? '').trim();
   const amountNumber = Number(amountText);
-  if (!Number.isFinite(amountNumber) || amountNumber <= 0 || !/^\\d+(?:\\.\\d{1,2})?$/.test(amountText)) {
+  if (!Number.isFinite(amountNumber) || amountNumber <= 0 || !/^\d+(?:\.\d{1,2})?$/.test(amountText)) {
     throw new Error('Confirmed payout response has an invalid amount.');
   }
   const amount = amountNumber.toFixed(2);
