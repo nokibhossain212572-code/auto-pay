@@ -15,7 +15,12 @@ router.get('/', async (req, res, next) => {
       [req.user.id]
     );
     const t = await pool.query(
-      'SELECT id,type,direction,amount,balance_after,reference,status,description,created_at FROM wallet_transactions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50',
+      `SELECT wt.id,wt.type,wt.direction,wt.amount,wt.balance_after,wt.reference,wt.status,wt.description,wt.created_at,so.player_id
+       FROM wallet_transactions wt
+       LEFT JOIN servcul_operations so
+         ON so.id::text = wt.metadata->>'operationId' AND so.user_id = wt.user_id
+       WHERE wt.user_id=$1
+       ORDER BY wt.created_at DESC LIMIT 50`,
       [req.user.id]
     );
     res.json({ wallet: w.rows[0], transactions: t.rows });
