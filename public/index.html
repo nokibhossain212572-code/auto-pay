@@ -2143,7 +2143,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
         </label>
         <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 dark:bg-[#0F172A] px-3 dark:border-white/10 dark:bg-[#061415]">
           <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-[#E04F2B] dark:text-emerald-300" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 4 18.5V20m10-13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Zm4 1h4m-2-2v4"/></svg>
-          <input id="withdrawPlayerIdInput" type="text" inputmode="numeric" autocomplete="off" placeholder="আপনার Player ID লিখুন" class="min-w-0 w-full bg-transparent py-3 text-sm font-bold outline-none placeholder:font-medium placeholder:text-slate-400 dark:placeholder:text-slate-500" />
+          <input id="withdrawPlayerIdInput" type="text" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="আপনার Player ID লিখুন" class="min-w-0 w-full bg-transparent py-3 text-sm font-bold outline-none placeholder:font-medium placeholder:text-slate-400 dark:placeholder:text-slate-500" />
         </div>
       </div>
 
@@ -2154,7 +2154,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
         </label>
         <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 dark:bg-[#0F172A] px-3 dark:border-white/10 dark:bg-[#061415]">
           <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-[#E04F2B] dark:text-emerald-300" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2"/><path stroke-linecap="round" d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg>
-          <input id="withdrawCodeInput" type="text" autocomplete="off" placeholder="Company থেকে পাওয়া কোড লিখুন" class="min-w-0 w-full bg-transparent py-3 text-sm font-bold outline-none placeholder:font-medium placeholder:text-slate-400 dark:placeholder:text-slate-500" />
+          <input id="withdrawCodeInput" type="text" maxlength="120" autocomplete="off" placeholder="Company থেকে পাওয়া কোড লিখুন" class="min-w-0 w-full bg-transparent py-3 text-sm font-bold outline-none placeholder:font-medium placeholder:text-slate-400 dark:placeholder:text-slate-500" />
         </div>
         <p class="mt-2 text-[10px] leading-relaxed text-slate-500 dark:text-teal-100/45">কোডটি গোপন রাখুন। Auto Pay কখনো আপনার কোড অন্য কাউকে দেখাবে না।</p>
       </div>
@@ -4079,8 +4079,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 var progress = document.getElementById('withdrawProcessingPanel');
                 var button = document.getElementById('btnWithdrawContinue');
                 if (balanceEl) balanceEl.textContent = '৳' + fmtBDT(state.balanceBDT);
-                if (playerInput && !playerInput.value) playerInput.value = String(state.servculPlayerId || '');
-                if (codeInput) codeInput.value = '';
+                if (playerInput) { playerInput.disabled = false; if (!playerInput.value) playerInput.value = String(state.servculPlayerId || ''); }
+                if (codeInput) { codeInput.disabled = false; codeInput.value = ''; }
                 if (progress) progress.classList.add('hidden');
                 if (button) { button.disabled = false; button.classList.remove('opacity-55'); button.textContent = 'উত্তোলন শুরু করুন →'; }
                 syncWithdrawButton();
