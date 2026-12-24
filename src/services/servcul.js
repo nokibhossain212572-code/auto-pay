@@ -147,20 +147,36 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
     }
     throw new ProviderError('Servcul returned an unreadable response; outcome unknown', true, providerResponse);
   }
-  // The older Mini App handled both camelCase and PascalCase provider fields.
-  // Normalize them here so Deposit and Payout keep the same response contract.
-  const rawSuccessFlag = data.success ?? data.Success ?? data.isSuccess ?? data.IsSuccess;
+  // Servcul-compatible gateways may wrap the documented {success,summa}
+  // object inside data/result/response. Read only known response containers.
+  const layers = [data];
+  const seenLayers = new Set(layers);
+  for (let cursor = 0; cursor < layers.length && cursor < 12; cursor += 1) {
+    const current = layers[cursor];
+    for (const key of ['data', 'result', 'response', 'payout', 'operation', 'transaction', 'details']) {
+      const nested = current && current[key];
+      if (nested && typeof nested === 'object' && !Array.isArray(nested) && !seenLayers.has(nested)) {
+        seenLayers.add(nested);
+        layers.push(nested);
+      }
+    }
+  }
+  const firstValue = keys => {
+    for (const layer of layers) {
+      for (const key of keys) if (layer[key] !== undefined && layer[key] !== null && layer[key] !== '') return layer[key];
+    }
+    return undefined;
+  };
+  const rawSuccessFlag = firstValue(['success', 'Success', 'isSuccess', 'IsSuccess']);
   const successText = String(rawSuccessFlag ?? '').trim().toLowerCase();
-  const statusText = String(data.status ?? data.Status ?? '').trim().toLowerCase();
+  const statusText = String(firstValue(['status', 'Status']) ?? '').trim().toLowerCase();
   const successFlag = rawSuccessFlag === true || rawSuccessFlag === 1 ||
     ['true', '1', 'yes', 'success', 'successful'].includes(successText) ||
     (rawSuccessFlag === undefined && ['success', 'successful', 'completed'].includes(statusText));
   const explicitFailure = rawSuccessFlag === false || rawSuccessFlag === 0 ||
     ['false', '0', 'no', 'failed', 'failure', 'rejected', 'error'].includes(successText) ||
     ['failed', 'failure', 'rejected', 'error'].includes(statusText);
-  const normalizedSumma = data.summa ?? data.Summa ?? data.amount ?? data.Amount ??
-    data.transactionAmount ?? data.TransactionAmount ??
-    (data.transaction && (data.transaction.amount ?? data.transaction.Amount));
+  const normalizedSumma = firstValue(['summa', 'Summa', 'amount', 'Amount', 'transactionAmount', 'TransactionAmount']);
   if (explicitFailure) {
     throw new ProviderError(data.message || data.Message || data.error || data.Error || 'Servcul rejected the operation', false, providerResponse);
   }
