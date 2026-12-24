@@ -228,8 +228,6 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
   }
 });
 
-// Withdraw payout routes intentionally cleared; rebuild will be added separately.
-
 router.get('/status', (_req, res) => {
   res.json({ ok: true, service: 'Servcul API', configured: Boolean(getEnv('SERVCUL_HASH') && getEnv('SERVCUL_CASHIERPASS') && (getEnv('SERVCUL_CASHDESK_ID') || getEnv('SERVCUL_CASHDESKID'))) });
 });
