@@ -2098,7 +2098,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
         
         <!-- New Withdraw experience: UI foundation only; provider actions are wired separately. -->
 <div id="modalWithdrawFlow" class="center-modal fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xl items-center justify-center p-3 sm:p-5" aria-hidden="true">
-  <div class="center-modal-panel relative w-full max-w-[410px] max-h-[94vh] overflow-y-auto rounded-[30px] border border-slate-200 bg-white text-slate-900 shadow-luxLight dark:border-[#1E2E4A] dark:bg-[#0F172A] dark:text-[#F1F5F9]">
+  <div class="center-modal-panel relative w-full max-w-[410px] max-h-[98vh] overflow-y-auto rounded-[30px] border border-slate-200 bg-white text-slate-900 shadow-luxLight dark:border-[#1E2E4A] dark:bg-[#0F172A] dark:text-[#F1F5F9]">
     <div class="relative overflow-hidden rounded-t-[29px] bg-white dark:bg-[#16233A] px-5 pb-3 pt-3 text-slate-900 dark:text-[#F1F5F9]">
       <div class="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full border-[26px] border-emerald-300/10"></div>
       <div class="pointer-events-none absolute -bottom-20 left-24 h-40 w-40 rounded-full bg-teal-300/10 blur-2xl"></div>
@@ -2142,13 +2142,13 @@ html.dark .ap-copy-full-btn{background:#2563eb}
           <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">✓</span>
           <div class="min-w-0">
             <p class="text-[9px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">VERIFIED PLAYER NAME</p>
-            <p id="withdrawPlayerName" class="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">—</p>
+            <p id="withdrawPlayerName" class="text-sm font-extrabold text-slate-900 dark:text-slate-100">—</p>
           </div>
           <span id="withdrawPlayerVerifyStatus" class="ml-auto text-[9px] font-bold text-emerald-700 dark:text-emerald-300">Verified</span>
         </div>
       </div>
 
-      <div class="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-[#1E2E4A] dark:bg-[#16233A]">
+      <div class="rounded-xl border border-slate-200 bg-white p-2.5 dark:border-[#1E2E4A] dark:bg-[#16233A]">
         <label for="withdrawCodeInput" class="mb-2 flex items-center justify-between text-[11px] font-extrabold">
           <span>WITHDRAW CODE <span class="font-semibold text-slate-400">/ উত্তোলন কোড</span></span>
           <span class="text-[9px] font-bold text-slate-400">02</span>
@@ -4085,6 +4085,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 if (codeInput) { codeInput.disabled = false; codeInput.value = ''; }
                 if (progress) progress.classList.add('hidden');
                 if (nameCard) nameCard.classList.add('hidden');
+                if (playerInput && playerInput.value) setTimeout(lookupWithdrawPlayerName, 250);
                 if (button) { button.disabled = false; button.classList.remove('opacity-55'); button.textContent = 'উত্তোলন শুরু করুন →'; }
                 syncWithdrawButton();
                 openModal('modalWithdrawFlow');
