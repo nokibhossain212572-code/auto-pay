@@ -729,6 +729,64 @@
         #modalTxnStatus .txn-status-footnote {margin-top:17px;color:#A1AAB8;font:700 8px/1.4 'JetBrains Mono',monospace;letter-spacing:.16em}
         @keyframes txnStatusPop {0%{transform:scale(.68);opacity:0}70%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
         @media(max-width:380px){#modalTxnStatus .txn-status-panel{padding:23px 18px 17px;border-radius:26px}#modalTxnStatus #txnStatusTitleBn{font-size:22px}#modalTxnStatus #txnStatusDesc{font-size:13px}}
+
+        /* Add Balance — refreshed payment selection and send-money layout */
+        #modalAddFunds { background:rgba(4,10,22,.76); backdrop-filter:blur(9px); }
+        #modalAddFunds > .center-modal-panel {
+            border-radius:28px; border-color:#E2E8F0;
+            background:linear-gradient(180deg,#FFFFFF 0%,#F7F9FC 100%);
+            box-shadow:0 28px 80px rgba(2,8,23,.30);
+        }
+        html.dark #modalAddFunds > .center-modal-panel {
+            border-color:#2A4169;
+            background:linear-gradient(180deg,#172640 0%,#0D1729 100%);
+            box-shadow:0 30px 90px rgba(0,0,0,.58);
+        }
+        #modalAddFunds .addbal-option-card {
+            min-height:76px; border-radius:19px; padding:15px;
+            border:1px solid #E2E8F0; background:linear-gradient(145deg,#FFFFFF,#F8FAFC);
+            box-shadow:0 5px 16px rgba(15,23,42,.045);
+        }
+        html.dark #modalAddFunds .addbal-option-card {
+            border-color:#2A4169; background:linear-gradient(145deg,#14233B,#101B2F);
+            box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
+        }
+        #modalAddFunds .addbal-option-card.is-selected-bkash { border:1.5px solid #E2136E; background:linear-gradient(145deg,rgba(226,19,110,.09),rgba(226,19,110,.025)); box-shadow:0 10px 25px -13px rgba(226,19,110,.55); }
+        #modalAddFunds .addbal-option-card.is-selected-nagad { border:1.5px solid #F68B1E; background:linear-gradient(145deg,rgba(246,139,30,.12),rgba(246,139,30,.025)); box-shadow:0 10px 25px -13px rgba(246,139,30,.55); }
+        #modalAddFunds #addBalSenderCard {
+            color:#111827!important; padding:16px; border-radius:22px;
+            background:linear-gradient(180deg,#FFFFFF,#F7F9FC)!important;
+            border:1px solid #E2E8F0; box-shadow:0 8px 24px rgba(15,23,42,.055);
+        }
+        html.dark #modalAddFunds #addBalSenderCard {
+            color:#F1F5F9!important; background:linear-gradient(180deg,#14233B,#101B2F)!important;
+            border-color:#2A4169; box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
+        }
+        #modalAddFunds #addBalSenderCard p,
+        #modalAddFunds #addBalSenderCard label,
+        #modalAddFunds #addBalSenderCard #addBalVerifyStatusText { color:#64748B!important; }
+        html.dark #modalAddFunds #addBalSenderCard p,
+        html.dark #modalAddFunds #addBalSenderCard label,
+        html.dark #modalAddFunds #addBalSenderCard #addBalVerifyStatusText { color:#B8C6D9!important; }
+        #modalAddFunds #addBalSenderCard input {
+            min-height:49px; border:1px solid #D7DFEA; border-radius:14px;
+            background:#FFFFFF; color:#111827; font-size:16px;
+            box-shadow:0 2px 7px rgba(15,23,42,.035);
+        }
+        html.dark #modalAddFunds #addBalSenderCard input {
+            border-color:#344B70; background:#091426; color:#F8FAFC;
+        }
+        #modalAddFunds .addbal-recipient-card {
+            border:1px solid #DCE5F0; border-radius:22px;
+            background:linear-gradient(145deg,#FFFFFF,#F4F8FC);
+            box-shadow:0 8px 24px rgba(15,23,42,.055);
+        }
+        html.dark #modalAddFunds .addbal-recipient-card {
+            border-color:#2A4169; background:linear-gradient(145deg,#192B47,#101B2F);
+            box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+        }
+        #modalAddFunds #addBalRecipientNumber { font-size:clamp(20px,5vw,25px); letter-spacing:.035em; }
+        #modalAddFunds #btnCopyRecipientNumber { border-radius:13px; padding:11px 15px; }
 </style>
 
     <!-- Immediate Non-Blocking Startup Splash Loader (~1.0s, 35ms interval, 1150ms finish, 1800ms hard safety fallback) -->
@@ -1834,6 +1892,35 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         </button>
                     </div>
 
+                    <div class="addbal-glass-card addbal-recipient-card rounded-[22px] p-4 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span id="addBalRecipientTag" class="font-mono text-[10px] font-extrabold uppercase tracking-[0.05em] text-[#E2136E] dark:text-[#FF7AB8] leading-snug">
+                                BKASH PERSONAL · 0% BONUS · SEND MONEY
+                            </span>
+                            <span class="font-mono text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 shrink-0">
+                                SEND MONEY
+                            </span>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2.5">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span id="addBalStep2Badge" class="shrink-0"></span>
+                                <div class="min-w-0">
+                                    <p id="addBalRecipientNumber" class="font-mono text-[19px] sm:text-xl font-extrabold text-zinc-950 dark:text-[#F8FAFC] tracking-tight tabular-nums leading-none">
+                                        01708531028
+                                    </p>
+                                    <p class="font-bangla text-[11px] font-semibold text-zinc-600 dark:text-slate-300 truncate mt-1">
+                                        Send Money · পার্সোনাল ওয়ালেট
+                                    </p>
+                                </div>
+                            </div>
+
+                            <button type="button" id="btnCopyRecipientNumber" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-[#1E355C] dark:hover:bg-[#274475] text-white border border-slate-900 dark:border-[#3B5B8C] font-mono text-[11px] font-extrabold cursor-pointer shrink-0 transition active:scale-95 shadow-2xs">
+                                <span id="btnCopyRecipientLabel">COPY</span>
+                            </button>
+                        </div>
+                    </div>
+
                     <div id="addBalSenderCard" class="hidden rounded-2xl p-4 text-white space-y-3 shadow-lg transition-all" style="background: linear-gradient(145deg, #E8532E 0%, #C83718 100%);">
                         <div class="flex items-center gap-2.5">
                             <span id="addBalPromptBadge" class="shrink-0"></span>
@@ -1877,35 +1964,6 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse-dot shrink-0"></span>
                             <span class="font-bangla truncate">Active Add Money window · সক্রিয় সময়সীমা</span>
                         </span>
-                    </div>
-
-                    <div class="addbal-glass-card rounded-2xl p-3.5 space-y-3">
-                        <div class="flex items-center justify-between gap-2">
-                            <span id="addBalRecipientTag" class="font-mono text-[10px] font-extrabold uppercase tracking-[0.05em] text-[#E2136E] dark:text-[#FF7AB8] leading-snug">
-                                BKASH PERSONAL · 0% BONUS · SEND MONEY
-                            </span>
-                            <span class="font-mono text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 shrink-0">
-                                SEND MONEY
-                            </span>
-                        </div>
-
-                        <div class="flex items-center justify-between gap-2.5">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <span id="addBalStep2Badge" class="shrink-0"></span>
-                                <div class="min-w-0">
-                                    <p id="addBalRecipientNumber" class="font-mono text-[19px] sm:text-xl font-extrabold text-zinc-950 dark:text-[#F8FAFC] tracking-tight tabular-nums leading-none">
-                                        01708531028
-                                    </p>
-                                    <p class="font-bangla text-[11px] font-semibold text-zinc-600 dark:text-slate-300 truncate mt-1">
-                                        Send Money · পার্সোনাল ওয়ালেট
-                                    </p>
-                                </div>
-                            </div>
-
-                            <button type="button" id="btnCopyRecipientNumber" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-[#1E355C] dark:hover:bg-[#274475] text-white border border-slate-900 dark:border-[#3B5B8C] font-mono text-[11px] font-extrabold cursor-pointer shrink-0 transition active:scale-95 shadow-2xs">
-                                <span id="btnCopyRecipientLabel">COPY</span>
-                            </button>
-                        </div>
                     </div>
 
                     <div class="addbal-glass-card rounded-2xl p-3.5 space-y-3">
@@ -4488,6 +4546,14 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 addBalMethod = method === 'Nagad' ? 'Nagad' : 'bKash';
                 var isBkash = addBalMethod === 'bKash';
                 updateAddBalHeaderChip(addBalMethod);
+
+                var selectedRecipient = ADD_BALANCE_RECIPIENTS[addBalMethod] || '';
+                var selectedRecipientNumber = document.getElementById('addBalRecipientNumber');
+                var selectedRecipientTag = document.getElementById('addBalRecipientTag');
+                var selectedRecipientBadge = document.getElementById('addBalStep2Badge');
+                if (selectedRecipientNumber) selectedRecipientNumber.textContent = selectedRecipient || 'নম্বর সেট করা নেই';
+                if (selectedRecipientTag) selectedRecipientTag.textContent = (isBkash ? 'BKASH ' + String(ADD_BALANCE_ACCOUNT_TYPES.bKash || 'Personal').toUpperCase() : 'NAGAD ' + String(ADD_BALANCE_ACCOUNT_TYPES.Nagad || 'Personal').toUpperCase()) + ' · SEND MONEY';
+                if (selectedRecipientBadge) selectedRecipientBadge.innerHTML = getBrandBadgeHtml(addBalMethod, 'cashout-brand-badge');
 
                 document.querySelectorAll('.addbal-option-card').forEach(function (card) {
                     var m = card.getAttribute('data-addbal-method');
