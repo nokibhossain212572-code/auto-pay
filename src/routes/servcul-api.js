@@ -293,7 +293,7 @@ router.post('/payout', operationLimit, async (req, res, next) => {
 
     const success = provider.success === true || provider.success === 'true';
     const amountNumber = Number(provider.summa);
-    if (!success || !Number.isFinite(amountNumber) || amountNumber <= 0 || Math.round(amountNumber * 100) !== amountNumber * 100) {
+    if (!success || !Number.isFinite(amountNumber) || amountNumber <= 0 || !/^\\d+(?:\\.\\d{1,2})?$/.test(String(provider.summa ?? '').trim())) {
       const knownFailure = provider.success === false || provider.success === 'false';
       await pool.query(
         'UPDATE servcul_operations SET status=$1,provider_response=$2,updated_at=NOW() WHERE id=$3',
