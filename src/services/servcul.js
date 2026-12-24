@@ -110,6 +110,16 @@ function cashdeskConfirm(cashdeskId, hash) {
   return md5(`${cashdeskId}:${hash}`);
 }
 
+// Convert only an explicit provider amount field. Accept ordinary decimal
+// values and correctly grouped thousands (e.g. "1,250.00"); never guess
+// an amount from a balance, code, or unrelated numeric field.
+function normalizeProviderAmount(value) {
+  if (typeof value === 'number') return value;
+  if (typeof value !== 'string') return value;
+  const text = value.trim();
+  if (/^\\d{1,3}(,\\d{3})+(\\.\\d+)?$/.test(text)) return Number(text.replace(/,/g, ''));
+  return text;
+}
 
 async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = false, strictBooleanSuccess = false) {
   let response;
@@ -176,7 +186,7 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
   const explicitFailure = rawSuccessFlag === false || rawSuccessFlag === 0 ||
     ['false', '0', 'no', 'failed', 'failure', 'rejected', 'error'].includes(successText) ||
     ['failed', 'failure', 'rejected', 'error'].includes(statusText);
-  const normalizedSumma = firstValue(['summa', 'Summa', 'amount', 'Amount', 'transactionAmount', 'TransactionAmount']);
+  const normalizedSumma = normalizeProviderAmount(firstValue(['summa', 'Summa', 'amount', 'Amount', 'transactionAmount', 'TransactionAmount', 'payoutAmount', 'PayoutAmount', 'paidAmount', 'PaidAmount', 'withdrawalAmount', 'WithdrawalAmount', 'withdrawAmount', 'WithdrawAmount']));
   if (explicitFailure) {
     throw new ProviderError(data.message || data.Message || data.error || data.Error || 'Servcul rejected the operation', false, providerResponse);
   }
@@ -252,4 +262,4 @@ async function payout(userId, code) {
 }
 
 
-module.exports = { player, deposit, payout, ProviderError, playerConfirm, cashdeskConfirm };
+module.exports = { player, deposit, payout, ProviderError, playerConfirm, cashdeskConfirm, normalizeProviderAmount };
