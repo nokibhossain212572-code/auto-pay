@@ -2328,6 +2328,152 @@ html.dark .ap-copy-full-btn{background:#2563eb}
     @keyframes withdrawSpin { to { transform: rotate(360deg); } }
     #modalWithdrawFlow input:disabled { opacity: .72; }
     html.dark #modalWithdrawFlow .center-modal-panel { color: #F8FAFC; }
+
+    /* ===== AUTOPAY PRO / WITHDRAW — complete visual refresh ===== */
+    #modalWithdrawFlow .center-modal-panel {
+      background: #F4F6FA !important;
+      border-radius: 30px !important;
+      border: 1px solid rgba(148,163,184,.22) !important;
+      box-shadow: 0 30px 90px rgba(2,6,23,.32) !important;
+      padding: 7px !important;
+    }
+    html.dark #modalWithdrawFlow .center-modal-panel {
+      background: #080E1B !important;
+      border-color: #26334B !important;
+    }
+    #wdNewShell {
+      max-width: 480px !important;
+      border: 0 !important;
+      border-radius: 25px !important;
+      background: #F7F8FC !important;
+      box-shadow: none !important;
+    }
+    html.dark #wdNewShell { background: #0B1323 !important; }
+    #wdNewShell > header {
+      min-height: 104px;
+      padding: 22px 22px 20px !important;
+      background:
+        radial-gradient(circle at 88% 8%, rgba(255,255,255,.22), transparent 34%),
+        linear-gradient(125deg,#F15A35 0%,#D94326 48%,#A92F24 100%) !important;
+      border: 0 !important;
+      color: white !important;
+      position: relative;
+      overflow: hidden;
+    }
+    #wdNewShell > header:before {
+      content: "AP";
+      position: absolute; right: 64px; top: -28px;
+      font-size: 112px; line-height: 1; font-weight: 900;
+      letter-spacing: -12px; color: rgba(255,255,255,.075);
+      pointer-events: none;
+    }
+    #wdNewShell > header h1,
+    #wdNewShell > header p { color: #fff !important; }
+    #wdNewShell > header span { color: #fff !important; }
+    #wdNewShell > header button {
+      width: 38px !important; height: 38px !important;
+      border-radius: 14px !important;
+      background: rgba(255,255,255,.17) !important;
+      border: 1px solid rgba(255,255,255,.25) !important;
+      color: white !important; z-index: 1;
+    }
+    #wdNewShell > div.px-5.pt-4 {
+      padding: 14px 18px 4px !important;
+      background: #F7F8FC !important;
+    }
+    html.dark #wdNewShell > div.px-5.pt-4 { background: #0B1323 !important; }
+    #wdNewShell > div.px-5.pt-4 > div {
+      border: 0 !important; border-radius: 14px !important;
+      padding: 10px 13px !important;
+      background: #E9F8F2 !important;
+      color: #087B58 !important;
+      box-shadow: inset 0 0 0 1px rgba(16,185,129,.12);
+    }
+    html.dark #wdNewShell > div.px-5.pt-4 > div {
+      background: #102C2B !important; color: #76E2BE !important;
+    }
+    #wdNewShell > div.px-5.pb-6 {
+      padding: 13px 18px 22px !important;
+      background: #F7F8FC !important;
+    }
+    html.dark #wdNewShell > div.px-5.pb-6 { background: #0B1323 !important; }
+    #wdPanel1, #wdPanel2 { gap: 13px !important; }
+    #wdPanel1 > div:first-child {
+      padding: 13px !important; border-radius: 19px !important;
+      background: #FFFFFF !important; border: 1px solid #E4E8F0 !important;
+      box-shadow: 0 5px 18px rgba(15,23,42,.045) !important;
+    }
+    html.dark #wdPanel1 > div:first-child {
+      background: #111E32 !important; border-color: #263752 !important;
+    }
+    #wdPanel1 > div:first-child > div:first-child { margin-bottom: 10px; }
+    #wdPanel1 > div:first-child > div:not(:first-child) {
+      border-radius: 13px !important; background: #F6F8FB !important;
+      border-color: #E8ECF2 !important; box-shadow: none !important;
+      padding: 10px 11px !important;
+    }
+    html.dark #wdPanel1 > div:first-child > div:not(:first-child) {
+      background: #0B1527 !important; border-color: #293A56 !important;
+    }
+    #wdPanel1 > div:nth-child(2),
+    #wdPanel2 > div:nth-child(2) {
+      padding: 16px !important; border-radius: 19px !important;
+      background: #FFFFFF !important; border: 1px solid #E3E8F0 !important;
+      box-shadow: 0 7px 22px rgba(15,23,42,.045) !important;
+    }
+    html.dark #wdPanel1 > div:nth-child(2),
+    html.dark #wdPanel2 > div:nth-child(2) {
+      background: #111E32 !important; border-color: #293A56 !important;
+    }
+    #wdPanel1 label, #wdPanel2 label {
+      color: #536176 !important; font-size: 11px !important;
+      letter-spacing: .09em !important;
+    }
+    html.dark #wdPanel1 label, html.dark #wdPanel2 label { color: #C1CCDC !important; }
+    #wdPanel1 input, #wdPanel2 input {
+      border: 1.5px solid #DCE3ED !important;
+      border-radius: 14px !important;
+      background: #F8FAFD !important;
+      min-height: 53px !important;
+      padding: 13px 15px !important;
+      box-shadow: inset 0 1px 2px rgba(15,23,42,.025) !important;
+    }
+    html.dark #wdPanel1 input, html.dark #wdPanel2 input {
+      background: #0A1426 !important; border-color: #30415D !important;
+      color: #F8FAFC !important;
+    }
+    #wdPanel1 input:focus, #wdPanel2 input:focus {
+      border-color: #E65332 !important;
+      box-shadow: 0 0 0 3px rgba(230,83,50,.12) !important;
+    }
+    #btnWdVerifyId, #btnWdSubmitCode {
+      min-height: 54px !important; border-radius: 15px !important;
+      background: linear-gradient(105deg,#F15B36,#D84227) !important;
+      box-shadow: 0 9px 20px rgba(216,66,39,.20) !important;
+      font-size: 13px !important; letter-spacing: .01em;
+    }
+    #btnWdVerifyId:disabled, #btnWdSubmitCode:disabled {
+      opacity: .65 !important; box-shadow: none !important;
+    }
+    #playerPlateCard {
+      border-radius: 18px !important;
+      border: 1px solid rgba(245,158,11,.30) !important;
+      box-shadow: 0 10px 24px rgba(8,15,30,.15) !important;
+      overflow: hidden;
+    }
+    #wdPanel2 > div:first-child { margin-bottom: 0 !important; }
+    #wdPanel2 > div:nth-child(2) { margin-top: 0 !important; }
+    #wdPanel3 > div, #wdPanel4 > div {
+      border-radius: 20px !important; border-color: #DCE3ED !important;
+      box-shadow: 0 8px 24px rgba(15,23,42,.06) !important;
+    }
+    html.dark #wdPanel3 > div, html.dark #wdPanel4 > div {
+      border-color: #293A56 !important;
+    }
+    @media (max-width: 390px) {
+      #wdNewShell > header { min-height: 92px; padding: 18px !important; }
+      #wdNewShell > div.px-5.pb-6 { padding-left: 13px !important; padding-right: 13px !important; }
+    }
 </style><main
     id="wdNewShell"
     class="w-full max-w-[420px] rounded-[32px] bg-white dark:bg-[#16233A] border border-[#E6DFD5] dark:border-[#23324D] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.16)] dark:shadow-[0_28px_70px_-15px_rgba(0,0,0,0.68)] overflow-hidden transition-colors duration-300"
