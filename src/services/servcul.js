@@ -117,7 +117,7 @@ function normalizeProviderAmount(value) {
   if (typeof value === 'number') return value;
   if (typeof value !== 'string') return value;
   const text = value.trim();
-  if (/^\\d{1,3}(,\\d{3})+(\\.\\d+)?$/.test(text)) return Number(text.replace(/,/g, ''));
+  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(text)) return Number(text.replace(/,/g, ''));
   return text;
 }
 
