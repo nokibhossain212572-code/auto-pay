@@ -2377,6 +2377,17 @@ html.dark .ap-copy-full-btn{background:#2563eb}
       animation: pulseRing 1.4s infinite;
     }
   
+
+    /* Match the uploaded 420px four-step layout inside the Auto Pay modal */
+    #modalWithdrawFlow .center-modal-panel{width:min(94vw,460px)!important;max-width:460px!important;max-height:96dvh!important;padding:0!important;overflow-y:auto!important;background:transparent!important;border:0!important;border-radius:32px!important;box-shadow:none!important}
+    #modalWithdrawFlow #wdNewShell{width:100%!important;max-width:420px!important;margin:0 auto!important;border-radius:32px!important;overflow:hidden!important;background:#fff!important;color:#0f172a!important}
+    html.dark #modalWithdrawFlow #wdNewShell{background:#16233A!important;color:#f8fafc!important}
+    #modalWithdrawFlow #wdPanel1:not(.hidden),#modalWithdrawFlow #wdPanel2:not(.hidden),#modalWithdrawFlow #wdPanel3:not(.hidden),#modalWithdrawFlow #wdPanel4:not(.hidden){display:block}
+    #modalWithdrawFlow #wdPanel1.hidden,#modalWithdrawFlow #wdPanel2.hidden,#modalWithdrawFlow #wdPanel3.hidden,#modalWithdrawFlow #wdPanel4.hidden{display:none!important}
+    #modalWithdrawFlow #wdNewShell .step-enter{animation:stepFadeSlide .3s cubic-bezier(.16,1,.3,1) forwards}
+    #modalWithdrawFlow #wdNewShell #playerPlateCard{border-radius:16px;min-width:0}
+    #modalWithdrawFlow #wdNewShell #platePlayerName{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    @media(max-width:390px){#modalWithdrawFlow .center-modal-panel{width:96vw!important}#modalWithdrawFlow #wdNewShell{border-radius:26px!important}}
 </style><main
     id="wdNewShell"
     class="w-full max-w-[420px] rounded-[32px] bg-white dark:bg-[#16233A] border border-[#E6DFD5] dark:border-[#23324D] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.16)] dark:shadow-[0_28px_70px_-15px_rgba(0,0,0,0.68)] overflow-hidden transition-colors duration-300"
@@ -2533,18 +2544,51 @@ html.dark .ap-copy-full-btn{background:#2563eb}
            STEP 2: LUXURY VERIFIED PLAYER NAME PLATE + WITHDRAW CODE INPUT
            ==================================================================== -->
       <div id="wdPanel2" class="hidden step-enter space-y-4">
-        <!-- Verified Player Name Plate -->
-        <div class="space-y-2">
+        <!-- 3-Variant Style Switcher Header -->
+        <div class="space-y-2" id="wdNamePlateStage">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-300">
+              Verified Player Plate
+            </span>
+            <!-- 3-Tab Variant Selector -->
+            <div class="inline-flex p-0.5 rounded-xl bg-[#F3EFE8] dark:bg-[#0F172A] border border-[#E2D9CB] dark:border-[#263652]" role="tablist" aria-label="Player Name Plate Style">
+              <button
+                id="plateTab1"
+                type="button"
+                onclick="selectWithdrawNamePlate('champagne')"
+                class="px-2 py-1 rounded-lg text-[10px] font-bold transition-all bg-white dark:bg-[#1B2B47] text-[#E04F2B] dark:text-amber-300 shadow-xs"
+              >
+                1. Champagne Silk
+              </button>
+              <button
+                id="plateTab2"
+                type="button"
+                onclick="selectWithdrawNamePlate('obsidian')"
+                class="px-2 py-1 rounded-lg text-[10px] font-semibold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              >
+                2. Royal Obsidian
+              </button>
+              <button
+                id="plateTab3"
+                type="button"
+                onclick="selectWithdrawNamePlate('vault')"
+                class="px-2 py-1 rounded-lg text-[10px] font-semibold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              >
+                3. Vermilion Vault
+              </button>
+            </div>
+          </div>
+
           <!-- LUXURY VERIFIED PLAYER NAME PLATE CONTAINER -->
-          <div id="playerPlateCard" class="luxury-card-transition card-variant-glass rounded-2xl p-3 relative overflow-hidden select-none">
+          <div id="playerPlateCard" class="plate-champagne-light rounded-2xl transition-all duration-300 relative overflow-hidden">
             <!-- Top Accent Bar (Shown on Variant 3 Vermilion Vault) -->
             <div id="plateTopAccentBar" class="hidden h-1 w-full bg-gradient-to-r from-[#E04F2B] via-amber-500 to-emerald-500"></div>
 
             <!-- Top Row: Avatar Ring + Name + Verified Badge + Change ID -->
-            <div class="px-3 py-2.5 flex items-center justify-between gap-2.5">
+            <div class="p-4 pb-3 flex items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
                 <!-- Initials Avatar Ring -->
-                <div id="plateAvatarRing" class="w-10 h-10 rounded-xl p-[2px] bg-gradient-to-tr from-amber-500 via-[#E04F2B] to-amber-300 shrink-0 shadow-md">
+                <div id="plateAvatarRing" class="w-12 h-12 rounded-2xl p-[2px] bg-gradient-to-tr from-amber-500 via-[#E04F2B] to-amber-300 shrink-0 shadow-md">
                   <div id="plateAvatarInner" data-wd-initials class="w-full h-full rounded-[14px] bg-[#FFFDF9] dark:bg-[#0E1729] flex items-center justify-center font-extrabold text-sm tracking-tight text-slate-900 dark:text-amber-200">
                     AR
                   </div>
@@ -2553,7 +2597,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 <!-- Player Name & Verified Status -->
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
-                    <h2 id="platePlayerName" data-wd-name class="text-[13px] font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-normal break-words leading-snug">
+                    <h2 id="platePlayerName" data-wd-name class="text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
                       —
                     </h2>
                     <!-- Verified Shield Check Pill -->
@@ -2565,27 +2609,29 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     </span>
                   </div>
                   <p id="platePlayerTier" class="text-[11px] font-semibold text-amber-800 dark:text-amber-300/90 truncate mt-0.5">
-                    Verified Player &middot; —
+                    Verified Player
                   </p>
                 </div>
               </div>
 
               <!-- Change ID Button -->
               <button
-                id="plateChangeIdBtn" data-wd-change-id
+                id="plateChangeIdBtn"
                 type="button"
-                class="px-2 py-1 rounded-lg text-[10px] font-bold bg-amber-900/10 hover:bg-[#E04F2B] text-amber-950 hover:text-white dark:bg-white/10 dark:text-amber-100 dark:hover:bg-[#E04F2B] transition-colors shrink-0"
+                data-wd-change-id
+                class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-900/10 hover:bg-[#E04F2B] text-amber-950 hover:text-white dark:bg-white/10 dark:text-amber-100 dark:hover:bg-[#E04F2B] transition-colors shrink-0"
               >
                 Change ID
               </button>
             </div>
 
             <!-- Bottom Row: Copyable Player ID Pill & Payout Ready Tag -->
-            <div id="plateFooterRow" class="px-3 py-2 bg-amber-900/[0.045] dark:bg-black/25 border-t border-amber-500/20 flex items-center justify-between gap-2">
+            <div id="plateFooterRow" class="px-4 py-2.5 bg-amber-900/[0.045] dark:bg-black/25 border-t border-amber-500/20 flex items-center justify-between gap-2">
               <button
-                id="plateCopyIdBtn" data-wd-copy-id
+                id="plateCopyIdBtn"
                 type="button"
-                class="inline-flex items-center gap-1 px-2 py-1 rounded-lg font-mono text-[11px] font-bold bg-white/90 hover:bg-[#E04F2B] text-slate-900 hover:text-white dark:bg-[#1A2944] dark:text-amber-100 dark:hover:bg-[#E04F2B] border border-amber-500/25 transition-colors shadow-2xs"
+                data-wd-copy-id
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl font-mono text-xs font-bold bg-white/90 hover:bg-[#E04F2B] text-slate-900 hover:text-white dark:bg-[#1A2944] dark:text-amber-100 dark:hover:bg-[#E04F2B] border border-amber-500/25 transition-colors shadow-2xs"
                 title="Copy Player ID"
               >
                 <span class="text-[10px] opacity-70">ID:</span>
@@ -2596,9 +2642,9 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 </svg>
               </button>
 
-              <span id="platePayoutBadge" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25">
+              <span id="platePayoutBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                Ready: ৳ —
+                Payout Ready
               </span>
             </div>
           </div>
@@ -2607,7 +2653,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
         <!-- Withdraw Code Input Field -->
         <div class="rounded-2xl bg-[#FAF8F5] dark:bg-[#0F172A] border border-[#E4DDD2] dark:border-[#253550] p-3.5 space-y-2">
           <div class="flex items-center justify-between">
-            <label for="wdCodeInput" class="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+            <label for="withdrawCodeInput" class="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
               WITHDRAW CODE &middot; <span class="font-bn">উত্তোলন কোড</span> <span class="text-[#E04F2B]">*</span>
             </label>
             <span class="text-[11px] font-medium text-slate-400 dark:text-slate-400">4–10 Characters</span>
@@ -2624,9 +2670,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             <button
               id="btnWdClearCode"
               type="button"
+              onclick="clearWithdrawCode()"
               aria-label="Clear Withdraw Code"
-              type="button"
-              class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-[#E04F2B] hover:text-white flex items-center justify-center transition-colors">
+              class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-[#E04F2B] hover:text-white flex items-center justify-center transition-colors"
+            >
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -2642,8 +2689,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             <span>Please enter your withdraw code to continue.</span>
           </p>
 
-          
-        </div>
+                  </div>
 
         <!-- Confirm Withdraw CTA -->
         <button
@@ -2656,7 +2702,6 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
           </svg>
         </button>
-
       </div>
 
       <!-- ====================================================================
@@ -2746,16 +2791,16 @@ html.dark .ap-copy-full-btn{background:#2563eb}
 
         <!-- 4A: SUCCESSFUL STATE -->
         <div id="resultSuccessView" class="hidden space-y-4">
-          <div class="rounded-2xl bg-gradient-to-b from-emerald-500/14 via-[#FAF8F5] to-[#F4EFE6] dark:from-emerald-500/18 dark:via-[#121D32] dark:to-[#0C1424] border border-sky-500/30 p-4 text-center space-y-3 shadow-[0_12px_28px_-10px_rgba(14,165,233,0.18)]">
+          <div class="rounded-2xl bg-gradient-to-b from-emerald-500/14 via-[#FAF8F5] to-[#F4EFE6] dark:from-emerald-500/18 dark:via-[#121D32] dark:to-[#0C1424] border border-emerald-500/35 p-4 text-center space-y-3 shadow-[0_12px_28px_-10px_rgba(16,185,129,0.22)]">
             <!-- Emerald Success Icon -->
-            <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center shadow-[0_10px_22px_-6px_rgba(14,165,233,0.45)]">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-[0_10px_22px_-6px_rgba(16,185,129,0.65)]">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             </div>
 
             <div>
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-sky-500/12 text-sky-800 dark:text-sky-300 border border-sky-500/30">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30">
                 SUCCESSFUL
               </span>
               <p id="wdResultAmount" class="mt-2 font-mono text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
@@ -2782,7 +2827,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
               </div>
               <div class="flex items-center justify-between">
                 <span class="text-slate-500 dark:text-slate-400">Withdraw Code</span>
-                <span id="wdReceiptCode" class="font-mono font-bold text-sky-700 dark:text-sky-300">—</span>
+                <span id="wdReceiptCode" class="font-mono font-bold text-emerald-700 dark:text-emerald-300">—</span>
               </div>
               <div class="flex items-center justify-between">
                 <span class="text-slate-500 dark:text-slate-400">Cashdesk</span>
@@ -4822,82 +4867,60 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             }
 
             function selectWithdrawNamePlate(variant, remember) {
-                // Keep the withdraw selector in sync with the three shared Deposit card themes.
-                var legacyVariants = { champagne: 'glass', vault: 'apple' };
-                variant = legacyVariants[variant] || variant;
-                if (!['glass','obsidian','apple'].includes(variant)) variant = 'glass';
-                if (remember !== false) { try { localStorage.setItem('autoPayWithdrawCardVariant',variant); } catch (_) {} }
-                var card=document.getElementById('playerPlateCard');
-                var isDark=document.documentElement.classList.contains('dark');
-                if(card){
-                    card.classList.remove('card-variant-glass','card-variant-obsidian','card-variant-apple','lux-theme-dark');
-                    card.classList.add('card-variant-'+variant);
-                    if(isDark) card.classList.add('lux-theme-dark');
+                var aliases = { glass: 'champagne', apple: 'vault' };
+                variant = aliases[variant] || variant || 'champagne';
+                if (!['champagne','obsidian','vault'].includes(variant)) variant = 'champagne';
+                if (remember !== false) { try { localStorage.setItem('autoPayWithdrawCardVariant', variant); } catch (_) {} }
+                var dark = document.documentElement.classList.contains('dark');
+                var card = document.getElementById('playerPlateCard');
+                if (card) {
+                    card.classList.remove('plate-champagne-light','plate-champagne-dark','plate-obsidian-vip','plate-vault-light','plate-vault-dark','card-variant-glass','card-variant-obsidian','card-variant-apple','lux-theme-dark');
+                    card.classList.add(variant === 'champagne' ? (dark ? 'plate-champagne-dark' : 'plate-champagne-light') : variant === 'obsidian' ? 'plate-obsidian-vip' : (dark ? 'plate-vault-dark' : 'plate-vault-light'));
                 }
-                // Recolor every inner element as well as the outer plate. The old
-                // fixed slate/amber text utilities made Obsidian unreadable.
-                var innerStyles={
-                    glass:{
-                        avatar:'bg-white dark:bg-[#0F172A] text-gray-900 dark:text-white',
-                        name:'text-gray-900 dark:text-white',
-                        tier:'text-gray-500 dark:text-gray-400',
-                        change:'bg-black/[0.04] hover:bg-black/[0.08] text-gray-700 dark:bg-white/[0.08] dark:hover:bg-white/[0.14] dark:text-gray-200',
-                        footer:'bg-black/[0.035] dark:bg-black/25 border-t border-emerald-500/15 dark:border-white/[0.1]',
-                        copy:'bg-white/90 hover:bg-[#E04F2B] text-slate-900 dark:bg-[#1A2944] dark:text-emerald-200 border border-black/[0.07] dark:border-white/[0.12]',
-                        payout:'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border border-emerald-500/20 dark:border-emerald-400/25',
-                        verified:'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border border-emerald-500/20'
-                    },
-                    obsidian:{
-                        avatar:'bg-[#0F172A] text-white',
-                        name:'text-white',
-                        tier:'text-slate-300',
-                        change:'bg-white/10 hover:bg-white/15 text-slate-100',
-                        footer:'bg-black/25 border-t border-white/10',
-                        copy:'bg-white/10 hover:bg-[#E04F2B] text-white border border-white/15',
-                        payout:'bg-emerald-400/15 text-emerald-300 border border-emerald-400/25',
-                        verified:'bg-emerald-400/15 text-emerald-300 border border-emerald-400/25'
-                    },
-                    apple:{
-                        avatar:'bg-[#FAF9F6] dark:bg-[#1F2937] text-gray-900 dark:text-white',
-                        name:'text-gray-900 dark:text-white',
-                        tier:'text-gray-500 dark:text-gray-400',
-                        change:'bg-white hover:bg-gray-50 text-gray-700 dark:bg-white/[0.08] dark:text-gray-200',
-                        footer:'bg-black/[0.035] dark:bg-black/25 border-t border-black/[0.07] dark:border-white/[0.1]',
-                        copy:'bg-white text-gray-800 dark:bg-white/[0.08] dark:text-gray-200 border border-black/[0.07] dark:border-white/[0.1]',
-                        payout:'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border border-emerald-500/20',
-                        verified:'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border border-emerald-500/20'
-                    }
+                var accent = document.getElementById('plateTopAccentBar');
+                if (accent) accent.classList.toggle('hidden', variant !== 'vault');
+                var palettes = {
+                    champagne: ['w-full h-full rounded-[14px] bg-[#FFFDF9] dark:bg-[#0E1729] flex items-center justify-center font-extrabold text-sm tracking-tight text-slate-900 dark:text-amber-200','text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white truncate','text-[11px] font-semibold text-amber-800 dark:text-amber-300/90 truncate mt-0.5'],
+                    obsidian: ['w-full h-full rounded-[14px] bg-[#111827] flex items-center justify-center font-extrabold text-sm tracking-tight text-white','text-[15px] font-extrabold tracking-tight text-white truncate','text-[11px] font-semibold text-slate-300 truncate mt-0.5'],
+                    vault: ['w-full h-full rounded-[14px] bg-white dark:bg-[#0E1729] flex items-center justify-center font-extrabold text-sm tracking-tight text-slate-900 dark:text-white','text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white truncate','text-[11px] font-semibold text-slate-600 dark:text-slate-300 truncate mt-0.5']
                 }[variant];
-                function setWdInnerClass(id, base, colors) {
-                    var el=document.getElementById(id);
-                    if(el) el.className=base+' '+colors;
-                }
-                setWdInnerClass('plateAvatarInner','w-full h-full rounded-[14px] flex items-center justify-center font-extrabold text-sm tracking-tight',innerStyles.avatar);
-                setWdInnerClass('platePlayerName','text-[15px] font-extrabold tracking-tight whitespace-nowrap truncate leading-tight min-w-0',innerStyles.name);
-                setWdInnerClass('platePlayerTier','text-[11px] font-semibold mt-0.5',innerStyles.tier);
-                setWdInnerClass('plateChangeIdBtn','px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-colors shrink-0',innerStyles.change);
-                setWdInnerClass('plateFooterRow','px-4 py-2.5 flex items-center justify-between gap-2',innerStyles.footer);
-                setWdInnerClass('plateCopyIdBtn','inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl font-mono text-xs font-bold transition-colors shadow-2xs',innerStyles.copy);
-                setWdInnerClass('platePayoutBadge','inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold',innerStyles.payout);
-                setWdInnerClass('plateVerifiedPill','inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider shrink-0',innerStyles.verified);
-                ['glass','obsidian','apple'].forEach(function(key){
-                    var tab=document.querySelector('[data-wd-variant="'+key+'"]');
-                    if(tab){
-                        var active=key===variant;
-                        tab.classList.toggle('bg-white',active);
-                        tab.classList.toggle('text-[#E04F2B]',active);
-                        tab.classList.toggle('font-bold',active);
-                        tab.classList.toggle('shadow-xs',active);
-                        tab.classList.toggle('font-semibold',!active);
-                        tab.setAttribute('aria-pressed',active?'true':'false');
-                    }
+                var classes = {
+                    plateAvatarInner: palettes[0],
+                    platePlayerName: palettes[1],
+                    platePlayerTier: palettes[2]
+                };
+                Object.keys(classes).forEach(function(id){var el=document.getElementById(id);if(el)el.className=classes[id];});
+                var cardParts = {
+                    plateChangeIdBtn: variant==='obsidian'
+                      ? 'px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white/10 hover:bg-white/15 text-white transition-colors shrink-0'
+                      : 'px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-900/10 hover:bg-[#E04F2B] text-amber-950 hover:text-white dark:bg-white/10 dark:text-amber-100 dark:hover:bg-[#E04F2B] transition-colors shrink-0',
+                    plateFooterRow: variant==='obsidian'
+                      ? 'px-4 py-2.5 bg-black/25 border-t border-white/10 flex items-center justify-between gap-2'
+                      : 'px-4 py-2.5 bg-amber-900/[0.045] dark:bg-black/25 border-t border-amber-500/20 flex items-center justify-between gap-2',
+                    plateCopyIdBtn: variant==='obsidian'
+                      ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl font-mono text-xs font-bold bg-white/10 hover:bg-[#E04F2B] text-white border border-white/15 transition-colors'
+                      : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl font-mono text-xs font-bold bg-white/90 hover:bg-[#E04F2B] text-slate-900 hover:text-white dark:bg-[#1A2944] dark:text-amber-100 dark:hover:bg-[#E04F2B] border border-amber-500/25 transition-colors shadow-2xs',
+                    platePayoutBadge: variant==='obsidian'
+                      ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-400/15 text-emerald-300 border border-emerald-400/25'
+                      : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25'
+                };
+                Object.keys(cardParts).forEach(function(id){var el=document.getElementById(id);if(el)el.className=cardParts[id];});
+                var verified=document.getElementById('plateVerifiedPill');
+                if(verified)verified.className='inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shrink-0';
+                [1,2,3].forEach(function(n){
+                    var tab=document.getElementById('plateTab'+n); if(!tab)return;
+                    var active=(n===1&&variant==='champagne')||(n===2&&variant==='obsidian')||(n===3&&variant==='vault');
+                    tab.className=active
+                      ? 'px-2 py-1 rounded-lg text-[10px] font-bold transition-all bg-white dark:bg-[#1B2B47] text-[#E04F2B] dark:text-amber-300 shadow-xs'
+                      : 'px-2 py-1 rounded-lg text-[10px] font-semibold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+                    tab.setAttribute('aria-pressed',active?'true':'false');
                 });
                 requestAnimationFrame(fitWithdrawPlayerNames);
             }
             try {
                 var savedWithdrawCardVariant=localStorage.getItem('autoPayWithdrawCardVariant');
-                selectWithdrawNamePlate(savedWithdrawCardVariant || 'glass',false);
-            } catch(_){ selectWithdrawNamePlate('glass',false); }
+                selectWithdrawNamePlate(savedWithdrawCardVariant || 'champagne',false);
+            } catch(_){ selectWithdrawNamePlate('champagne',false); }
             function fitWithdrawPlayerNames() {
                 document.querySelectorAll('#wdNamePlateStage [data-wd-name]').forEach(function (el) {
                     if (!el) return;
