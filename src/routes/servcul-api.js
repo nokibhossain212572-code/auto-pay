@@ -325,8 +325,11 @@ router.post('/payout', operationLimit, async (req, res, next) => {
     if (provider.success === false || provider.success === 'false') {
       throw new servcul.ProviderError(provider.message || 'Servcul rejected the payout', false);
     }
-    if (provider.success !== true && provider.success !== 'true' && provider.success !== 1) {
-      throw new servcul.ProviderError('Servcul response did not confirm the payout; outcome unknown', true, provider);
+    if (provider.success !== true) {
+      // Match the legacy MobCash withdrawal contract exactly: only an explicit
+      // JSON boolean success:true is a confirmed payout. A 2xx response alone
+      // must never be treated as a successful payout.
+      throw new servcul.ProviderError(provider.message || 'Servcul did not confirm the payout (success:true).', false, provider);
     }
     // Accept the amount field variants used by older Servcul/MobCash responses.
     // Match the normalized provider parser: some Servcul gateways wrap the
@@ -375,7 +378,7 @@ router.post('/payout', operationLimit, async (req, res, next) => {
       ).catch(() => {});
       return res.status(202).json({ ok: false, status: 'credit_pending', amount: Number(confirmedAmount), message: 'Servcul confirmed the payout. Wallet credit is being safely reconciled; do not submit the code again.' });
     }
-    if (error.outcomeUnknown || (error instanceof Error && !('outcomeUnknown' in error))) {
+    if (error.outcomeUnknown === true) {
       await pool.query(
         "UPDATE servcul_operations SET status='unknown',provider_response=$1,updated_at=NOW() WHERE id=$2",
         [JSON.stringify({ message: error.message, providerResponse: error.providerResponse || null }), operation.id]
