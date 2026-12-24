@@ -4092,7 +4092,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 var code = document.getElementById('withdrawCodeInput');
                 var button = document.getElementById('btnWithdrawContinue');
                 if (!button || button.dataset.busy === '1') return;
-                var ready = /^\\d{1,20}$/.test(String(player && player.value || '').trim()) && Boolean(String(code && code.value || '').trim());
+                var ready = /^\d{1,20}$/.test(String(player && player.value || '').trim()) && Boolean(String(code && code.value || '').trim());
                 button.disabled = !ready;
                 button.classList.toggle('opacity-55', !ready);
             }
@@ -4126,7 +4126,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 var closeButton = document.querySelector('[data-close-modal="modalWithdrawFlow"]');
                 var playerId = String(playerInput && playerInput.value || '').trim();
                 var code = String(codeInput && codeInput.value || '').trim();
-                if (!/^\\d{1,20}$/.test(playerId) || !code) {
+                if (!/^\d{1,20}$/.test(playerId) || !code) {
                     notify('Enter a valid Player ID and withdrawal code.', 'সঠিক Player ID ও উত্তোলন কোড লিখুন।', 'error');
                     return;
                 }
