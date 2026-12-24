@@ -5273,11 +5273,24 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     if (operationStatus === 'failed' || (!operationStatus && error && error.status && error.status < 500)) {
                         CashdeskBotAPI.clearIdempotencyKey('payout');
                     }
-                    if (!payoutOutcomePending) {
+                    if (operationStatus === 'failed') {
                         try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
+                        await completeWithdrawRejectedProgress();
+                        setWithdrawResultState(false, error.message || 'Servcul rejected the withdrawal code.');
+                        setWithdrawStep(4);
+                        notify(error.message || 'Servcul rejected the withdrawal code.', 'উইথড্র কোডটি Servcul গ্রহণ করেনি।', 'error');
+                    } else if (payoutOutcomePending) {
+                        // Do not pretend an uncertain provider/database result is rejected or successful.
+                        // Keep the original request visible and prevent another payout submission.
+                        setWithdrawPendingView(true);
+                        setWithdrawStep(3);
+                        updateWithdrawProcessing(85, 2);
+                        notify(error.message || 'Payout confirmation is still being checked.', 'ফলাফল এখনো নিশ্চিত হয়নি। একই কোড আবার জমা দেবেন না।', 'error');
+                    } else {
+                        try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
+                        setWithdrawStep(2);
+                        notify(error.message || 'Payout failed.', 'উত্তোলন সম্পন্ন হয়নি। ' + (error.message || 'আবার চেষ্টা করার আগে তথ্য যাচাই করুন।'), 'error');
                     }
-                    setWithdrawStep(2);
-                    notify(error.message || 'Payout failed.', 'উত্তোলন সম্পন্ন হয়নি। ' + (error.message || 'ফলাফল নিশ্চিত নয়—একই কোড পুনরায় জমা দেবেন না।'), 'error');
                 } finally {
                     payoutSubmitting = false;
                     if (submitBtn) {
