@@ -528,17 +528,6 @@
             transform: scale(1) translate3d(0, 0, 0);
         }
 
-        /* Keep processing compact and centered without collapsing during the API request. */
-        #modalWithdrawFlow .center-modal-panel:has(#wdPanel3:not(.hidden)) {
-            min-height: 0;
-            max-height: 88dvh;
-        }
-        #modalWithdrawFlow #wdPanel3:not(.hidden) {
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
-
         @keyframes shakeErr {
             0%, 100% { transform: translate3d(0, 0, 0); }
             25%, 75% { transform: translate3d(-5px, 0, 0); }
@@ -3080,8 +3069,6 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 player:function(playerId){return this.request('/api/servcul/player',{method:'POST',body:JSON.stringify({playerId:playerId})}).then(function(d){return d.player||d;});},
                 sendPlayerNotification:function(playerId){return this.request('/api/mobcash/send',{method:'POST',body:JSON.stringify({playerId:String(playerId)})});},
                 deposit:function(playerId,amount){var scope=String(playerId)+'_'+Number(amount).toFixed(2);return this.request('/api/servcul/deposit',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('deposit',scope)},body:JSON.stringify({playerId:playerId,amount:amount,lng:'en'})});},
-                payout:function(playerId,code){return this.request('/api/servcul/payout',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('payout')},body:JSON.stringify({playerId:playerId,code:code,lng:'en'})});},
-                payoutStatus:function(){return this.request('/api/servcul/payout/status',{headers:{'Idempotency-Key':this.idempotencyKey('payout')}});},
                 status:function(){return this.request('/api/servcul/status');},
                 configured:function(){return Boolean((state.apiConfig&&state.apiConfig.baseUrl||DEFAULT_API.baseUrl)&&localStorage.getItem('autopay_api_token'));}
             };
@@ -3174,10 +3161,6 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                             setDepositCardVariant(mode === 'dark' ? 'obsidian' : 'glass', false);
                         }
                         setDepositCardTheme(mode === 'dark' ? 'dark' : 'light');
-                        var withdrawChoice = localStorage.getItem('autoPayWithdrawCardVariant') || 'glass';
-                        if (withdrawChoice === 'champagne') withdrawChoice = 'glass';
-                        if (withdrawChoice === 'vault') withdrawChoice = 'apple';
-                        if (typeof selectWithdrawNamePlate === 'function') selectWithdrawNamePlate(withdrawChoice, false);
                     } catch (_) {}
                     saveState();
                 } catch (_) {
@@ -3959,18 +3942,6 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 try {
                     var result = await CashdeskBotAPI.deposit(verifiedDepositPlayer.playerId, amt);
 
-                    if (result.status === 'not_found') {
-                        payoutOutcomePending = false;
-                        try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
-                        CashdeskBotAPI.clearIdempotencyKey('payout');
-                        if (codeInp) { codeInp.value = ''; codeInp.disabled = false; codeInp.readOnly = false; }
-                        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Confirm Withdraw'; }
-                        if (checkResultBtn) checkResultBtn.classList.add('hidden');
-                        var noRequestActions = document.getElementById('wdPendingActions'); if (noRequestActions) noRequestActions.classList.add('hidden');
-                        setWithdrawStep(verifiedWithdrawPlayer ? 2 : 1);
-                        notify('No previous payout request exists on the server. You can safely start again.', 'সার্ভারে আগের পেআউট পাওয়া যায়নি। এখন নতুন করে চেষ্টা করতে পারবেন।', 'success');
-                        return;
-                    }
                     if (result.status === 'unknown' || result.status === 'processing' || result.status === 'pending') {
                         showStatusPopup({
                             tone: 'warning',
