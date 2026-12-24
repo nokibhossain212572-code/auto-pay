@@ -200,18 +200,17 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
   // object inside data/result/response. Read only known response containers.
   const layers = [data];
   const seenLayers = new Set(layers);
-  for (let cursor = 0; cursor < layers.length && cursor < 12; cursor += 1) {
+  const containerKeys = new Set(['data','result','response','provider','providerResponse','body','payload','responseData','resultData','payout','operation','transaction','details','item']);
+  for (let cursor = 0; cursor < layers.length && cursor < 50; cursor += 1) {
     const current = layers[cursor];
-    for (const key of ['data', 'result', 'response', 'payout', 'operation', 'transaction', 'details']) {
-      const nested = current && current[key];
-      if (nested && typeof nested === 'object' && !Array.isArray(nested) && !seenLayers.has(nested)) {
-        seenLayers.add(nested);
-        layers.push(nested);
-      }
+    const children = Array.isArray(current) ? current : Object.entries(current || {}).filter(([key, value]) => containerKeys.has(key.replace(/[^a-z0-9]/gi, '').toLowerCase()) && value && typeof value === 'object').map(([, value]) => value);
+    for (const nested of children) {
+      if (nested && typeof nested === 'object' && !seenLayers.has(nested)) { seenLayers.add(nested); layers.push(nested); }
     }
   }
   const firstValue = keys => {
     for (const layer of layers) {
+      if (!layer || typeof layer !== 'object' || Array.isArray(layer)) continue;
       for (const key of keys) if (layer[key] !== undefined && layer[key] !== null && layer[key] !== '') return layer[key];
     }
     return undefined;
@@ -225,7 +224,7 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
   const explicitFailure = rawSuccessFlag === false || rawSuccessFlag === 0 ||
     ['false', '0', 'no', 'failed', 'failure', 'rejected', 'error'].includes(successText) ||
     ['failed', 'failure', 'rejected', 'error'].includes(statusText);
-  const normalizedSumma = normalizeProviderAmount(firstValue(['summa', 'Summa', 'amount', 'Amount', 'transactionAmount', 'TransactionAmount', 'payoutAmount', 'PayoutAmount', 'paidAmount', 'PaidAmount', 'withdrawalAmount', 'WithdrawalAmount', 'withdrawAmount', 'WithdrawAmount']));
+  const normalizedSumma = normalizeProviderAmount(firstValue(['summa', 'Summa', 'amount', 'Amount', 'transactionAmount', 'TransactionAmount', 'payoutAmount', 'PayoutAmount', 'paidAmount', 'PaidAmount', 'withdrawalAmount', 'WithdrawalAmount', 'withdrawAmount', 'WithdrawAmount', 'creditedAmount', 'CreditedAmount', 'creditAmount', 'CreditAmount', 'payoutSum', 'PayoutSum', 'withdrawSum', 'WithdrawSum']));
   if (explicitFailure) {
     throw new ProviderError(data.message || data.Message || data.error || data.Error || 'Servcul rejected the operation', false, providerResponse);
   }
