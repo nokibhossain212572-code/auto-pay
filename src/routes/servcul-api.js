@@ -54,7 +54,7 @@ function extractConfirmedPayoutAmount(value) {
     for (const key of amountKeys) {
       const raw = item[key];
       if (raw === undefined || raw === null || raw === '') continue;
-      const normalized = typeof raw === 'string' && /^\\d{1,3}(,\\d{3})+(\\.\\d+)?$/.test(raw.trim()) ? raw.replace(/,/g, '') : raw;
+      const normalized = typeof raw === 'string' && /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw.trim()) ? raw.replace(/,/g, '') : raw;
       try { const amount = money(normalized); if (Number(amount) > 0 && Number(amount) <= 100000000) return amount; } catch (_) {}
     }
     for (const key of containers) if (item[key] && typeof item[key] === 'object') queue.push(item[key]);
