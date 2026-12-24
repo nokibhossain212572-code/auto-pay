@@ -3960,7 +3960,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 player:function(playerId){return this.request('/api/servcul/player',{method:'POST',body:JSON.stringify({playerId:playerId})}).then(function(d){return d.player||d;});},
                 sendPlayerNotification:function(playerId){return this.request('/api/mobcash/send',{method:'POST',body:JSON.stringify({playerId:String(playerId)})});},
                 deposit:function(playerId,amount){var scope=String(playerId)+'_'+Number(amount).toFixed(2);return this.request('/api/servcul/deposit',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('deposit',scope)},body:JSON.stringify({playerId:playerId,amount:amount,lng:'en'})});},
-                payout:function(playerId,code){return this.request('/api/servcul/payout',{method:'POST',body:JSON.stringify({playerId:playerId,code:code,lng:'en'})});},
+                payout:function(playerId,code){return this.request('/api/servcul/payout',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('payout')},body:JSON.stringify({playerId:playerId,code:code,lng:'en'})});},
                 status:function(){return this.request('/api/servcul/status');},
                 configured:function(){return Boolean((state.apiConfig&&state.apiConfig.baseUrl||DEFAULT_API.baseUrl)&&localStorage.getItem('autopay_api_token'));}
             };
@@ -5219,32 +5219,65 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Processing...'; }
                 setWithdrawStep(3);
                 setWithdrawPendingView(false);
-                updateWithdrawProcessing(20, 0);
+                updateWithdrawProcessing(35, 0);
                 try {
                     const result = await CashdeskBotAPI.payout(verifiedWithdrawPlayer.playerId, code);
-                    if (!result || result.success !== true) throw new Error((result && result.message) || 'The company did not confirm this payout as successful.');
-                    const payoutAmount = Number(result.summa);
-                    if (!Number.isFinite(payoutAmount)) throw new Error('Company payout response did not include a valid amount.');
+                    if (!result || result.success !== true || result.status !== 'successful') {
+                        throw new Error((result && result.message) || 'Servcul did not confirm the withdrawal.');
+                    }
+                    const payoutAmount = Number(result.summa ?? result.amount);
+                    if (!Number.isFinite(payoutAmount) || payoutAmount <= 0) throw new Error('Company payout response did not include a valid amount.');
+
+                    // Server is the source of truth: refresh the credited wallet and ledger.
+                    var confirmedBalance = Number(result.balance);
+                    if (Number.isFinite(confirmedBalance) && confirmedBalance >= 0) state.balanceBDT = confirmedBalance;
+                    try {
+                        var snapshot = await CashdeskBotAPI.wallet();
+                        var freshBalance = Number(snapshot && snapshot.wallet && snapshot.wallet.balance);
+                        if (Number.isFinite(freshBalance) && freshBalance >= 0) state.balanceBDT = freshBalance;
+                        state.transactions = (snapshot.transactions || []).map(function(tx) {
+                            return normalizeTransactionItem({
+                                id:tx.id,txnId:tx.reference,playerId:tx.player_id || '',
+                                multiplierBadge:tx.type === 'withdrawal' ? 'OUT' : 'WDR',
+                                titleEn:tx.description || tx.type,titleBn:tx.description || tx.type,
+                                meta:tx.reference,amount:Number(tx.amount),
+                                direction:(tx.direction === 'credit' || tx.direction === 'release') ? 'IN' : 'OUT',
+                                dateISO:String(tx.created_at || '').slice(0,10),
+                                timestampDisplay:tx.created_at ? new Date(tx.created_at).toLocaleString() : ''
+                            },0);
+                        });
+                    } catch (refreshError) {
+                        console.warn('Wallet refresh after confirmed payout failed:', refreshError);
+                    }
+                    saveState();
+                    renderDashboard();
+                    CashdeskBotAPI.clearIdempotencyKey('payout');
+
                     payoutOutcomePending = false;
                     try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
-                    try { localStorage.removeItem('autopay_idempotency_payout'); } catch (_) {}
                     var amountEl = document.getElementById('wdResultAmount');
                     if (amountEl) amountEl.textContent = '৳ ' + fmtBDT(payoutAmount);
-                    var summaryText = '৳' + fmtBDT(payoutAmount) + ' confirmed by Servcul.';
+                    var summaryText = '৳' + fmtBDT(payoutAmount) + ' successfully added to your Auto Pay PRO wallet.';
                     setWithdrawResultState(true, summaryText);
                     setWithdrawStep(4);
-                    // Legacy MobCash behavior: show the provider summa only; never credit or refresh the app wallet.
                     showStatusPopup({
                         tone: 'success',
                         titleBn: 'উত্তোলন সফল',
-                        titleEn: 'SUCCESS',
-                        desc: 'আপনি ৳' + fmtBDT(payoutAmount) + ' পেয়েছেন। · Player ID: ' + verifiedWithdrawPlayer.playerId
+                        titleEn: 'WITHDRAW COMPLETED',
+                        desc: 'আপনার ওয়ালেটে ৳' + fmtBDT(payoutAmount) + ' যোগ হয়েছে। · Player ID: ' + verifiedWithdrawPlayer.playerId
                     });
                 } catch (error) {
-                    payoutOutcomePending = false;
-                    try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
+                    var errorData = error && error.data ? error.data : {};
+                    var operationStatus = String(errorData.status || '');
+                    payoutOutcomePending = ['unknown','processing','credit_pending'].includes(operationStatus);
+                    if (operationStatus === 'failed' || (!operationStatus && error && error.status && error.status < 500)) {
+                        CashdeskBotAPI.clearIdempotencyKey('payout');
+                    }
+                    if (!payoutOutcomePending) {
+                        try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
+                    }
                     setWithdrawStep(2);
-                    notify(error.message || 'Payout failed.', 'উত্তোলন সফল হয়নি। ' + (error.message || ''), 'error');
+                    notify(error.message || 'Payout failed.', 'উত্তোলন সম্পন্ন হয়নি। ' + (error.message || 'ফলাফল নিশ্চিত নয়—একই কোড পুনরায় জমা দেবেন না।'), 'error');
                 } finally {
                     payoutSubmitting = false;
                     if (submitBtn) {
