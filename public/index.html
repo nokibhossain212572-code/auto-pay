@@ -4246,6 +4246,67 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 }
             }
 
+            // Service-panel renderers. Keep these UI-only: provider and wallet APIs remain unchanged.
+            function renderCashOutBody(container) {
+                container.innerHTML =
+                    '<div class="rounded-2xl border border-amber-200 bg-amber-50 dark:border-amber-400/20 dark:bg-amber-400/[.07] p-3 space-y-2">' +
+                        '<p class="text-xs font-extrabold text-amber-900 dark:text-amber-200">Cash Out · ক্যাশ আউট</p>' +
+                        '<p class="text-[11px] leading-relaxed text-amber-800 dark:text-amber-100/80">এই মুহূর্তে bKash/Nagad Cash Out-এর স্বয়ংক্রিয় সার্ভিস সংযুক্ত নেই। টাকা পাঠানোর কোনো ভুয়া বা অসমর্থিত অপশন দেখানো হচ্ছে না।</p>' +
+                        '<button type="button" id="btnCashOutContactManager" class="w-full rounded-xl bg-[#E04F2B] px-3 py-2.5 text-xs font-extrabold text-white">Contact Manager · ম্যানেজারের সাথে যোগাযোগ</button>' +
+                    '</div>';
+                var contact = document.getElementById('btnCashOutContactManager');
+                if (contact) contact.addEventListener('click', function () { openTelegramManagerChat(); });
+            }
+
+            function renderHistoryBody(container) {
+                var txs = Array.isArray(state.transactions) ? state.transactions : [];
+                if (!txs.length) {
+                    container.innerHTML = '<div class="rounded-xl border border-dashed border-stone-300 dark:border-[#253859] p-5 text-center text-xs text-slate-500 dark:text-slate-400">এখনো কোনো লেনদেন নেই।</div>';
+                    return;
+                }
+                container.innerHTML = txs.slice(0, 80).map(function (tx) {
+                    return renderTransactionRowCard(tx, { compact: false });
+                }).join('');
+                bindCopyButtons(container);
+            }
+
+            function renderSupportBody(container) {
+                container.innerHTML =
+                    '<div class="rounded-2xl border border-sky-200 bg-sky-50 dark:border-sky-400/20 dark:bg-sky-400/[.06] p-4 space-y-2">' +
+                        '<p class="text-sm font-extrabold text-slate-900 dark:text-white">Auto Pay Support</p>' +
+                        '<p class="text-xs leading-relaxed text-slate-600 dark:text-slate-300">অ্যাকাউন্ট, ডিপোজিট, উত্তোলন বা লেনদেন সংক্রান্ত সহায়তার জন্য ম্যানেজারের সাথে যোগাযোগ করুন।</p>' +
+                        '<button type="button" id="btnWorkflowContactSupport" class="w-full rounded-xl bg-sky-600 px-3 py-2.5 text-xs font-extrabold text-white">Open Telegram Support</button>' +
+                    '</div>';
+                var contact = document.getElementById('btnWorkflowContactSupport');
+                if (contact) contact.addEventListener('click', function () { openTelegramManagerChat(); });
+            }
+
+            function renderReferralBody(container) {
+                var account = getActiveAccount();
+                var identifier = account && account.identifier ? String(account.identifier) : '';
+                container.innerHTML =
+                    '<div class="rounded-2xl border border-emerald-200 bg-emerald-50 dark:border-emerald-400/20 dark:bg-emerald-400/[.06] p-4 space-y-2">' +
+                        '<p class="text-sm font-extrabold text-slate-900 dark:text-white">Referral · রেফারেল</p>' +
+                        '<p class="text-xs leading-relaxed text-slate-600 dark:text-slate-300">রেফারেল বোনাস ও আমন্ত্রণ লিংক এখনো অ্যাকাউন্টে কনফিগার করা হয়নি।</p>' +
+                        (identifier ? '<p class="text-[10px] font-mono text-slate-500 dark:text-slate-400">Account: ' + esc(identifier) + '</p>' : '') +
+                    '</div>';
+            }
+
+            function renderAnalysisBody(container) {
+                var txs = Array.isArray(state.transactions) ? state.transactions : [];
+                var deposits = 0, withdrawals = 0, depositCount = 0, withdrawalCount = 0;
+                txs.forEach(function (tx) {
+                    var amount = Number(tx && tx.amount) || 0;
+                    if (tx && tx.direction === 'IN') { deposits += amount; depositCount++; }
+                    else { withdrawals += amount; withdrawalCount++; }
+                });
+                container.innerHTML =
+                    '<div class="grid grid-cols-2 gap-2">' +
+                        '<div class="rounded-xl border border-emerald-200 bg-emerald-50 dark:border-emerald-400/20 dark:bg-emerald-400/[.06] p-3"><p class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">Deposits</p><p class="mt-1 font-mono text-sm font-extrabold text-slate-900 dark:text-white">৳' + fmtBDT(deposits) + '</p><p class="text-[10px] text-slate-500 dark:text-slate-400">' + depositCount + ' transactions</p></div>' +
+                        '<div class="rounded-xl border border-orange-200 bg-orange-50 dark:border-orange-400/20 dark:bg-orange-400/[.06] p-3"><p class="text-[10px] font-bold text-orange-700 dark:text-orange-300">Withdrawals</p><p class="mt-1 font-mono text-sm font-extrabold text-slate-900 dark:text-white">৳' + fmtBDT(withdrawals) + '</p><p class="text-[10px] text-slate-500 dark:text-slate-400">' + withdrawalCount + ' transactions</p></div>' +
+                    '</div><p class="text-[10px] text-slate-500 dark:text-slate-400">হিসাবটি সংরক্ষিত Transaction History-এর উপর ভিত্তি করে।</p>';
+            }
+
             function openServiceWorkflow(serviceKey) {
                 if (serviceKey === 'add-balance') {
                     openAddFundsModal();
