@@ -269,11 +269,13 @@ router.post('/payout', operationLimit, async (req, res, next) => {
     if (provider.success === false || provider.success === 'false') {
       throw new servcul.ProviderError(provider.message || 'Servcul rejected the payout', false);
     }
-    if (provider.success !== true && provider.success !== 'true') {
-      throw new servcul.ProviderError('Servcul response did not confirm the payout; outcome unknown', true);
+    if (provider.success !== true && provider.success !== 'true' && provider.success !== 1) {
+      throw new servcul.ProviderError('Servcul response did not confirm the payout; outcome unknown', true, provider);
     }
-    // servcul.js normalizes the legacy Summa field to summa as well.
-    const rawAmount = provider.summa ?? provider.Summa;
+    // Accept the amount field variants used by older Servcul/MobCash responses.
+    const rawAmount = provider.summa ?? provider.Summa ?? provider.amount ?? provider.Amount ??
+      provider.transactionAmount ?? provider.TransactionAmount ??
+      (provider.transaction && (provider.transaction.amount ?? provider.transaction.Amount));
     if (rawAmount === null || rawAmount === undefined || rawAmount === '' || !Number.isFinite(Number(rawAmount)) || Number(rawAmount) <= 0) {
       throw new servcul.ProviderError('Servcul confirmed payout without a valid Summa amount; wallet was not credited', true, provider);
     }
