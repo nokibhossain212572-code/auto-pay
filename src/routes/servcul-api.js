@@ -44,22 +44,7 @@ const validKey = key => key.length >= 8 && key.length <= 100;
 
 // Only accept explicit amount fields from known provider response containers.
 function extractConfirmedPayoutAmount(value) {
-  const amountKeys = ['summa','Summa','amount','Amount','transactionAmount','TransactionAmount','payoutAmount','PayoutAmount','paidAmount','PaidAmount','withdrawalAmount','WithdrawalAmount','withdrawAmount','WithdrawAmount'];
-  const containers = ['provider','providerResponse','body','data','result','response','payout','operation','transaction','details'];
-  const queue = [value], seen = new Set();
-  for (let i = 0; i < queue.length && i < 30; i += 1) {
-    const item = queue[i];
-    if (!item || typeof item !== 'object' || seen.has(item)) continue;
-    seen.add(item);
-    for (const key of amountKeys) {
-      const raw = item[key];
-      if (raw === undefined || raw === null || raw === '') continue;
-      const normalized = typeof raw === 'string' && /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw.trim()) ? raw.replace(/,/g, '') : raw;
-      try { const amount = money(normalized); if (Number(amount) > 0 && Number(amount) <= 100000000) return amount; } catch (_) {}
-    }
-    for (const key of containers) if (item[key] && typeof item[key] === 'object') queue.push(item[key]);
-  }
-  return null;
+  return servcul.extractPayoutAmount(value);
 }
 
 router.use(auth);
@@ -365,9 +350,12 @@ router.post('/payout', operationLimit, async (req, res, next) => {
       return res.status(400).json({ ok: false, success: false, status: 'failed', message: provider.message || 'Servcul did not confirm this payout as successful.' });
     }
 
-    const rawAmount = provider.summa ?? provider.Summa;
+    // The provider may return the confirmed amount inside nested data/result/response
+    // objects or under a PascalCase/alternate explicit amount field.
+    const rawAmount = extractConfirmedPayoutAmount(provider);
     let amount;
     try {
+      if (!rawAmount) throw new Error('Servcul confirmed payout but did not return an explicit amount field.');
       amount = money(rawAmount);
       if (Number(amount) > 100000000) throw new Error('Payout amount exceeds the supported limit.');
     } catch (error) {
