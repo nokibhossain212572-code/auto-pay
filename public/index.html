@@ -4267,7 +4267,12 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 container.innerHTML = txs.slice(0, 80).map(function (tx) {
                     return renderTransactionRowCard(tx, { compact: false });
                 }).join('');
-                bindCopyButtons(container);
+                container.querySelectorAll('[data-copy-value]').forEach(function (button) {
+                    button.addEventListener('click', function (event) {
+                        event.stopPropagation();
+                        copyTextToClipboard(button.getAttribute('data-copy-value') || '');
+                    });
+                });
             }
 
             function renderSupportBody(container) {
