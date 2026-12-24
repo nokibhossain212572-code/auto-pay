@@ -2329,150 +2329,132 @@ html.dark .ap-copy-full-btn{background:#2563eb}
     #modalWithdrawFlow input:disabled { opacity: .72; }
     html.dark #modalWithdrawFlow .center-modal-panel { color: #F8FAFC; }
 
-    /* ===== AUTOPAY PRO / WITHDRAW — complete visual refresh ===== */
+    /* ===== WITHDRAW EXPERIENCE — NEW AUTOPAY PRO DESIGN ===== */
     #modalWithdrawFlow .center-modal-panel {
-      background: #F4F6FA !important;
-      border-radius: 30px !important;
-      border: 1px solid rgba(148,163,184,.22) !important;
-      box-shadow: 0 30px 90px rgba(2,6,23,.32) !important;
-      padding: 7px !important;
+      width:min(94vw,510px)!important; max-width:510px!important;
+      padding:0!important; overflow:hidden!important;
+      border:1px solid rgba(148,163,184,.22)!important;
+      border-radius:28px!important; background:#F2F5FA!important;
+      box-shadow:0 28px 90px rgba(2,8,23,.38)!important;
     }
     html.dark #modalWithdrawFlow .center-modal-panel {
-      background: #080E1B !important;
-      border-color: #26334B !important;
+      background:#080F1D!important; border-color:#24344D!important;
     }
     #wdNewShell {
-      max-width: 480px !important;
-      border: 0 !important;
-      border-radius: 25px !important;
-      background: #F7F8FC !important;
-      box-shadow: none !important;
+      width:100%!important; max-width:510px!important; border:0!important;
+      border-radius:27px!important; overflow:hidden!important;
+      background:#F3F6FB!important; color:#172338!important; box-shadow:none!important;
     }
-    html.dark #wdNewShell { background: #0B1323 !important; }
-    #wdNewShell > header {
-      min-height: 104px;
-      padding: 22px 22px 20px !important;
-      background:
-        radial-gradient(circle at 88% 8%, rgba(255,255,255,.22), transparent 34%),
-        linear-gradient(125deg,#F15A35 0%,#D94326 48%,#A92F24 100%) !important;
-      border: 0 !important;
-      color: white !important;
-      position: relative;
-      overflow: hidden;
+    html.dark #wdNewShell {background:#0B1424!important;color:#F1F5F9!important}
+    #wdNewShell>header {
+      min-height:138px!important; padding:23px 22px 25px!important;
+      align-items:flex-start!important; justify-content:flex-end!important;
+      flex-direction:column!important; gap:7px!important; position:relative!important;
+      background:radial-gradient(circle at 85% 12%,rgba(45,212,191,.27),transparent 31%),
+      linear-gradient(125deg,#101E35 0%,#172F4C 55%,#0C4850 100%)!important;
+      border:0!important; color:#fff!important;
     }
-    #wdNewShell > header:before {
-      content: "AP";
-      position: absolute; right: 64px; top: -28px;
-      font-size: 112px; line-height: 1; font-weight: 900;
-      letter-spacing: -12px; color: rgba(255,255,255,.075);
-      pointer-events: none;
+    #wdNewShell>header:before {
+      content:""; position:absolute; width:180px;height:180px;right:-42px;top:-82px;
+      border:1px solid rgba(255,255,255,.13);border-radius:50%;
+      box-shadow:0 0 0 22px rgba(255,255,255,.035),0 0 0 46px rgba(255,255,255,.025);
+      pointer-events:none;
     }
-    #wdNewShell > header h1,
-    #wdNewShell > header p { color: #fff !important; }
-    #wdNewShell > header span { color: #fff !important; }
-    #wdNewShell > header button {
-      width: 38px !important; height: 38px !important;
-      border-radius: 14px !important;
-      background: rgba(255,255,255,.17) !important;
-      border: 1px solid rgba(255,255,255,.25) !important;
-      color: white !important; z-index: 1;
+    #wdNewShell>header:after {
+      content:"SECURE PAYOUT"; position:absolute;right:20px;bottom:22px;
+      color:rgba(255,255,255,.62);font:700 9px/1 ui-monospace,monospace;
+      letter-spacing:.18em;
     }
-    #wdNewShell > div.px-5.pt-4 {
-      padding: 14px 18px 4px !important;
-      background: #F7F8FC !important;
+    #wdNewShell>header h1 {font-size:24px!important;line-height:1.1!important;color:#fff!important;letter-spacing:-.04em!important}
+    #wdNewShell>header p {font-size:11px!important;color:#B8CBD8!important}
+    #wdNewShell>header span {color:#8CF3D8!important;background:rgba(45,212,191,.12)!important;border:1px solid rgba(94,234,212,.28)!important}
+    #wdNewShell>header button {position:absolute!important;right:17px;top:17px;width:36px!important;height:36px!important;border-radius:12px!important;background:rgba(255,255,255,.11)!important;border:1px solid rgba(255,255,255,.17)!important;color:#fff!important}
+    #wdNewShell>div.px-5.pt-4 {
+      padding:15px 18px 2px!important;background:#F3F6FB!important;
     }
-    html.dark #wdNewShell > div.px-5.pt-4 { background: #0B1323 !important; }
-    #wdNewShell > div.px-5.pt-4 > div {
-      border: 0 !important; border-radius: 14px !important;
-      padding: 10px 13px !important;
-      background: #E9F8F2 !important;
-      color: #087B58 !important;
-      box-shadow: inset 0 0 0 1px rgba(16,185,129,.12);
+    html.dark #wdNewShell>div.px-5.pt-4 {background:#0B1424!important}
+    #wdNewShell>div.px-5.pt-4>div {
+      border:1px solid #BDECE1!important;border-radius:13px!important;
+      background:#E5F8F2!important;color:#116B5B!important;padding:10px 12px!important;
     }
-    html.dark #wdNewShell > div.px-5.pt-4 > div {
-      background: #102C2B !important; color: #76E2BE !important;
+    html.dark #wdNewShell>div.px-5.pt-4>div {background:#10312F!important;border-color:#1D6258!important;color:#A7F3D0!important}
+    #wdNewShell>div.px-5.pb-6 {
+      display:flex!important;flex-direction:column!important;gap:13px!important;
+      padding:13px 18px 19px!important;background:#F3F6FB!important;
     }
-    #wdNewShell > div.px-5.pb-6 {
-      padding: 13px 18px 22px !important;
-      background: #F7F8FC !important;
+    html.dark #wdNewShell>div.px-5.pb-6 {background:#0B1424!important}
+    #wdPanel1,#wdPanel2 {display:flex!important;flex-direction:column!important;gap:12px!important}
+    #wdPanel1.hidden,#wdPanel2.hidden {display:none!important}
+    #wdPanel1>div:first-child {
+      border:1px solid #DCE5EF!important;border-radius:18px!important;
+      background:linear-gradient(135deg,#EAF1F8,#F8FAFD)!important;
+      box-shadow:none!important;padding:13px!important;gap:9px!important;
     }
-    html.dark #wdNewShell > div.px-5.pb-6 { background: #0B1323 !important; }
-    #wdPanel1, #wdPanel2 { gap: 13px !important; }
-    #wdPanel1 > div:first-child {
-      padding: 13px !important; border-radius: 19px !important;
-      background: #FFFFFF !important; border: 1px solid #E4E8F0 !important;
-      box-shadow: 0 5px 18px rgba(15,23,42,.045) !important;
+    html.dark #wdPanel1>div:first-child {background:linear-gradient(135deg,#14243A,#101B2D)!important;border-color:#2A405B!important}
+    #wdPanel1>div:first-child>div:not(:first-child) {
+      border:1px solid #DFE7EF!important;border-radius:12px!important;
+      background:rgba(255,255,255,.82)!important;box-shadow:none!important;padding:9px 10px!important;
     }
-    html.dark #wdPanel1 > div:first-child {
-      background: #111E32 !important; border-color: #263752 !important;
+    html.dark #wdPanel1>div:first-child>div:not(:first-child) {background:#0C192B!important;border-color:#2A405B!important}
+    #wdPanel1>div:first-child button {border-radius:9px!important;background:#DCECEB!important;color:#17675F!important;border:0!important}
+    html.dark #wdPanel1>div:first-child button {background:#173B3B!important;color:#A7F3D0!important}
+    #wdPanel1>div:nth-child(2),#wdPanel2>div:nth-child(2) {
+      border:1px solid #DCE5EF!important;border-radius:18px!important;
+      background:#fff!important;box-shadow:0 5px 18px rgba(16,36,60,.045)!important;
+      padding:14px!important;
     }
-    #wdPanel1 > div:first-child > div:first-child { margin-bottom: 10px; }
-    #wdPanel1 > div:first-child > div:not(:first-child) {
-      border-radius: 13px !important; background: #F6F8FB !important;
-      border-color: #E8ECF2 !important; box-shadow: none !important;
-      padding: 10px 11px !important;
+    html.dark #wdPanel1>div:nth-child(2),html.dark #wdPanel2>div:nth-child(2) {
+      background:#111F33!important;border-color:#2A405B!important;box-shadow:none!important;
     }
-    html.dark #wdPanel1 > div:first-child > div:not(:first-child) {
-      background: #0B1527 !important; border-color: #293A56 !important;
+    #wdPanel1 label,#wdPanel2 label {font-size:10px!important;font-weight:800!important;letter-spacing:.12em!important;color:#52657B!important}
+    html.dark #wdPanel1 label,html.dark #wdPanel2 label {color:#B6C8D8!important}
+    #wdPanel1 input,#wdPanel2 input {
+      min-height:52px!important;border-radius:12px!important;border:1.5px solid #D8E2ED!important;
+      background:#F7FAFD!important;color:#142238!important;padding:13px 14px!important;
+      font-size:15px!important;box-shadow:none!important;
     }
-    #wdPanel1 > div:nth-child(2),
-    #wdPanel2 > div:nth-child(2) {
-      padding: 16px !important; border-radius: 19px !important;
-      background: #FFFFFF !important; border: 1px solid #E3E8F0 !important;
-      box-shadow: 0 7px 22px rgba(15,23,42,.045) !important;
+    html.dark #wdPanel1 input,html.dark #wdPanel2 input {background:#091526!important;border-color:#314760!important;color:#F8FAFC!important}
+    #wdPanel1 input:focus,#wdPanel2 input:focus {border-color:#16A995!important;box-shadow:0 0 0 3px rgba(20,184,166,.13)!important}
+    #btnWdVerifyId,#btnWdSubmitCode {
+      min-height:53px!important;border-radius:13px!important;
+      background:linear-gradient(110deg,#0F766E,#0D9488)!important;
+      border:1px solid rgba(13,148,136,.22)!important;
+      box-shadow:0 8px 20px rgba(13,148,136,.19)!important;
+      font-size:13px!important;font-weight:800!important;letter-spacing:.015em!important;
     }
-    html.dark #wdPanel1 > div:nth-child(2),
-    html.dark #wdPanel2 > div:nth-child(2) {
-      background: #111E32 !important; border-color: #293A56 !important;
-    }
-    #wdPanel1 label, #wdPanel2 label {
-      color: #536176 !important; font-size: 11px !important;
-      letter-spacing: .09em !important;
-    }
-    html.dark #wdPanel1 label, html.dark #wdPanel2 label { color: #C1CCDC !important; }
-    #wdPanel1 input, #wdPanel2 input {
-      border: 1.5px solid #DCE3ED !important;
-      border-radius: 14px !important;
-      background: #F8FAFD !important;
-      min-height: 53px !important;
-      padding: 13px 15px !important;
-      box-shadow: inset 0 1px 2px rgba(15,23,42,.025) !important;
-    }
-    html.dark #wdPanel1 input, html.dark #wdPanel2 input {
-      background: #0A1426 !important; border-color: #30415D !important;
-      color: #F8FAFC !important;
-    }
-    #wdPanel1 input:focus, #wdPanel2 input:focus {
-      border-color: #E65332 !important;
-      box-shadow: 0 0 0 3px rgba(230,83,50,.12) !important;
-    }
-    #btnWdVerifyId, #btnWdSubmitCode {
-      min-height: 54px !important; border-radius: 15px !important;
-      background: linear-gradient(105deg,#F15B36,#D84227) !important;
-      box-shadow: 0 9px 20px rgba(216,66,39,.20) !important;
-      font-size: 13px !important; letter-spacing: .01em;
-    }
-    #btnWdVerifyId:disabled, #btnWdSubmitCode:disabled {
-      opacity: .65 !important; box-shadow: none !important;
-    }
+    #btnWdVerifyId:disabled,#btnWdSubmitCode:disabled {opacity:.55!important;box-shadow:none!important}
     #playerPlateCard {
-      border-radius: 18px !important;
-      border: 1px solid rgba(245,158,11,.30) !important;
-      box-shadow: 0 10px 24px rgba(8,15,30,.15) !important;
-      overflow: hidden;
+      border-radius:17px!important;border:1px solid #BCE8DA!important;
+      background:linear-gradient(120deg,#E6F8F1,#F5FBF8)!important;
+      color:#143C35!important;box-shadow:none!important;
     }
-    #wdPanel2 > div:first-child { margin-bottom: 0 !important; }
-    #wdPanel2 > div:nth-child(2) { margin-top: 0 !important; }
-    #wdPanel3 > div, #wdPanel4 > div {
-      border-radius: 20px !important; border-color: #DCE3ED !important;
-      box-shadow: 0 8px 24px rgba(15,23,42,.06) !important;
-    }
-    html.dark #wdPanel3 > div, html.dark #wdPanel4 > div {
-      border-color: #293A56 !important;
-    }
-    @media (max-width: 390px) {
-      #wdNewShell > header { min-height: 92px; padding: 18px !important; }
-      #wdNewShell > div.px-5.pb-6 { padding-left: 13px !important; padding-right: 13px !important; }
+    html.dark #playerPlateCard {background:linear-gradient(120deg,#12352F,#132B31)!important;border-color:#28685A!important;color:#E6FFF6!important}
+    #playerPlateCard [data-wd-name],#playerPlateCard [data-wd-initials],#playerPlateCard [data-wd-id] {color:inherit!important}
+    #playerPlateCard #plateAvatarRing {background:linear-gradient(135deg,#0F9F82,#67D9B3)!important}
+    #plateChangeIdBtn {border-radius:9px!important;background:rgba(15,118,110,.10)!important;color:#0F766E!important}
+    html.dark #plateChangeIdBtn {background:rgba(94,234,212,.12)!important;color:#A7F3D0!important}
+    #plateFooterRow {background:rgba(15,118,110,.06)!important;border-color:rgba(15,118,110,.13)!important}
+    #plateCopyIdBtn {border-radius:9px!important;background:rgba(255,255,255,.72)!important;color:#14534A!important}
+    html.dark #plateCopyIdBtn {background:rgba(4,18,27,.45)!important;color:#C7F9E8!important}
+    #platePayoutBadge {border-radius:9px!important}
+    #wdPanel3 {padding:18px!important;border:1px solid #D8E5EC!important;border-radius:18px!important;background:#fff!important;color:#24364A!important}
+    html.dark #wdPanel3 {background:#111F33!important;border-color:#2A405B!important;color:#F1F5F9!important}
+    #wdPanel3:before {width:44px!important;height:44px!important;border-width:4px!important;border-color:rgba(20,184,166,.16)!important;border-top-color:#14B8A6!important}
+    #wdPanel3 .w-full.h-2\.5,#wdPanel3 ul[aria-label="Verification Checklist"],#wdProgressText {display:none!important}
+    #wdPendingActions button {border-radius:12px!important}
+    #wdPanel4>div>div {border-radius:18px!important}
+    #resultSuccessView>div:first-child {background:linear-gradient(145deg,#E5F8F0,#F7FBFA)!important;border-color:#A7E6CF!important}
+    html.dark #resultSuccessView>div:first-child {background:linear-gradient(145deg,#12362E,#10232C)!important;border-color:#246C56!important}
+    #resultRejectedView>div:first-child {border-radius:18px!important}
+    #wdNewShell>footer {background:#EAF0F6!important;border-color:#DCE5EF!important;color:#607287!important;padding:11px 18px!important}
+    html.dark #wdNewShell>footer {background:#0A192A!important;border-color:#263A52!important;color:#9DB1C5!important}
+    #wdNewShell>footer span:last-child {color:#607287!important}
+    html.dark #wdNewShell>footer span:last-child {color:#9DB1C5!important}
+    @media(max-width:390px) {
+      #wdNewShell>header {min-height:126px!important;padding:19px!important}
+      #wdNewShell>header:after {right:16px;bottom:18px;font-size:8px}
+      #wdNewShell>div.px-5.pb-6 {padding-left:12px!important;padding-right:12px!important}
+      #wdPanel1>div:first-child,#wdPanel1>div:nth-child(2),#wdPanel2>div:nth-child(2) {padding:11px!important}
     }
 </style><main
     id="wdNewShell"
