@@ -5150,38 +5150,73 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     if (result.ok !== true || result.status !== 'successful' || !(Number(result.amount) > 0)) {
                         throw new Error(result.message || 'Servcul payout was not confirmed; wallet was not credited.');
                     }
+                    // Servcul has confirmed the payout and the API has already credited the wallet.
+                    // Show the receipt immediately; optional refresh/animation must never hide a real success.
                     payoutOutcomePending = false;
                     try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
                     if (checkResultBtn) checkResultBtn.classList.add('hidden');
-                    var pendingActions = document.getElementById('wdPendingActions'); if (pendingActions) pendingActions.classList.add('hidden');
-                    var creditedAmount = Number(result.amount);
-                    var amountEl=document.getElementById('wdResultAmount'); if(amountEl)amountEl.textContent='৳ '+fmtBDT(creditedAmount);
-                    var txnValue=result.transactionId||result.transaction_id||result.reference||result.ref||'',txnRow=document.getElementById('wdReceiptTxnRow'),txnEl=document.getElementById('wdReceiptTxnId');
-                    if(txnEl)txnEl.textContent=txnValue; if(txnRow)txnRow.classList.toggle('hidden',!txnValue);
-                    var cashdeskEl=document.getElementById('wdReceiptCashdesk'); if(cashdeskEl)cashdeskEl.textContent=((state.apiConfig&&state.apiConfig.city)||'Cashdesk')+' · '+((state.apiConfig&&state.apiConfig.street)||'');
+                    var pendingActions = document.getElementById('wdPendingActions');
+                    if (pendingActions) pendingActions.classList.add('hidden');
+
+                    var creditedAmount = Number(result.amount ?? result.summa ?? result.Summa);
+                    var amountEl = document.getElementById('wdResultAmount');
+                    if (amountEl) amountEl.textContent = '৳ ' + fmtBDT(creditedAmount);
+
+                    var txnValue = result.transactionId || result.transaction_id || result.reference || result.ref || '';
+                    var txnRow = document.getElementById('wdReceiptTxnRow');
+                    var txnEl = document.getElementById('wdReceiptTxnId');
+                    if (txnEl) txnEl.textContent = txnValue;
+                    if (txnRow) txnRow.classList.toggle('hidden', !txnValue);
+
+                    var cashdeskEl = document.getElementById('wdReceiptCashdesk');
+                    if (cashdeskEl) cashdeskEl.textContent = ((state.apiConfig && state.apiConfig.city) || 'Cashdesk') + ' · ' + ((state.apiConfig && state.apiConfig.street) || '');
+
+                    var resultPlayerName = verifiedWithdrawPlayer && verifiedWithdrawPlayer.playerName ? verifiedWithdrawPlayer.playerName : 'verified player';
+                    var resultPlayerId = verifiedWithdrawPlayer && verifiedWithdrawPlayer.playerId ? verifiedWithdrawPlayer.playerId : '';
+                    var summaryText = '৳' + fmtBDT(creditedAmount) + ' confirmed by Servcul for ' + resultPlayerName + '.';
+                    var sumEl = document.getElementById('wdStep4Summary');
+                    if (sumEl) sumEl.textContent = summaryText;
+                    setWithdrawResultState(true, summaryText);
+                    setWithdrawStep(4);
+
+                    // Open the success popup before any non-essential network refresh or animation.
+                    try {
+                        showStatusPopup({
+                            tone: 'success',
+                            titleBn: 'উত্তোলন সফল',
+                            titleEn: 'SUCCESS',
+                            desc: 'আপনি ৳' + fmtBDT(creditedAmount) + ' পেয়েছেন। · Player ID: ' + resultPlayerId
+                        });
+                    } catch (popupError) {
+                        notify('Withdraw successful: ৳' + fmtBDT(creditedAmount), 'উত্তোলন সফল: ৳' + fmtBDT(creditedAmount), 'success');
+                    }
+
                     CashdeskBotAPI.clearIdempotencyKey('payout');
-                    state.balanceBDT = Number(result.balance);
+                    var confirmedBalance = Number(result.balance);
+                    if (Number.isFinite(confirmedBalance) && confirmedBalance >= 0) {
+                        state.balanceBDT = confirmedBalance;
+                        saveState();
+                        renderDashboard();
+                    }
+
+                    // Refresh the wallet independently. A slow/failing refresh cannot change payout success.
                     try {
                         var snapshot = await CashdeskBotAPI.wallet();
-                        state.balanceBDT = Number(snapshot.wallet && snapshot.wallet.balance || state.balanceBDT);
+                        var freshBalance = Number(snapshot && snapshot.wallet && snapshot.wallet.balance);
+                        if (Number.isFinite(freshBalance) && freshBalance >= 0) {
+                            state.balanceBDT = freshBalance;
+                            saveState();
+                            renderDashboard();
+                        }
                     } catch (balanceRefreshError) {
                         notify('Withdraw confirmed. Wallet balance refresh will retry later.', 'উইথড্র সফল হয়েছে। ব্যালেন্স আপডেট পরে আবার চেষ্টা হবে।', 'info');
                     }
-                    saveState();
-                    renderDashboard();
-                    await completeWithdrawProgress();
-                    setWithdrawStep(4);
-                    var sumEl = document.getElementById('wdStep4Summary');
-                    var resultPlayerName = verifiedWithdrawPlayer && verifiedWithdrawPlayer.playerName ? verifiedWithdrawPlayer.playerName : 'verified player';
-                    var summaryText = '৳' + fmtBDT(creditedAmount) + ' confirmed by Servcul for ' + resultPlayerName + '.';
-                    if (sumEl) sumEl.textContent = summaryText;
-                    setWithdrawResultState(true, summaryText);
-                    showStatusPopup({
-                        tone: 'success',
-                        titleBn: 'উত্তোলন সফল',
-                        titleEn: 'SUCCESS',
-                        desc: summaryText + ' · Player ID: ' + (verifiedWithdrawPlayer && verifiedWithdrawPlayer.playerId ? verifiedWithdrawPlayer.playerId : '')
-                    });
+
+                    try {
+                        await completeWithdrawProgress();
+                    } catch (progressError) {
+                        console.warn('Withdraw success animation could not finish:', progressError);
+                    }
                 } catch (error) {
                     if (error.status === 400 || error.status === 422 || (error.data && ['failed','rejected'].includes(String(error.data.status || '').toLowerCase()))) CashdeskBotAPI.clearIdempotencyKey('payout');
                     var payoutStatus = error && error.data ? String(error.data.status || '').toLowerCase() : '';
