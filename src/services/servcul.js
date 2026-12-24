@@ -149,20 +149,29 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
   }
   // The older Mini App handled both camelCase and PascalCase provider fields.
   // Normalize them here so Deposit and Payout keep the same response contract.
-  const successFlag = data.success ?? data.Success;
-  if (successFlag === false || successFlag === 'false') {
-    throw new ProviderError(data.message || data.Message || 'Servcul rejected the operation', false, providerResponse);
+  const rawSuccessFlag = data.success ?? data.Success ?? data.isSuccess ?? data.IsSuccess;
+  const successText = String(rawSuccessFlag ?? '').trim().toLowerCase();
+  const statusText = String(data.status ?? data.Status ?? '').trim().toLowerCase();
+  const successFlag = rawSuccessFlag === true || rawSuccessFlag === 1 ||
+    ['true', '1', 'yes', 'success', 'successful'].includes(successText) ||
+    (rawSuccessFlag === undefined && ['success', 'successful', 'completed'].includes(statusText));
+  const explicitFailure = rawSuccessFlag === false || rawSuccessFlag === 0 ||
+    ['false', '0', 'no', 'failed', 'failure', 'rejected', 'error'].includes(successText) ||
+    ['failed', 'failure', 'rejected', 'error'].includes(statusText);
+  const normalizedSumma = data.summa ?? data.Summa ?? data.amount ?? data.Amount ??
+    data.transactionAmount ?? data.TransactionAmount ??
+    (data.transaction && (data.transaction.amount ?? data.transaction.Amount));
+  if (explicitFailure) {
+    throw new ProviderError(data.message || data.Message || data.error || data.Error || 'Servcul rejected the operation', false, providerResponse);
   }
-  if (acceptHttpSuccessWithoutFlag && successFlag !== true && successFlag !== 'true') {
-    // For Deposit/Add, Servcul's documented success response may be HTTP 2xx
-    // without a boolean success field. An explicit false above remains a rejection.
-    // Therefore a structured HTTP 2xx response without an explicit failure is accepted.
-    return { ...data, success: true, summa: data.summa ?? data.Summa, message: data.message ?? data.Message, httpStatus: response.status, confirmation: 'http_2xx' };
+  if (acceptHttpSuccessWithoutFlag && rawSuccessFlag === undefined && !['failed', 'failure', 'rejected', 'error'].includes(statusText)) {
+    // Deposit/Add accepts a structured HTTP 2xx response unless the provider explicitly rejects it.
+    return { ...data, success: true, summa: normalizedSumma, message: data.message ?? data.Message, httpStatus: response.status, confirmation: 'http_2xx' };
   }
   return {
     ...data,
-    ...(successFlag !== undefined ? { success: successFlag } : {}),
-    ...(data.summa === undefined && data.Summa !== undefined ? { summa: data.Summa } : {}),
+    ...(rawSuccessFlag !== undefined || successFlag ? { success: successFlag } : {}),
+    ...(normalizedSumma !== undefined ? { summa: normalizedSumma } : {}),
     ...(data.message === undefined && data.Message !== undefined ? { message: data.Message } : {}),
     httpStatus: response.status
   };
