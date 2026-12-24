@@ -111,6 +111,23 @@ function cashdeskConfirm(cashdeskId, hash) {
 }
 
 
+function normalizeProviderPayload(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  let current = value;
+  // Some Cashdesk installations wrap the documented response in data/result.
+  // Unwrap only when the nested object contains an explicit provider result.
+  for (let depth = 0; depth < 3; depth += 1) {
+    const flag = current.success ?? current.Success;
+    const hasFlag = flag === true || flag === false || flag === 'true' || flag === 'false' || flag === 0 || flag === 1 || flag === '0' || flag === '1';
+    const hasAmount = current.summa !== undefined || current.Summa !== undefined;
+    if (hasFlag || hasAmount) break;
+    const nested = current.data ?? current.Data ?? current.result ?? current.Result ?? current.response ?? current.Response;
+    if (!nested || typeof nested !== 'object' || Array.isArray(nested)) break;
+    current = nested;
+  }
+  return current === value ? value : { ...value, ...current };
+}
+
 async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = false) {
   let response;
   try {
@@ -132,6 +149,7 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
     httpStatus: response.status,
     body: data && typeof data === 'object' ? data : String(rawText || '').slice(0, 3000)
   };
+  if (data && typeof data === 'object' && !Array.isArray(data)) data = normalizeProviderPayload(data);
   if (!response.ok) {
     // Servcul may return PascalCase or plain-text error bodies; preserve the actual
     // provider diagnostic instead of hiding it behind a generic HTTP status.
