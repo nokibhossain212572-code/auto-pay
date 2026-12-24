@@ -4765,7 +4765,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         notify('No previous payout request exists on the server. You can safely start again.', 'সার্ভারে আগের পেআউট পাওয়া যায়নি। এখন নতুন করে চেষ্টা করতে পারবেন।', 'success');
                         return;
                     }
-                    if (result.status === 'unknown' || result.status === 'processing' || result.status === 'pending') {
+                    if (result.status === 'unknown' || result.status === 'processing' || result.status === 'pending' || result.status === 'credit_pending') {
                         showStatusPopup({
                             tone: 'warning',
                             titleBn: 'ডিপোজিট যাচাই চলছে',
@@ -5243,7 +5243,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     if (error.status === 400 || error.status === 422 || (error.data && ['failed','rejected'].includes(String(error.data.status || '').toLowerCase()))) CashdeskBotAPI.clearIdempotencyKey('payout');
                     var payoutStatus = error && error.data ? String(error.data.status || '').toLowerCase() : '';
                     var confirmedFailure = payoutStatus === 'failed' || error.status === 400 || error.status === 422;
-                    var outcomeUnknown = ['unknown','processing','pending'].includes(payoutStatus) || error.status === 202 || error.status >= 500 || !Number.isInteger(error.status);
+                    var outcomeUnknown = ['unknown','processing','pending','credit_pending'].includes(payoutStatus) || error.status === 202 || error.status >= 500 || !Number.isInteger(error.status);
                     if (outcomeUnknown && !confirmedFailure) {
                         payoutOutcomePending = true;
                         try { localStorage.setItem('autopay_withdraw_pending_v1', '1'); } catch (_) {}
