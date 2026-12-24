@@ -42,6 +42,59 @@ const playerSchema = z.string().trim().regex(/^\d{1,20}$/);
 const keyFrom = req => String(req.headers['idempotency-key'] || '').trim();
 const validKey = key => key.length >= 8 && key.length <= 100;
 
+// Credit a provider-confirmed payout exactly once. The operation row lock prevents
+// duplicate wallet credits when the original request and a status check overlap.
+async function creditConfirmedPayout(operationId, userId, amount) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const locked = await client.query(
+      "SELECT id,status,amount FROM servcul_operations WHERE id=$1 AND user_id=$2 AND operation='payout' FOR UPDATE",
+      [operationId, userId]
+    );
+    const operation = locked.rows[0];
+    if (!operation) throw new Error('Payout operation not found during wallet credit');
+    if (operation.status === 'successful') {
+      const existingWallet = await client.query('SELECT balance FROM wallets WHERE user_id=$1', [userId]);
+      await client.query('COMMIT');
+      return { balance: existingWallet.rows[0]?.balance, alreadyCredited: true };
+    }
+    const existingCredit = await client.query(
+      "SELECT id FROM wallet_transactions WHERE user_id=$1 AND metadata->>'operationId'=$2 AND status='successful' LIMIT 1",
+      [userId, String(operationId)]
+    );
+    if (existingCredit.rows[0]) {
+      const existingWallet = await client.query('SELECT balance FROM wallets WHERE user_id=$1', [userId]);
+      await client.query(
+        "UPDATE servcul_operations SET amount=$1,status='successful',updated_at=NOW() WHERE id=$2",
+        [amount, operationId]
+      );
+      await client.query('COMMIT');
+      return { balance: existingWallet.rows[0]?.balance, alreadyCredited: true };
+    }
+    const wallet = await client.query(
+      'UPDATE wallets SET balance=balance+$1,updated_at=NOW() WHERE user_id=$2 RETURNING balance',
+      [amount, userId]
+    );
+    if (!wallet.rows[0]) throw new Error('Wallet not found; provider payout is confirmed and requires wallet reconciliation');
+    await client.query(
+      "INSERT INTO wallet_transactions(user_id,type,direction,amount,balance_after,reference,status,description,metadata) VALUES($1,'deposit','credit',$2,$3,$4,'successful','Servcul payout credited',$5)",
+      [userId, amount, wallet.rows[0].balance, ref('PAY'), JSON.stringify({ operationId })]
+    );
+    await client.query(
+      "UPDATE servcul_operations SET amount=$1,status='successful',updated_at=NOW() WHERE id=$2",
+      [amount, operationId]
+    );
+    await client.query('COMMIT');
+    return { balance: wallet.rows[0].balance, alreadyCredited: false };
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 router.use(auth);
 
 router.post('/player', playerLimit, async (req, res, next) => {
@@ -264,6 +317,8 @@ router.post('/payout', operationLimit, async (req, res, next) => {
     operation = inserted.rows[0];
   } catch (error) { return next(error); }
 
+  let confirmedProvider = null;
+  let confirmedAmount = null;
   try {
     const provider = await servcul.payout(playerId.data, code.data);
     if (provider.success === false || provider.success === 'false') {
@@ -301,29 +356,24 @@ router.post('/payout', operationLimit, async (req, res, next) => {
       throw new servcul.ProviderError('Servcul confirmed payout without a valid Summa amount; wallet was not credited', true, provider);
     }
     const amount = money(rawAmount);
-    const c = await pool.connect();
-    try {
-      await c.query('BEGIN');
-      const w = await c.query(
-        'UPDATE wallets SET balance=balance+$1,updated_at=NOW() WHERE user_id=$2 RETURNING balance',
-        [amount, req.user.id]
-      );
-      if (!w.rows[0]) throw new Error('Wallet not found; manual reconciliation required');
-      await c.query(
-        "INSERT INTO wallet_transactions(user_id,type,direction,amount,balance_after,reference,status,description,metadata) VALUES($1,'deposit','credit',$2,$3,$4,'successful','Servcul payout credited',$5)",
-        [req.user.id, amount, w.rows[0].balance, ref('PAY'), JSON.stringify({ operationId: operation.id, provider })]
-      );
-      await c.query(
-        "UPDATE servcul_operations SET amount=$1,status='successful',provider_response=$2,updated_at=NOW() WHERE id=$3",
-        [amount, JSON.stringify(provider), operation.id]
-      );
-      await c.query('COMMIT');
-      return res.status(201).json({ ok: true, status: 'successful', amount: Number(amount), summa: Number(amount), balance: w.rows[0].balance });
-    } catch (error) {
-      await c.query('ROLLBACK');
-      throw error;
-    } finally { c.release(); }
+    confirmedProvider = provider;
+    confirmedAmount = amount;
+    // Persist the provider's confirmed receipt before wallet credit. If the DB
+    // credit transaction fails, /payout/status can safely finish it later.
+    await pool.query(
+      "UPDATE servcul_operations SET amount=$1,status='credit_pending',provider_response=$2,updated_at=NOW() WHERE id=$3",
+      [amount, JSON.stringify(provider), operation.id]
+    );
+    const credited = await creditConfirmedPayout(operation.id, req.user.id, amount);
+    return res.status(201).json({ ok: true, status: 'successful', amount: Number(amount), summa: Number(amount), balance: credited.balance });
   } catch (error) {
+    if (confirmedProvider && confirmedAmount) {
+      await pool.query(
+        "UPDATE servcul_operations SET amount=$1,status='credit_pending',provider_response=$2,updated_at=NOW() WHERE id=$3",
+        [confirmedAmount, JSON.stringify(confirmedProvider), operation.id]
+      ).catch(() => {});
+      return res.status(202).json({ ok: false, status: 'credit_pending', amount: Number(confirmedAmount), message: 'Servcul confirmed the payout. Wallet credit is being safely reconciled; do not submit the code again.' });
+    }
     if (error.outcomeUnknown || (error instanceof Error && !('outcomeUnknown' in error))) {
       await pool.query(
         "UPDATE servcul_operations SET status='unknown',provider_response=$1,updated_at=NOW() WHERE id=$2",
@@ -346,11 +396,19 @@ router.get('/payout/status', async (req, res, next) => {
   const key = keyFrom(req);
   if (!validKey(key)) return res.status(400).json({ ok: false, status: 'failed', message: 'A valid payout operation key is required.' });
   try {
-    const found = await pool.query("SELECT amount,status,provider_response,updated_at FROM servcul_operations WHERE user_id=$1 AND operation='payout' AND idempotency_key=$2 LIMIT 1",[req.user.id,key]);
+    const found = await pool.query("SELECT id,amount,status,provider_response,updated_at FROM servcul_operations WHERE user_id=$1 AND operation='payout' AND idempotency_key=$2 LIMIT 1",[req.user.id,key]);
     const op = found.rows[0];
     // A missing ledger row means the payout request was never recorded by this API.
     // Return a readable final state so the Mini App can safely unlock a fresh attempt.
     if (!op) return res.json({ ok: true, status: 'not_found', message: 'No payout request was recorded. A new attempt is safe.' });
+    if (op.status === 'credit_pending' && Number(op.amount) > 0) {
+      try {
+        const credited = await creditConfirmedPayout(op.id, req.user.id, money(op.amount));
+        return res.json({ ok: true, status: 'successful', amount: Number(op.amount), summa: Number(op.amount), balance: credited.balance, reconciled: true });
+      } catch (creditError) {
+        return res.status(202).json({ ok: false, status: 'credit_pending', amount: Number(op.amount), message: 'Servcul confirmed this payout; wallet credit is retrying safely.' });
+      }
+    }
     if (op.status === 'successful') {
       const wallet = await pool.query('SELECT balance FROM wallets WHERE user_id=$1',[req.user.id]);
       return res.json({ok:true,status:'successful',amount:Number(op.amount),balance:wallet.rows[0]?.balance});
