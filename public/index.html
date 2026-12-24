@@ -2773,7 +2773,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
         </div>
         <div id="wdPendingActions" class="hidden space-y-2">
           <p class="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 p-3 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
-            Pending means Servcul has not confirmed the final result. Do not submit the same code again. Check the Cashdesk before starting a new attempt.
+            Servcul may already have paid this withdrawal. Wallet credit is being reconciled. Do not use a new code or start another payout; check the previous result with the same code.
           </p>
           <button id="btnWdCheckResult" type="button" class="w-full py-3 px-4 rounded-2xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-400/15 dark:hover:bg-amber-400/25 text-amber-900 dark:text-amber-200 border border-amber-300/70 dark:border-amber-400/25 font-bold text-sm transition-colors">
             Check Previous Payout Result · আগের ফলাফল যাচাই করুন
@@ -4959,11 +4959,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             }
 
             function openWithdrawModal() {
-                // Legacy MobCash behavior: every new opening starts a fresh two-step attempt.
+                // Preserve an unresolved payout's idempotency key across modal reopen.
+                // Reusing that key only loads/reconciles the original operation; it cannot call Servcul twice.
                 payoutOutcomePending = false;
-                try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
-                try { localStorage.removeItem('autopay_idempotency_payout'); } catch (_) {}
-                                payoutSubmitting = false;
+                payoutSubmitting = false;
                 var cityEl = document.getElementById('wdCityText');
                 var streetEl = document.getElementById('wdStreetText');
                 var idInp = document.getElementById('wdPlayerIdInput');
