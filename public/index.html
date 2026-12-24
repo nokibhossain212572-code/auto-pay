@@ -695,40 +695,29 @@
 
 
 
-        /* Premium transaction result popup — light/dark theme aware */
-        #modalTxnStatus { padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
-        #modalTxnStatus .txn-status-panel {
-            position:relative; width:min(100%,390px); max-height:88dvh; overflow-y:auto;
-            padding:27px 24px 20px; border:1px solid rgba(226,232,240,.9);
-            border-radius:30px; color:#111827;
-            background:radial-gradient(circle at 50% 0%,rgba(16,185,129,.10),transparent 38%),linear-gradient(180deg,#fff 0%,#fbfcfe 100%);
-            box-shadow:0 30px 90px rgba(2,8,23,.32),0 1px 0 rgba(255,255,255,.9) inset;
-        }
-        html.dark #modalTxnStatus .txn-status-panel {
-            color:#F8FAFC; border-color:#2A4169;
-            background:radial-gradient(circle at 50% 0%,rgba(16,185,129,.13),transparent 40%),linear-gradient(180deg,#192844 0%,#0D1729 100%);
-            box-shadow:0 32px 90px rgba(0,0,0,.68),0 1px 0 rgba(255,255,255,.06) inset;
-        }
-        #modalTxnStatus .txn-status-brand {font:800 10px/1.2 'JetBrains Mono',monospace;letter-spacing:.19em;color:#64748b;margin-bottom:22px}
+        /* Compact premium transaction result popup — original mobile footprint */
+        #modalTxnStatus { padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom)); }
+        #modalTxnStatus .txn-status-panel {position:relative;width:min(100%,356px);max-height:82dvh;overflow-y:auto;padding:20px 18px 17px;border:1px solid rgba(226,232,240,.95);border-radius:26px;color:#111827;background:radial-gradient(circle at 50% 0%,rgba(16,185,129,.10),transparent 42%),linear-gradient(180deg,#fff 0%,#f8fafc 100%);box-shadow:0 24px 64px rgba(2,8,23,.30),0 1px 0 rgba(255,255,255,.9) inset}
+        html.dark #modalTxnStatus .txn-status-panel {color:#F8FAFC;border-color:#2A4169;background:radial-gradient(circle at 50% 0%,rgba(16,185,129,.13),transparent 44%),linear-gradient(180deg,#192844 0%,#0D1729 100%);box-shadow:0 26px 70px rgba(0,0,0,.62),0 1px 0 rgba(255,255,255,.06) inset}
+        #modalTxnStatus .txn-status-brand {font:800 9px/1.2 'JetBrains Mono',monospace;letter-spacing:.16em;color:#64748b;margin-bottom:13px}
         #modalTxnStatus .txn-status-brand span {color:#E04F2B}
-        #modalTxnStatus .txn-status-icon-wrap {margin:0 auto 18px; width:104px;height:104px;display:grid;place-items:center;border-radius:32px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.16)}
-        #modalTxnStatus #txnStatusIcon {width:76px;height:76px;border-radius:25px;font-size:36px;box-shadow:0 10px 26px rgba(16,185,129,.13);animation:txnStatusPop .48s cubic-bezier(.2,1.5,.4,1) both}
-        #modalTxnStatus .txn-status-heading {margin-bottom:22px}
-        #modalTxnStatus #txnStatusTitleBn {color:#111827;letter-spacing:-.035em}
+        #modalTxnStatus .txn-status-icon-wrap {margin:0 auto 12px;width:64px;height:64px;display:grid;place-items:center;border-radius:21px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.16)}
+        #modalTxnStatus #txnStatusIcon {width:48px;height:48px;border-radius:16px;font-size:24px;box-shadow:0 7px 18px rgba(16,185,129,.13);animation:txnStatusPop .48s cubic-bezier(.2,1.5,.4,1) both}
+        #modalTxnStatus .txn-status-heading {margin-bottom:15px}
+        #modalTxnStatus #txnStatusTitleBn {color:#111827;letter-spacing:-.025em}
         html.dark #modalTxnStatus #txnStatusTitleBn {color:#F8FAFC}
-        #modalTxnStatus #txnStatusTitleEn {margin-top:7px;color:#64748b;font-size:10px}
+        #modalTxnStatus #txnStatusTitleEn {margin-top:5px;color:#64748b;font-size:9px}
         html.dark #modalTxnStatus #txnStatusTitleEn {color:#9FB0C8}
-        #modalTxnStatus .txn-status-receipt {text-align:center;padding:17px 16px 18px;border-radius:22px;border:1px solid #E2E8F0;background:linear-gradient(145deg,#fff,#F7FAFC);box-shadow:0 7px 20px rgba(15,23,42,.045)}
+        #modalTxnStatus .txn-status-receipt {text-align:center;padding:13px;border-radius:18px;border:1px solid #E2E8F0;background:linear-gradient(145deg,#fff,#F7FAFC);box-shadow:0 6px 17px rgba(15,23,42,.04)}
         html.dark #modalTxnStatus .txn-status-receipt {background:linear-gradient(145deg,#101D32,#0D1728);border-color:#2A4169;box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
-        #modalTxnStatus .txn-status-receipt-label {display:block;margin-bottom:9px;color:#94A3B8;font:800 9px/1.4 'JetBrains Mono',monospace;letter-spacing:.09em}
-        #modalTxnStatus #txnStatusDesc {color:#475569;font-size:14px;overflow-wrap:anywhere}
+        #modalTxnStatus .txn-status-receipt-label {display:block;margin-bottom:6px;color:#94A3B8;font:800 8px/1.4 'JetBrains Mono',monospace;letter-spacing:.08em}
+        #modalTxnStatus #txnStatusDesc {color:#475569;font-size:13px;overflow-wrap:anywhere}
         html.dark #modalTxnStatus #txnStatusDesc {color:#D5DFEC}
-        #modalTxnStatus .txn-status-actions {display:flex;gap:9px;margin-top:20px}
-        #modalTxnStatus #btnTxnStatusDone {box-shadow:0 9px 20px rgba(15,23,42,.16);transition:transform .16s ease,filter .16s ease}
+        #modalTxnStatus .txn-status-actions {display:flex;gap:8px;margin-top:15px}
+        #modalTxnStatus #btnTxnStatusDone {box-shadow:0 7px 16px rgba(15,23,42,.15);transition:transform .16s ease,filter .16s ease}
         #modalTxnStatus #btnTxnStatusDone:active,#modalTxnStatus #btnTxnStatusRetry:active {transform:scale(.98)}
-        #modalTxnStatus .txn-status-footnote {margin-top:17px;color:#A1AAB8;font:700 8px/1.4 'JetBrains Mono',monospace;letter-spacing:.16em}
         @keyframes txnStatusPop {0%{transform:scale(.68);opacity:0}70%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
-        @media(max-width:380px){#modalTxnStatus .txn-status-panel{padding:23px 18px 17px;border-radius:26px}#modalTxnStatus #txnStatusTitleBn{font-size:22px}#modalTxnStatus #txnStatusDesc{font-size:13px}}
+        @media(max-width:380px){#modalTxnStatus .txn-status-panel{padding:18px 16px 15px;border-radius:23px}#modalTxnStatus #txnStatusTitleBn{font-size:19px}#modalTxnStatus #txnStatusDesc{font-size:12px}}
 
         /* Add Balance — refreshed payment selection and send-money layout */
         #modalAddFunds { background:rgba(4,10,22,.76); backdrop-filter:blur(9px); }
@@ -3052,30 +3041,25 @@ html.dark .ap-copy-full-btn{background:#2563eb}
     </footer>
   </main></div></div>
 
-<!-- CENTERED MODAL 6: PREMIUM TRANSACTION STATUS -->
+<!-- CENTERED MODAL 6: COMPACT TRANSACTION STATUS -->
         <div id="modalTxnStatus" class="center-modal fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="txnStatusTitleBn">
-            <div class="center-modal-panel txn-status-panel w-full max-w-[390px] rounded-[30px] p-6 text-center shadow-2xl">
+            <div class="center-modal-panel txn-status-panel w-full max-w-[356px] rounded-[26px] p-5 text-center shadow-2xl">
                 <div class="txn-status-brand">AUTO PAY <span>PRO</span></div>
                 <div class="txn-status-icon-wrap">
-                    <div id="txnStatusIcon" class="w-[76px] h-[76px] mx-auto rounded-[25px] bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-[36px] font-black">✓</div>
+                    <div id="txnStatusIcon" class="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-2xl font-black">✓</div>
                 </div>
                 <div class="txn-status-heading">
-                    <h3 id="txnStatusTitleBn" class="font-bangla text-[25px] leading-tight font-extrabold">উত্তোলন সফল</h3>
-                    <p id="txnStatusTitleEn" class="font-mono text-[11px] font-extrabold uppercase tracking-[.18em]">SUCCESS</p>
+                    <h3 id="txnStatusTitleBn" class="font-bangla text-xl leading-tight font-extrabold">ডিপোজিট সফল</h3>
+                    <p id="txnStatusTitleEn" class="font-mono text-[10px] font-extrabold uppercase tracking-[.16em]">DEPOSIT COMPLETED</p>
                 </div>
                 <div class="txn-status-receipt">
-                    <span class="txn-status-receipt-label">TRANSACTION MESSAGE · লেনদেনের বিবরণ</span>
-                    <p id="txnStatusDesc" class="font-bangla text-[15px] leading-[1.8]"></p>
+                    <span class="txn-status-receipt-label">PAYMENT CONFIRMATION</span>
+                    <p id="txnStatusDesc" class="font-bangla text-sm leading-relaxed"></p>
                 </div>
                 <div class="txn-status-actions">
-                    <button type="button" id="btnTxnStatusRetry" class="hidden flex-1 py-3.5 rounded-2xl bg-[#E04F2B] text-white text-sm font-extrabold cursor-pointer">
-                        Retry · পুনরায় চেষ্টা
-                    </button>
-                    <button type="button" id="btnTxnStatusDone" class="flex-1 py-4 rounded-2xl bg-slate-950 dark:bg-emerald-600 text-white text-[15px] font-extrabold cursor-pointer">
-                        Done · ঠিক আছে
-                    </button>
+                    <button type="button" id="btnTxnStatusRetry" class="hidden flex-1 py-2.5 rounded-xl bg-[#E04F2B] text-white text-xs font-extrabold cursor-pointer">Retry · পুনরায় চেষ্টা</button>
+                    <button type="button" id="btnTxnStatusDone" class="flex-1 py-3 rounded-xl bg-slate-950 dark:bg-emerald-600 text-white text-sm font-extrabold cursor-pointer">Done · ঠিক আছে</button>
                 </div>
-                <p class="txn-status-footnote">SECURE WALLET · AUTO PAY PRO</p>
             </div>
         </div>
 
@@ -4914,7 +4898,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         tone: 'success',
                         titleBn: 'ডিপোজিট সফল',
                         titleEn: 'DEPOSIT COMPLETED',
-                        desc: '৳' + fmtBDT(amt) + ' Servcul দ্বারা নিশ্চিত হয়েছে। Player Partner Check আলাদাভাবে Send Verification বাটন থেকে পাঠাতে হবে।'
+                        desc: '৳' + fmtBDT(amt) + ' সফলভাবে পাঠানো হয়েছে। আপনার ডিপোজিট সম্পন্ন হয়েছে.'
                     });
 
                 } catch (error) {
