@@ -273,9 +273,14 @@ router.post('/payout', operationLimit, async (req, res, next) => {
       throw new servcul.ProviderError('Servcul response did not confirm the payout; outcome unknown', true, provider);
     }
     // Accept the amount field variants used by older Servcul/MobCash responses.
+    const providerData = provider.data && typeof provider.data === 'object' ? provider.data : {};
+    const providerTransaction = provider.transaction ?? provider.Transaction ??
+      providerData.transaction ?? providerData.Transaction ?? {};
     const rawAmount = provider.summa ?? provider.Summa ?? provider.amount ?? provider.Amount ??
       provider.transactionAmount ?? provider.TransactionAmount ??
-      (provider.transaction && (provider.transaction.amount ?? provider.transaction.Amount));
+      providerData.summa ?? providerData.Summa ?? providerData.amount ?? providerData.Amount ??
+      providerData.transactionAmount ?? providerData.TransactionAmount ??
+      providerTransaction.amount ?? providerTransaction.Amount;
     if (rawAmount === null || rawAmount === undefined || rawAmount === '' || !Number.isFinite(Number(rawAmount)) || Number(rawAmount) <= 0) {
       throw new servcul.ProviderError('Servcul confirmed payout without a valid Summa amount; wallet was not credited', true, provider);
     }
