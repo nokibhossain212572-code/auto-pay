@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS servcul_operations (
   idempotency_key VARCHAR(100) NOT NULL,
   player_id VARCHAR(100) NOT NULL,
   amount NUMERIC(18,2) CHECK (amount IS NULL OR amount > 0),
-  status VARCHAR(20) NOT NULL CHECK (status IN ('processing','successful','failed','unknown')),
+  status VARCHAR(20) NOT NULL CHECK (status IN ('processing','credit_pending','successful','failed','unknown')),
   provider_response JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -87,3 +87,7 @@ CREATE INDEX IF NOT EXISTS idx_servcul_operations_user_created
   ON servcul_operations(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_servcul_operations_status
   ON servcul_operations(status, updated_at);
+
+-- Upgrade existing installations from the original status constraint.
+ALTER TABLE servcul_operations DROP CONSTRAINT IF EXISTS servcul_operations_status_check;
+ALTER TABLE servcul_operations ADD CONSTRAINT servcul_operations_status_check CHECK (status IN ('processing','credit_pending','successful','failed','unknown'));
