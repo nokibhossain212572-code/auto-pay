@@ -232,7 +232,7 @@ router.post('/deposit', operationLimit, async (req, res, next) => {
 // Credit a confirmed company payout exactly once. The operation row lock and
 // wallet ledger write share one DB transaction, so retries cannot double-credit.
 async function finalizeConfirmedPayout(operationId, userId, playerId, provider) {
-  const amountText = String(provider && (provider.summa ?? provider.Summa) ?? '').trim();
+  const amountText = String((provider && (provider.summa ?? provider.Summa)) ?? '').trim();
   const amountNumber = Number(amountText);
   if (!Number.isFinite(amountNumber) || amountNumber <= 0 || !/^\\d+(?:\\.\\d{1,2})?$/.test(amountText)) {
     throw new Error('Confirmed payout response has an invalid amount.');
