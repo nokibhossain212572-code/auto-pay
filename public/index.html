@@ -787,6 +787,11 @@
         }
         #modalAddFunds #addBalRecipientNumber { font-size:clamp(20px,5vw,25px); letter-spacing:.035em; }
         #modalAddFunds #btnCopyRecipientNumber { border-radius:13px; padding:11px 15px; }
+
+        /* Transaction ledger: clearly identify the destination Servcul player */
+        .ap-player-id {display:flex;flex-direction:column;gap:3px;min-width:0}
+        .ap-player-id-label {font:800 8px/1.2 'JetBrains Mono',monospace;letter-spacing:.07em;color:var(--ap-muted);white-space:nowrap}
+        .ap-player-id {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 </style>
 
     <!-- Immediate Non-Blocking Startup Splash Loader (~1.0s, 35ms interval, 1150ms finish, 1800ms hard safety fallback) -->
@@ -3651,7 +3656,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     authStore.accounts.unshift(user);authStore.activeUserId=user.id;saveAuthStore();
                     var snap=await CashdeskBotAPI.wallet();
                     state.balanceBDT=Number(snap.wallet&&snap.wallet.balance||0);
-                    state.transactions=(snap.transactions||[]).map(function(tx){return normalizeTransactionItem({id:tx.id,txnId:tx.reference,playerId:tx.reference,multiplierBadge:tx.type==='withdrawal'?'OUT':'1X',titleEn:tx.description||tx.type,titleBn:tx.description||tx.type,meta:tx.reference,amount:Number(tx.amount),direction:(tx.direction==='credit'||tx.direction==='release')?'IN':'OUT',dateISO:String(tx.created_at||'').slice(0,10),timestampDisplay:tx.created_at?new Date(tx.created_at).toLocaleString():''},0);});
+                    state.transactions=(snap.transactions||[]).map(function(tx){return normalizeTransactionItem({id:tx.id,txnId:tx.reference,playerId:tx.player_id || '',multiplierBadge:tx.type==='withdrawal'?'OUT':'1X',titleEn:tx.description||tx.type,titleBn:tx.description||tx.type,meta:tx.reference,amount:Number(tx.amount),direction:(tx.direction==='credit'||tx.direction==='release')?'IN':'OUT',dateISO:String(tx.created_at||'').slice(0,10),timestampDisplay:tx.created_at?new Date(tx.created_at).toLocaleString():''},0);});
                     saveState();if(idInp)idInp.value='';if(passInp)passInp.value='';
                     syncAuthGateVisibility();renderDashboard();notify('Welcome, '+user.name+'!','স্বাগতম, '+user.name+'!','success');
                 }catch(error){
@@ -3734,10 +3739,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 var index = typeof idx === 'number' ? idx : 0;
                 var nowStamp = formatNowStamp();
                 var dir = (tx && tx.direction === 'OUT') ? 'OUT' : 'IN';
-                var idMatch = String((tx && tx.meta) || '').match(/\b(\d{6,12})\b/);
-                var fallbackPids = ['1252431719', '1712884581', '53710'];
-                var fallbackPid = fallbackPids[index % fallbackPids.length];
-                var playerId = (tx && tx.playerId) ? String(tx.playerId) : (idMatch ? idMatch[1] : fallbackPid);
+                var playerId = (tx && tx.playerId) ? String(tx.playerId) : '';
                 var rawId = (tx && tx.id) ? String(tx.id).replace(/[^A-Z0-9]/gi, '').toUpperCase() : '';
                 var txnId = (tx && tx.txnId) ? String(tx.txnId).toUpperCase() : (rawId || generateTxnCode());
                 var dateISO = (tx && /^\d{4}-\d{2}-\d{2}$/.test(String(tx.dateISO || ''))) ? String(tx.dateISO) : nowStamp.dateISO;
@@ -4301,7 +4303,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             function recordTransaction(entry) {
                 var nowStamp = formatNowStamp();
                 var dir = entry.direction === 'OUT' ? 'OUT' : 'IN';
-                var pid = entry.playerId ? String(entry.playerId) : '53710';
+                var pid = entry.playerId ? String(entry.playerId) : '';
                 var code = entry.txnId ? String(entry.txnId).toUpperCase() : generateTxnCode();
 
                 state.transactions.unshift(normalizeTransactionItem({
@@ -5594,7 +5596,7 @@ function renderHistoryBody(bodyEl) {
                         : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>';
                     return '<div class="ap-txn-card" data-ap-receipt-index="' + index + '" role="button" tabindex="0">' +
                         '<div class="ap-icon-wrap ' + type + '">' + arrow + '<span class="ap-mini-1x">1X</span></div>' +
-                        '<div class="ap-txn-mid"><div class="ap-id-row"><span class="ap-player-id">' + player + '</span><span class="ap-1x-badge">1X</span></div>' +
+                        '<div class="ap-txn-mid"><div class="ap-id-row"><span class="ap-player-id"><span class="ap-player-id-label">PLAYER ID · প্লেয়ার আইডি</span>' + player + '</span><span class="ap-1x-badge">1X</span></div>' +
                         '<div class="ap-ref-row"><span class="ap-ref-text">' + reference + '</span><button type="button" class="ap-copy-btn" data-ap-copy="' + reference + '" aria-label="Copy reference">' +
                         '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div></div>' +
                         '<div class="ap-txn-right"><div class="ap-amount ' + type + '">' + amount + '</div><div class="ap-time">' + stamp + '</div></div></div>';
@@ -6756,7 +6758,7 @@ function renderHistoryBody(bodyEl) {
                     state.balanceBDT = Number(snapshot.wallet && snapshot.wallet.balance || 0);
                     state.transactions = (snapshot.transactions || []).map(function(tx) {
                         return normalizeTransactionItem({
-                            id:tx.id,txnId:tx.reference,playerId:tx.reference,
+                            id:tx.id,txnId:tx.reference,playerId:tx.player_id || '',
                             multiplierBadge:tx.type === 'withdrawal' ? 'OUT' : '1X',
                             titleEn:tx.description || tx.type,titleBn:tx.description || tx.type,
                             meta:tx.reference,amount:Number(tx.amount),
