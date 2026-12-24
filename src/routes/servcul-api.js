@@ -282,13 +282,13 @@ function confirmedProviderResponse(value) {
   const candidate = value.provider && typeof value.provider === 'object' ? value.provider : value;
   const success = candidate.success ?? candidate.Success;
   const amount = candidate.summa ?? candidate.Summa;
-  if ((success === true || success === 'true') && amount !== undefined && amount !== null) return candidate;
+  if ((success === true || success === 'true' || success === 1 || success === '1') && amount !== undefined && amount !== null) return candidate;
   const nested = value.providerResponse && typeof value.providerResponse === 'object'
     ? value.providerResponse.body : null;
   if (nested && typeof nested === 'object') {
     const nestedSuccess = nested.success ?? nested.Success;
     const nestedAmount = nested.summa ?? nested.Summa;
-    if ((nestedSuccess === true || nestedSuccess === 'true') && nestedAmount !== undefined && nestedAmount !== null) return nested;
+    if ((nestedSuccess === true || nestedSuccess === 'true' || nestedSuccess === 1 || nestedSuccess === '1') && nestedAmount !== undefined && nestedAmount !== null) return nested;
   }
   return null;
 }
@@ -361,7 +361,7 @@ router.post('/payout', operationLimit, async (req, res, next) => {
       return res.status(400).json({ ok: false, status: 'failed', message: error.message || 'Company rejected the withdrawal.' });
     }
 
-    const success = provider && (provider.success === true || provider.success === 'true');
+    const success = provider && (provider.success === true || provider.success === 'true' || provider.success === 1 || provider.success === '1');
     if (!success) {
       const knownFailure = provider && (provider.success === false || provider.success === 'false');
       await pool.query(
