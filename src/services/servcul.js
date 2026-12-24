@@ -148,7 +148,7 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
     throw new ProviderError('Servcul returned an unreadable response; outcome unknown', true, providerResponse);
   }
   // The older Mini App handled both camelCase and PascalCase provider fields.
-  // Normalize them here so Deposit and Payout keep the same response contract.
+  // Normalize provider responses for the remaining Deposit flow.
   const successFlag = data.success ?? data.Success;
   if (successFlag === false || successFlag === 'false') {
     throw new ProviderError(data.message || data.Message || 'Servcul rejected the operation', false, providerResponse);
