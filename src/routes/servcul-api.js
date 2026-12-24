@@ -273,14 +273,30 @@ router.post('/payout', operationLimit, async (req, res, next) => {
       throw new servcul.ProviderError('Servcul response did not confirm the payout; outcome unknown', true, provider);
     }
     // Accept the amount field variants used by older Servcul/MobCash responses.
-    const providerData = provider.data && typeof provider.data === 'object' ? provider.data : {};
-    const providerTransaction = provider.transaction ?? provider.Transaction ??
-      providerData.transaction ?? providerData.Transaction ?? {};
-    const rawAmount = provider.summa ?? provider.Summa ?? provider.amount ?? provider.Amount ??
-      provider.transactionAmount ?? provider.TransactionAmount ??
-      providerData.summa ?? providerData.Summa ?? providerData.amount ?? providerData.Amount ??
-      providerData.transactionAmount ?? providerData.TransactionAmount ??
-      providerTransaction.amount ?? providerTransaction.Amount;
+    // Match the normalized provider parser: some Servcul gateways wrap the
+    // payout receipt under data/result/response/transaction.
+    const providerLayers = [provider];
+    const seenProviderLayers = new Set(providerLayers);
+    for (let cursor = 0; cursor < providerLayers.length && cursor < 12; cursor += 1) {
+      const current = providerLayers[cursor];
+      for (const field of ['data', 'result', 'response', 'payout', 'operation', 'transaction', 'details']) {
+        const nested = current && current[field];
+        if (nested && typeof nested === 'object' && !Array.isArray(nested) && !seenProviderLayers.has(nested)) {
+          seenProviderLayers.add(nested);
+          providerLayers.push(nested);
+        }
+      }
+    }
+    let rawAmount;
+    for (const layer of providerLayers) {
+      for (const field of ['summa', 'Summa', 'amount', 'Amount', 'transactionAmount', 'TransactionAmount']) {
+        if (layer[field] !== undefined && layer[field] !== null && layer[field] !== '') {
+          rawAmount = layer[field];
+          break;
+        }
+      }
+      if (rawAmount !== undefined) break;
+    }
     if (rawAmount === null || rawAmount === undefined || rawAmount === '' || !Number.isFinite(Number(rawAmount)) || Number(rawAmount) <= 0) {
       throw new servcul.ProviderError('Servcul confirmed payout without a valid Summa amount; wallet was not credited', true, provider);
     }
