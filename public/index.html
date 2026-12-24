@@ -4055,6 +4055,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             }
 
             function openWithdrawModal() {
+                var balanceEl = document.getElementById('withdrawAvailableBalance');
+                if (balanceEl) balanceEl.textContent = '৳' + fmtBDT(state.balanceBDT);
                 openModal('modalWithdrawFlow');
             }
 
