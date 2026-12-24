@@ -270,7 +270,10 @@ router.post('/payout', operationLimit, async (req, res, next) => {
       client.release(); client = null;
       const row = prior.rows[0];
       if (!row) return res.status(409).json({ ok: false, status: 'unknown', message: 'Payout operation could not be loaded; contact support.' });
-      if (row.status === 'successful') return res.json({ ok: true, status: 'successful', amount: row.amount, duplicate: true, provider: row.provider_response });
+      if (row.status === 'successful') {
+        const currentWallet = await pool.query('SELECT balance FROM wallets WHERE user_id=$1', [req.user.id]);
+        return res.json({ ok: true, status: 'successful', amount: row.amount, balance: currentWallet.rows[0]?.balance, duplicate: true, provider: row.provider_response });
+      }
       if (row.status === 'failed') return res.status(409).json({ ok: false, status: 'failed', message: 'This payout was already rejected.' });
       return res.status(202).json({ ok: false, status: row.status, message: 'This payout is already processing or has an unknown result. Do not submit it again.', operationId: row.id });
     }
