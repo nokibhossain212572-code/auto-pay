@@ -208,21 +208,6 @@ async function deposit(userId, amount) {
   );
 }
 
-async function payout(userId, code) {
-  const c = await config();
-  const lng = 'en';
-  const confirm = playerConfirm(userId, c.hash);
-  const sign = servculSign(
-    `hash=${c.hash}&lng=${lng}&userid=${userId}`,
-    `code=${code}&cashierpass=${c.cashierpass}&cashdeskid=${c.cashdeskid}`
-  );
-  return request(
-    `/Deposit/${encodeURIComponent(userId)}/Payout`,
-    'POST',
-    { cashdeskid: Number(c.cashdeskid), lng, code, confirm },
-    sign
-  );
-}
 
 
-module.exports = { player, deposit, payout, ProviderError, playerConfirm, cashdeskConfirm };
+module.exports = { player, deposit, ProviderError, playerConfirm, cashdeskConfirm };
