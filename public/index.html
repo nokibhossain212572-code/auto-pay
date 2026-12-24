@@ -2164,7 +2164,24 @@ html.dark .ap-copy-full-btn{background:#2563eb}
         <p class="text-[10px] leading-relaxed text-slate-600 dark:text-slate-400">কোড জমা দেওয়ার পর কোম্পানির সার্ভার থেকে ফলাফল যাচাই করা হবে। যাচাই শেষ না হওয়া পর্যন্ত এই স্ক্রিনে প্রসেসিং অবস্থা দেখা যাবে।</p>
       </div>
 
-      <button type="button" id="btnWithdrawContinue" disabled class="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E04F2B] px-4 py-3.5 text-xs font-extrabold text-slate-900 dark:text-[#F1F5F9] opacity-55 shadow-goldGlow">
+
+      <div id="withdrawProcessingPanel" class="hidden rounded-2xl border border-sky-200 bg-sky-50 p-4 dark:border-sky-400/20 dark:bg-sky-400/[.06]" aria-live="polite">
+        <div class="flex items-center gap-3">
+          <span id="withdrawProcessingSpinner" class="h-8 w-8 shrink-0 animate-spin rounded-full border-[3px] border-sky-200 border-t-sky-600 dark:border-sky-400/20 dark:border-t-sky-300"></span>
+          <div class="min-w-0">
+            <p id="withdrawProcessingTitle" class="text-xs font-extrabold text-slate-900 dark:text-slate-100">যাচাই চলছে</p>
+            <p id="withdrawProcessingMessage" class="mt-0.5 text-[10px] text-slate-600 dark:text-slate-400">এই স্ক্রিন বন্ধ করবেন না।</p>
+          </div>
+        </div>
+        <ol class="mt-4 space-y-2 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+          <li id="withdrawStep1" class="text-sky-700 dark:text-sky-300">1. Player ID যাচাই</li>
+          <li id="withdrawStep2">2. Company payout request</li>
+          <li id="withdrawStep3">3. Company result যাচাই</li>
+          <li id="withdrawStep4">4. Auto Pay Wallet credit</li>
+        </ol>
+      </div>
+
+      <button type="button" id="btnWithdrawContinue" class="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E04F2B] px-4 py-3.5 text-xs font-extrabold text-slate-900 dark:text-[#F1F5F9] opacity-55 shadow-goldGlow">
         <span>উত্তোলন শুরু করুন</span><span aria-hidden="true">→</span>
       </button>
       <p class="text-center text-[9px] font-semibold tracking-wide text-slate-400 dark:text-slate-400 dark:text-slate-500">SECURE CASHDESK CONNECTION • AUTOPAY</p>
@@ -3089,6 +3106,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 player:function(playerId){return this.request('/api/servcul/player',{method:'POST',body:JSON.stringify({playerId:playerId})}).then(function(d){return d.player||d;});},
                 sendPlayerNotification:function(playerId){return this.request('/api/mobcash/send',{method:'POST',body:JSON.stringify({playerId:String(playerId)})});},
                 deposit:function(playerId,amount){var scope=String(playerId)+'_'+Number(amount).toFixed(2);return this.request('/api/servcul/deposit',{method:'POST',headers:{'Idempotency-Key':this.idempotencyKey('deposit',scope)},body:JSON.stringify({playerId:playerId,amount:amount,lng:'en'})});},
+                payout:function(playerId,code,key){return this.request('/api/servcul/payout',{method:'POST',headers:{'Idempotency-Key':key},body:JSON.stringify({playerId:playerId,code:code})});},
                 status:function(){return this.request('/api/servcul/status');},
                 configured:function(){return Boolean((state.apiConfig&&state.apiConfig.baseUrl||DEFAULT_API.baseUrl)&&localStorage.getItem('autopay_api_token'));}
             };
@@ -4056,8 +4074,122 @@ html.dark .ap-copy-full-btn{background:#2563eb}
 
             function openWithdrawModal() {
                 var balanceEl = document.getElementById('withdrawAvailableBalance');
+                var playerInput = document.getElementById('withdrawPlayerIdInput');
+                var codeInput = document.getElementById('withdrawCodeInput');
+                var progress = document.getElementById('withdrawProcessingPanel');
+                var button = document.getElementById('btnWithdrawContinue');
                 if (balanceEl) balanceEl.textContent = '৳' + fmtBDT(state.balanceBDT);
+                if (playerInput && !playerInput.value) playerInput.value = String(state.servculPlayerId || '');
+                if (codeInput) codeInput.value = '';
+                if (progress) progress.classList.add('hidden');
+                if (button) { button.disabled = false; button.classList.remove('opacity-55'); button.textContent = 'উত্তোলন শুরু করুন →'; }
+                syncWithdrawButton();
                 openModal('modalWithdrawFlow');
+            }
+
+            function syncWithdrawButton() {
+                var player = document.getElementById('withdrawPlayerIdInput');
+                var code = document.getElementById('withdrawCodeInput');
+                var button = document.getElementById('btnWithdrawContinue');
+                if (!button || button.dataset.busy === '1') return;
+                var ready = /^\\d{1,20}$/.test(String(player && player.value || '').trim()) && Boolean(String(code && code.value || '').trim());
+                button.disabled = !ready;
+                button.classList.toggle('opacity-55', !ready);
+            }
+
+            function setWithdrawStep(active, title, message, tone) {
+                var panel = document.getElementById('withdrawProcessingPanel');
+                var titleEl = document.getElementById('withdrawProcessingTitle');
+                var messageEl = document.getElementById('withdrawProcessingMessage');
+                var spinner = document.getElementById('withdrawProcessingSpinner');
+                if (panel) panel.classList.remove('hidden');
+                if (titleEl) titleEl.textContent = title;
+                if (messageEl) messageEl.textContent = message;
+                if (spinner && tone === 'success') spinner.className = 'h-8 w-8 shrink-0 rounded-full bg-emerald-500 text-white flex items-center justify-center font-black';
+                else if (spinner && tone === 'error') spinner.className = 'h-8 w-8 shrink-0 rounded-full bg-red-500 text-white flex items-center justify-center font-black';
+                else if (spinner) spinner.className = 'h-8 w-8 shrink-0 animate-spin rounded-full border-[3px] border-sky-200 border-t-sky-600 dark:border-sky-400/20 dark:border-t-sky-300';
+                if (spinner && tone === 'success') spinner.textContent = '✓';
+                if (spinner && tone === 'error') spinner.textContent = '!';
+                for (var i = 1; i <= 4; i++) {
+                    var item = document.getElementById('withdrawStep' + i);
+                    if (!item) continue;
+                    item.classList.remove('text-sky-700','dark:text-sky-300','text-emerald-700','dark:text-emerald-300','text-red-600','dark:text-red-300');
+                    if (i < active) item.classList.add('text-emerald-700','dark:text-emerald-300');
+                    else if (i === active) item.classList.add(tone === 'error' ? 'text-red-600' : 'text-sky-700','dark:text-sky-300');
+                }
+            }
+
+            async function submitWithdraw() {
+                var playerInput = document.getElementById('withdrawPlayerIdInput');
+                var codeInput = document.getElementById('withdrawCodeInput');
+                var button = document.getElementById('btnWithdrawContinue');
+                var closeButton = document.querySelector('[data-close-modal="modalWithdrawFlow"]');
+                var playerId = String(playerInput && playerInput.value || '').trim();
+                var code = String(codeInput && codeInput.value || '').trim();
+                if (!/^\\d{1,20}$/.test(playerId) || !code) {
+                    notify('Enter a valid Player ID and withdrawal code.', 'সঠিক Player ID ও উত্তোলন কোড লিখুন।', 'error');
+                    return;
+                }
+                if (!CashdeskBotAPI.configured()) {
+                    notify('Please sign in again to connect securely.', 'নিরাপদ সংযোগের জন্য আবার লগইন করুন।', 'error');
+                    return;
+                }
+                if (button) { button.disabled = true; button.dataset.busy = '1'; button.textContent = 'Processing…'; }
+                if (closeButton) closeButton.disabled = true;
+                if (playerInput) playerInput.disabled = true;
+                if (codeInput) codeInput.disabled = true;
+                var stage = 'verify';
+                var key = CashdeskBotAPI.idempotencyKey('payout', playerId);
+                try {
+                    setWithdrawStep(1, 'Player ID যাচাই হচ্ছে', 'Company server-এ Player ID যাচাই করা হচ্ছে।');
+                    await CashdeskBotAPI.player(playerId);
+                    setWithdrawStep(2, 'Company payout request পাঠানো হচ্ছে', 'কোডটি নিরাপদে Company server-এ পাঠানো হচ্ছে।');
+                    stage = 'payout';
+                    var result = await CashdeskBotAPI.payout(playerId, code, key);
+                    setWithdrawStep(3, 'Company result নিশ্চিত হয়েছে', 'Company-এর success response ও amount যাচাই করা হয়েছে।');
+                    if (!result || result.status !== 'successful' || !(Number(result.amount) > 0)) {
+                        var pending = new Error('Company payout result is not confirmed.');
+                        pending.status = 202;
+                        pending.data = result || {};
+                        throw pending;
+                    }
+                    setWithdrawStep(4, 'Wallet credit সম্পন্ন', 'Auto Pay Wallet-এ সঠিক পরিমাণ যোগ হয়েছে।', 'success');
+                    state.balanceBDT = Number(result.balance);
+                    saveState();
+                    renderDashboard();
+                    recordTransaction({
+                        playerId: playerId,
+                        amount: Number(result.amount),
+                        direction: 'IN',
+                        titleEn: 'Player Withdrawal',
+                        titleBn: 'প্লেয়ার উত্তোলন',
+                        meta: 'Servcul Cashdesk payout'
+                    });
+                    CashdeskBotAPI.clearIdempotencyKey('payout', playerId);
+                    if (button) { button.textContent = 'সফল হয়েছে ✓'; button.disabled = true; }
+                    if (closeButton) closeButton.disabled = false;
+                    if (playerInput) playerInput.disabled = false;
+                    if (codeInput) codeInput.disabled = false;
+                    showStatusPopup({ titleBn: 'উত্তোলন সফল', titleEn: 'PAYOUT SUCCESSFUL', desc: 'কোম্পানি নিশ্চিত করেছে। ৳' + fmtBDT(result.amount) + ' আপনার Auto Pay Wallet-এ যোগ হয়েছে।', tone: 'success' });
+                } catch (error) {
+                    var data = error && error.data || {};
+                    var unknown = stage === 'payout' && (!error.status || error.status === 202 || data.status === 'unknown' || data.status === 'processing');
+                    if (unknown) {
+                        setWithdrawStep(3, 'ফলাফল অপেক্ষমাণ', 'Company response নিশ্চিত নয়। একই কোড আবার জমা দেবেন না।', 'error');
+                        if (button) { button.textContent = 'ফলাফল অপেক্ষমাণ'; button.disabled = true; }
+                        showStatusPopup({ titleBn: 'যাচাই অপেক্ষমাণ', titleEn: 'PAYOUT PENDING', desc: 'কোম্পানির ফলাফল নিশ্চিত নয়। আপনার Wallet-এ টাকা যোগ করা হয়নি। একই কোড আবার জমা দেবেন না; Support-এর সঙ্গে যোগাযোগ করুন।', tone: 'warning' });
+                    } else {
+                        CashdeskBotAPI.clearIdempotencyKey('payout', playerId);
+                        setWithdrawStep(stage === 'verify' ? 1 : 2, 'উত্তোলন সম্পন্ন হয়নি', String(error && error.message || 'Request failed.'), 'error');
+                        if (button) { button.disabled = false; button.dataset.busy = '0'; button.textContent = 'আবার চেষ্টা করুন'; }
+                        notify(error && error.message || 'Withdrawal failed.', 'উত্তোলন সম্পন্ন হয়নি।', 'error');
+                    }
+                } finally {
+                    if (closeButton) closeButton.disabled = false;
+                    if (playerInput) playerInput.disabled = false;
+                    if (codeInput) codeInput.disabled = false;
+                    if (button && button.dataset.busy === '1') button.dataset.busy = '0';
+                }
             }
 
             function openServiceWorkflow(serviceKey) {
@@ -4294,6 +4426,13 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         }
                     });
                 }
+
+                var withdrawPlayerInput = document.getElementById('withdrawPlayerIdInput');
+                var withdrawCodeInput = document.getElementById('withdrawCodeInput');
+                var withdrawButton = document.getElementById('btnWithdrawContinue');
+                if (withdrawPlayerInput) withdrawPlayerInput.addEventListener('input', syncWithdrawButton);
+                if (withdrawCodeInput) withdrawCodeInput.addEventListener('input', syncWithdrawButton);
+                if (withdrawButton) withdrawButton.addEventListener('click', submitWithdraw);
 
                 var btnHeroAdd = document.getElementById('btnHeroAddFunds');
                 if (btnHeroAdd) {
