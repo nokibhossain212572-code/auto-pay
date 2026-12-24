@@ -5023,11 +5023,13 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 var message = document.getElementById('wdProgressMessage');
                 if (panel) panel.classList.toggle('is-pending', !!isPending);
                 if (title) title.innerHTML = isPending
-                    ? 'Payout confirmation pending · <span class="font-bn">নিশ্চিতকরণ অপেক্ষমাণ</span>'
+                    ? 'Payout credited check · <span class="font-bn">ক্রেডিট যাচাই চলছে</span>'
                     : 'Verifying Payout · <span class="font-bn">যাচাই চলছে</span>';
                 if (message) message.textContent = isPending
-                    ? 'Servcul এখনো চূড়ান্ত ফলাফল দেয়নি। একই কোড আবার জমা দেবেন না।'
+                    ? 'Servcul পেআউট নিশ্চিত করেছে; Wallet credit যাচাই/রিভিউ চলছে। একই কোড দিয়ে নতুন payout শুরু হবে না।'
                     : 'Servcul-এর কাছে নিরাপদে উত্তোলনের অনুরোধ যাচাই হচ্ছে...';
+                var checkBtn = document.getElementById('btnWdCheckResult');
+                if (checkBtn) checkBtn.classList.toggle('hidden', !isPending);
             }
 
             function updateWithdrawProcessing(progress, stage) {
@@ -6238,7 +6240,7 @@ function renderHistoryBody(bodyEl) {
                     });
                 });
                 if (btnWdCode) btnWdCode.addEventListener('click', function () { handleWithdrawSubmitCode(); });
-                if (btnWdCheckResult) btnWdCheckResult.classList.add('hidden');
+                if (btnWdCheckResult) btnWdCheckResult.addEventListener('click', function () { if (!payoutSubmitting && payoutOutcomePending) handleWithdrawSubmitCode(); });
                 var wdCodeInput=document.getElementById('wdCodeInput');
                 if(wdCodeInput)wdCodeInput.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();handleWithdrawSubmitCode();}});
                 if (btnWdReopen) btnWdReopen.addEventListener('click', function () { openModal('modalTxnStatus'); });
