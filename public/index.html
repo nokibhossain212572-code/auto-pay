@@ -2670,7 +2670,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             <button
               id="btnWdClearCode"
               type="button"
-              onclick="clearWithdrawCode()"
+              
               aria-label="Clear Withdraw Code"
               class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-[#E04F2B] hover:text-white flex items-center justify-center transition-colors"
             >
@@ -5080,6 +5080,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 var name=verifiedWithdrawPlayer?verifiedWithdrawPlayer.playerName:'',playerId=verifiedWithdrawPlayer?verifiedWithdrawPlayer.playerId:'',receiptName=document.getElementById('wdReceiptPlayerName'),receiptId=document.getElementById('wdReceiptPlayerId');
                 if(receiptName)receiptName.textContent=name; if(receiptId)receiptId.textContent=playerId;
                 var reason=document.getElementById('wdRejectionReason'); if(reason&&!success)reason.textContent=summary||'Servcul rejected the withdraw request.';
+                var cashdesk=document.getElementById('wdReceiptCashdesk');
+                if(cashdesk){var cfg=state.apiConfig||{};cashdesk.textContent=[cfg.city,cfg.street].filter(Boolean).join(' · ')||'—';}
             }
             async function handleWithdrawSubmitCode() {
                 if (payoutSubmitting) return;
@@ -5100,6 +5102,12 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         throw new Error((result && result.message) || 'Servcul did not confirm the withdrawal.');
                     }
                     const payoutAmount = Number(result.summa ?? result.amount);
+                    var receiptTxn = String(result.messageId || result.operationId || result.transactionId || '').trim();
+                    var receiptTxnEl = document.getElementById('wdReceiptTxnId');
+                    var receiptTxnRow = document.getElementById('wdReceiptTxnRow');
+                    if (receiptTxnEl) receiptTxnEl.textContent = receiptTxn || '—';
+                    if (receiptTxnRow) receiptTxnRow.classList.toggle('hidden', !receiptTxn);
+
                     if (!Number.isFinite(payoutAmount) || payoutAmount <= 0) throw new Error('Company payout response did not include a valid amount.');
 
                     // Server is the source of truth: refresh the credited wallet and ledger.
