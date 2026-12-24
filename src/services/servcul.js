@@ -149,9 +149,10 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
   }
   // The older Mini App handled both camelCase and PascalCase provider fields.
   // Normalize provider responses for the remaining Deposit flow.
-  const successFlag = data.success ?? data.Success;
-  if (successFlag === false || successFlag === 'false') {
-    throw new ProviderError(data.message || data.Message || 'Servcul rejected the operation', false, providerResponse);
+  const rawSuccessFlag = data.success ?? data.Success;
+  const successFlag = typeof rawSuccessFlag === 'string' ? rawSuccessFlag.trim().toLowerCase() : rawSuccessFlag;
+  if (successFlag === false || successFlag === 'false' || successFlag === 0 || successFlag === '0') {
+    throw new ProviderError(data.message || data.Message || data.error || data.Error || 'Servcul rejected the operation', false, providerResponse);
   }
   if (acceptHttpSuccessWithoutFlag && successFlag !== true && successFlag !== 'true') {
     // For Deposit/Add, Servcul's documented success response may be HTTP 2xx
@@ -161,7 +162,7 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
   }
   return {
     ...data,
-    ...(successFlag !== undefined ? { success: successFlag } : {}),
+    ...(successFlag !== undefined ? { success: successFlag === 'true' ? true : successFlag } : {}),
     ...(data.summa === undefined && data.Summa !== undefined ? { summa: data.Summa } : {}),
     ...(data.message === undefined && data.Message !== undefined ? { message: data.Message } : {}),
     httpStatus: response.status
