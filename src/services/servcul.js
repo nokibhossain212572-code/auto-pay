@@ -150,7 +150,11 @@ function extractPayoutAmount(value) {
       if (PAYOUT_AMOUNT_KEYS.has(normalizedKey) && raw !== undefined && raw !== null && raw !== '') {
         const candidate = normalizeProviderAmount(raw);
         try {
-          const amount = money(candidate);
+          // Servcul may report a completed payout as a negative cashdesk Summa
+          // (for example, -253). The payout credited to the user's wallet is positive.
+          const numericCandidate = Number(candidate);
+          if (!Number.isFinite(numericCandidate) || numericCandidate === 0) continue;
+          const amount = money(Math.abs(numericCandidate));
           if (Number(amount) <= 100000000) return amount;
         } catch (_) {}
       }
