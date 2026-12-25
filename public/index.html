@@ -2472,6 +2472,33 @@ html.dark .ap-copy-full-btn{background:#2563eb}
       #modalWithdrawFlow .wd-premium-ring,#modalWithdrawFlow .wd-premium-ring-core,
       #modalWithdrawFlow .wd-processing-halo,#modalWithdrawFlow .wd-processing-orbit{animation-duration:5s}
     }
+
+    /* Auto Pay native modal sizing and typography: match Deposit flow. */
+    #modalWithdrawFlow .center-modal-panel{width:min(94vw,396px)!important;max-width:396px!important;max-height:94dvh!important}
+    #modalWithdrawFlow #wdNewShell{max-width:396px!important;border-radius:28px!important}
+    #modalWithdrawFlow #wdNewShell > header{padding:16px 20px 13px!important}
+    #modalWithdrawFlow #wdNewShell > header h1{font-family:'Plus Jakarta Sans','Hind Siliguri',sans-serif!important;font-size:16px!important;line-height:1.35!important;font-weight:800!important;letter-spacing:-.025em!important}
+    #modalWithdrawFlow #wdNewShell > header p{font-family:'Hind Siliguri','Plus Jakarta Sans',sans-serif!important;font-size:11px!important;line-height:1.55!important;font-weight:600!important}
+    #modalWithdrawFlow #wdNewShell > section[aria-label="Withdraw Progress Steps"]{padding:12px 20px 11px!important}
+    #modalWithdrawFlow #wdNewShell #wdPanel1,
+    #modalWithdrawFlow #wdNewShell #wdPanel2,
+    #modalWithdrawFlow #wdNewShell #wdPanel3,
+    #modalWithdrawFlow #wdNewShell #wdPanel4{font-family:'Plus Jakarta Sans','Hind Siliguri',sans-serif!important}
+    #modalWithdrawFlow #wdNewShell .font-bn,
+    #modalWithdrawFlow #wdNewShell .font-bangla,
+    #modalWithdrawFlow #wdNewShell .font-bengali{font-family:'Hind Siliguri','Plus Jakarta Sans',sans-serif!important}
+    #modalWithdrawFlow #wdNewShell #wdPanel4 h3{font-size:16px!important;line-height:1.45!important;font-weight:800!important;letter-spacing:-.02em!important}
+    #modalWithdrawFlow #wdNewShell #wdPanel4 p{line-height:1.65}
+    #modalWithdrawFlow #wdNewShell #wdPanel4 button{min-height:46px;border-radius:16px!important;font-size:12px!important;font-weight:800!important}
+    #modalWithdrawFlow #wdNewShell #wdPanel4 .rounded-2xl,
+    #modalWithdrawFlow #wdNewShell #wdPanel4 .rounded-xl{border-radius:18px!important}
+    #modalWithdrawFlow #wdNewShell #wdPanel4 .text-xs{font-size:11px!important}
+    #modalWithdrawFlow #wdNewShell #wdPanel4 .text-\\[11px\\]{font-size:11px!important}
+    #modalWithdrawFlow #wdNewShell #wdPanel4 .text-\\[\\#E04F2B\\]{color:#E04F2B}
+    @media(max-width:390px){
+      #modalWithdrawFlow .center-modal-panel{width:94vw!important}
+      #modalWithdrawFlow #wdNewShell{border-radius:25px!important}
+    }
 </style><main
     id="wdNewShell"
     class="w-full max-w-[420px] rounded-[32px] bg-white dark:bg-[#16233A] border border-[#E6DFD5] dark:border-[#23324D] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.16)] dark:shadow-[0_28px_70px_-15px_rgba(0,0,0,0.68)] overflow-hidden transition-colors duration-300"
@@ -2484,12 +2511,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
       <div class="flex items-center min-w-0">
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <h1 class="text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white truncate">Withdraw</h1>
+            <h1 class="text-base font-extrabold tracking-tight text-zinc-950 dark:text-[#F1F5F9] truncate">Withdraw · উত্তোলন</h1>
             <span class="px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">24/7</span>
           </div>
-          <p class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
-            <span class="font-bn">উইথড্র</span> <span class="mx-1 text-slate-300 dark:text-slate-600">&middot;</span> Instant Payout
-          </p>
+          <p class="font-bangla text-[11px] font-semibold text-zinc-500 dark:text-[#94A3B8] truncate">প্লেয়ার আইডি যাচাই ও দ্রুত উত্তোলন</p>
         </div>
       </div>
       <button type="button" data-close-modal="modalWithdrawFlow" aria-label="Close Withdraw" class="ml-1 w-8 h-8 rounded-xl bg-[#F3EFE8] dark:bg-[#16233A] text-slate-600 dark:text-slate-200 flex items-center justify-center">✕</button>
@@ -2498,10 +2523,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
     <!-- Original 4-step segmented progress indicator -->
     <section class="px-5 pt-4 pb-3 bg-white dark:bg-[#16233A] border-b border-[#E6DFD5] dark:border-[#23324D]">
       <div class="grid grid-cols-4 gap-1.5" aria-label="Withdraw Progress Steps">
-        <div class="flex flex-col gap-1.5"><div id="wdPill1" class="h-1.5 rounded-full bg-[#E04F2B] transition-all duration-300"></div><span id="wdLabel1" class="text-[10px] font-bold tracking-tight text-center text-[#E04F2B] transition-colors">1 · Verify</span></div>
-        <div class="flex flex-col gap-1.5"><div id="wdPill2" class="h-1.5 rounded-full bg-[#E6DFD5] dark:bg-[#23324D] transition-all duration-300"></div><span id="wdLabel2" class="text-[10px] font-semibold tracking-tight text-center text-slate-400 dark:text-slate-500 transition-colors">2 · Code</span></div>
-        <div class="flex flex-col gap-1.5"><div id="wdPill3" class="h-1.5 rounded-full bg-[#E6DFD5] dark:bg-[#23324D] transition-all duration-300"></div><span id="wdLabel3" class="text-[10px] font-semibold tracking-tight text-center text-slate-400 dark:text-slate-500 transition-colors">3 · Process</span></div>
-        <div class="flex flex-col gap-1.5"><div id="wdPill4" class="h-1.5 rounded-full bg-[#E6DFD5] dark:bg-[#23324D] transition-all duration-300"></div><span id="wdLabel4" class="text-[10px] font-semibold tracking-tight text-center text-slate-400 dark:text-slate-500 transition-colors">4 · Result</span></div>
+        <div class="flex flex-col gap-1.5"><div id="wdPill1" class="h-1.5 rounded-full bg-[#E04F2B] transition-all duration-300"></div><span id="wdLabel1" class="text-[10px] font-bold tracking-tight text-center text-[#E04F2B] transition-colors">1 · যাচাই</span></div>
+        <div class="flex flex-col gap-1.5"><div id="wdPill2" class="h-1.5 rounded-full bg-[#E6DFD5] dark:bg-[#23324D] transition-all duration-300"></div><span id="wdLabel2" class="text-[10px] font-semibold tracking-tight text-center text-slate-400 dark:text-slate-500 transition-colors">2 · কোড</span></div>
+        <div class="flex flex-col gap-1.5"><div id="wdPill3" class="h-1.5 rounded-full bg-[#E6DFD5] dark:bg-[#23324D] transition-all duration-300"></div><span id="wdLabel3" class="text-[10px] font-semibold tracking-tight text-center text-slate-400 dark:text-slate-500 transition-colors">3 · প্রসেস</span></div>
+        <div class="flex flex-col gap-1.5"><div id="wdPill4" class="h-1.5 rounded-full bg-[#E6DFD5] dark:bg-[#23324D] transition-all duration-300"></div><span id="wdLabel4" class="text-[10px] font-semibold tracking-tight text-center text-slate-400 dark:text-slate-500 transition-colors">4 · ফলাফল</span></div>
       </div>
     </section>
 
@@ -2858,23 +2883,23 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             <!-- Receipt Summary Box -->
             <div class="mt-3 rounded-xl bg-white dark:bg-[#17253E] border border-[#E2D9CB] dark:border-[#2A3B59] p-3 text-left space-y-2 text-xs shadow-2xs">
               <div id="wdReceiptTxnRow" class="hidden flex items-center justify-between">
-                <span class="text-slate-500 dark:text-slate-400">Transaction ID</span>
+                <span class="text-slate-500 dark:text-slate-400 font-bangla">ট্রানজেকশন আইডি</span>
                 <span id="wdReceiptTxnId" class="font-mono font-bold text-slate-900 dark:text-amber-200">—</span>
               </div>
               <div class="flex items-center justify-between">
-                <span class="text-slate-500 dark:text-slate-400">Player Name</span>
+                <span class="text-slate-500 dark:text-slate-400 font-bangla">প্লেয়ারের নাম</span>
                 <span id="wdReceiptPlayerName" class="font-bold text-slate-900 dark:text-white">—</span>
               </div>
               <div class="flex items-center justify-between">
-                <span class="text-slate-500 dark:text-slate-400">Player ID</span>
+                <span class="text-slate-500 dark:text-slate-400 font-bangla">প্লেয়ার আইডি</span>
                 <span id="wdReceiptPlayerId" class="font-mono font-bold text-slate-900 dark:text-white">—</span>
               </div>
               <div class="flex items-center justify-between">
-                <span class="text-slate-500 dark:text-slate-400">Withdraw Code</span>
+                <span class="text-slate-500 dark:text-slate-400 font-bangla">উত্তোলন কোড</span>
                 <span id="wdReceiptCode" class="font-mono font-bold text-emerald-700 dark:text-emerald-300">—</span>
               </div>
               <div class="flex items-center justify-between">
-                <span class="text-slate-500 dark:text-slate-400">Cashdesk</span>
+                <span class="text-slate-500 dark:text-slate-400 font-bangla">ক্যাশডেস্ক</span>
                 <span id="wdReceiptCashdesk" class="font-semibold text-slate-700 dark:text-slate-200">—</span>
               </div>
             </div>
@@ -2918,14 +2943,14 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 REJECTED
               </span>
               <h3 class="mt-2 text-base font-extrabold text-slate-900 dark:text-white">
-                Withdraw Request Rejected
+                উত্তোলনের অনুরোধ বাতিল হয়েছে
               </h3>
             </div>
 
             <!-- Clear Rejection Explanation Card -->
             <div class="rounded-xl bg-white dark:bg-[#17253E] border border-rose-500/30 p-3.5 text-left space-y-2 shadow-2xs">
               <div class="flex items-center justify-between text-xs">
-                <span class="text-slate-500 dark:text-slate-400">Submitted Code</span>
+                <span class="text-slate-500 dark:text-slate-400 font-bangla">জমা দেওয়া কোড</span>
                 <span id="wdRejectedCodeValue" class="font-mono font-extrabold text-rose-600 dark:text-rose-400">—</span>
               </div>
               <p id="wdRejectionReason" class="text-xs leading-relaxed text-slate-700 dark:text-slate-200">
