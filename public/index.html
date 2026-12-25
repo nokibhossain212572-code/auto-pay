@@ -2472,6 +2472,27 @@ html.dark .ap-copy-full-btn{background:#2563eb}
       #modalWithdrawFlow .wd-premium-ring,#modalWithdrawFlow .wd-premium-ring-core,
       #modalWithdrawFlow .wd-processing-halo,#modalWithdrawFlow .wd-processing-orbit{animation-duration:5s}
     }
+
+    /* Final UI alignment: match Deposit modal typography, width and spacing. */
+    #modalWithdrawFlow .center-modal-panel{width:min(94vw,396px)!important;max-width:396px!important;max-height:94dvh!important}
+    #modalWithdrawFlow #wdNewShell{max-width:396px!important;border-radius:28px!important}
+    #modalWithdrawFlow #wdNewShell>header{padding:16px 18px 14px!important;min-height:68px}
+    #modalWithdrawFlow #wdNewShell>header h3{font-family:'Plus Jakarta Sans','Hind Siliguri',sans-serif!important;font-size:16px!important;line-height:1.35!important;font-weight:800!important;letter-spacing:-.02em!important;white-space:normal!important}
+    #modalWithdrawFlow #wdNewShell>header p{font-family:'Hind Siliguri','Plus Jakarta Sans',sans-serif!important;font-size:11px!important;line-height:1.55!important;font-weight:600!important;margin-top:3px!important;white-space:normal!important}
+    #modalWithdrawFlow #wdNewShell>section[aria-label="Withdraw Progress Steps"]{padding:13px 18px 11px!important}
+    #modalWithdrawFlow #wdNewShell>section[aria-label="Withdraw Progress Steps"] span{font-size:9px!important;font-weight:700!important}
+    #modalWithdrawFlow #wdNewShell>div.px-5.pb-6.pt-2{padding:12px 18px 20px!important}
+    #modalWithdrawFlow #wdNewShell label{font-family:'Hind Siliguri','Plus Jakarta Sans',sans-serif!important;font-size:11px!important;font-weight:800!important;letter-spacing:.015em!important}
+    #modalWithdrawFlow #wdNewShell input{font-family:'Plus Jakarta Sans','Hind Siliguri',sans-serif!important;font-size:14px!important;border-radius:14px!important}
+    #modalWithdrawFlow #wdNewShell button{font-family:'Plus Jakarta Sans','Hind Siliguri',sans-serif}
+    #modalWithdrawFlow #wdNewShell .font-bn{font-family:'Hind Siliguri','Plus Jakarta Sans',sans-serif!important}
+    #modalWithdrawFlow #wdNewShell #platePlayerName{font-size:15px!important;letter-spacing:-.02em!important}
+    @media(max-width:390px){
+      #modalWithdrawFlow .center-modal-panel{width:94vw!important}
+      #modalWithdrawFlow #wdNewShell{border-radius:24px!important}
+      #modalWithdrawFlow #wdNewShell>header{padding:14px 16px 12px!important}
+      #modalWithdrawFlow #wdNewShell>div.px-5.pb-6.pt-2{padding-left:16px!important;padding-right:16px!important}
+    }
 </style><main
     id="wdNewShell"
     class="w-full max-w-[420px] rounded-[32px] bg-white dark:bg-[#16233A] border border-[#E6DFD5] dark:border-[#23324D] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.16)] dark:shadow-[0_28px_70px_-15px_rgba(0,0,0,0.68)] overflow-hidden transition-colors duration-300"
@@ -2484,11 +2505,11 @@ html.dark .ap-copy-full-btn{background:#2563eb}
       <div class="flex items-center min-w-0">
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <h1 class="text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white truncate">Withdraw</h1>
+            <h3 class="text-base font-extrabold text-zinc-950 dark:text-[#F1F5F9]">Withdraw · উত্তোলন</h3>
             <span class="px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">24/7</span>
           </div>
           <p class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
-            <span class="font-bn">উইথড্র</span> <span class="mx-1 text-slate-300 dark:text-slate-600">&middot;</span> Instant Payout
+            প্লেয়ার আইডি যাচাই ও দ্রুত উত্তোলন
           </p>
         </div>
       </div>
