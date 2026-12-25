@@ -2252,6 +2252,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
       html.dark #modalWithdrawFlow .wd-new-label{color:#a9b8cc}
       #modalWithdrawFlow .wd-new-address{border:1px solid #e6eaf0;border-radius:14px;background:#f8fafc;padding:12px}
       html.dark #modalWithdrawFlow .wd-new-address{background:#172640;border-color:#304563}
+      #modalWithdrawFlow .wd-copy-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:66px;padding:6px 10px;border:1px solid rgba(224,79,43,.18);border-radius:999px;background:linear-gradient(135deg,#fff7f3,#ffede6);color:#c94727;font-size:10px;font-weight:800;letter-spacing:.01em;box-shadow:0 2px 6px rgba(224,79,43,.08);transition:transform .15s,background .15s,border-color .15s}
+      #modalWithdrawFlow .wd-copy-btn:active{transform:scale(.95);background:#ffe1d5}
+      html.dark #modalWithdrawFlow .wd-copy-btn{background:linear-gradient(135deg,#2a2630,#34252a);border-color:rgba(251,146,60,.25);color:#ffb08f;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+      #modalWithdrawFlow .wd-copy-btn::before{content:'⧉';font-size:13px;line-height:1}
       #modalWithdrawFlow .wd-ring{width:58px;height:58px;border-radius:50%;border:5px solid rgba(224,79,43,.15);border-top-color:#e04f2b;animation:wdRingSpin .8s linear infinite}
       @keyframes wdRingSpin{to{transform:rotate(360deg)}}
       #modalWithdrawFlow .wd-submit{width:100%;min-height:48px;border-radius:13px;background:linear-gradient(135deg,#ed603a,#c83e1e);color:#fff;font-size:13px;font-weight:850;box-shadow:0 10px 22px -12px rgba(224,79,43,.85);transition:transform .15s,filter .15s}
@@ -2266,9 +2270,9 @@ html.dark .ap-copy-full-btn{background:#2563eb}
     <div id="wdFormPanel" class="p-4 sm:p-5 space-y-4">
       <section class="wd-new-address space-y-2">
         <div class="flex items-center justify-between"><span class="text-[10px] font-extrabold tracking-wider text-slate-500 dark:text-slate-300 uppercase">Cashdesk Address · ক্যাশডেস্ক ঠিকানা</span><span class="text-[9px] font-bold text-emerald-600 dark:text-emerald-400">● Active</span></div>
-        <div class="flex items-start justify-between gap-3"><div class="min-w-0 flex-1"><p class="text-[9px] text-slate-400">City</p><p id="wdCityText" class="text-[13px] font-bold break-words">—</p></div><button type="button" id="btnWdCopyCity" class="text-[10px] font-bold text-[#e04f2b]">Copy</button></div>
+        <div class="flex items-start justify-between gap-3"><div class="min-w-0 flex-1"><p class="text-[9px] text-slate-400">City</p><p id="wdCityText" class="text-[13px] font-bold break-words">—</p></div><button type="button" id="btnWdCopyCity" class="wd-copy-btn" aria-label="Copy city">Copy</button></div>
         <div class="h-px bg-slate-200 dark:bg-slate-700"></div>
-        <div class="flex items-start justify-between gap-3"><div class="min-w-0 flex-1"><p class="text-[9px] text-slate-400">Street / Address</p><p id="wdStreetText" class="text-[13px] font-bold break-words">—</p></div><button type="button" id="btnWdCopyStreet" class="text-[10px] font-bold text-[#e04f2b]">Copy</button></div>
+        <div class="flex items-start justify-between gap-3"><div class="min-w-0 flex-1"><p class="text-[9px] text-slate-400">Street / Address</p><p id="wdStreetText" class="text-[13px] font-bold break-words">—</p></div><button type="button" id="btnWdCopyStreet" class="wd-copy-btn" aria-label="Copy street address">Copy</button></div>
       </section>
       <section class="space-y-2">
         <label for="wdPlayerIdInput" class="wd-new-label">PLAYER ID · প্লেয়ার আইডি</label>
@@ -5575,26 +5579,35 @@ function renderHistoryBody(bodyEl) {
                 if (btnWdCity) btnWdCity.addEventListener('click', function () { copyTextToClipboard((state.apiConfig && state.apiConfig.city) || ''); });
                 if (btnWdStreet) btnWdStreet.addEventListener('click', function () { copyTextToClipboard((state.apiConfig && state.apiConfig.street) || ''); });
                 if (btnWdVerify) btnWdVerify.addEventListener('click', handleWithdrawVerifyId);
-                // Resolve the real player profile automatically after the ID input pauses.
+                // Live player lookup: every edit invalidates older requests; lookup starts as soon as the ID is valid.
                 var wdLookupTimer = null;
                 var wdLookupToken = 0;
                 if (wdIdInp) wdIdInp.addEventListener('input', function () {
                     var typedId = String(wdIdInp.value || '').trim();
-                    var verifyActionButton = document.getElementById('btnWdVerifyId');
-                    if (verifyActionButton) verifyActionButton.classList.remove('hidden');
                     var preview = document.getElementById('wdAutoNamePreview');
                     var previewName = document.getElementById('wdAutoNameText');
+                    var lookupHint = document.getElementById('wdPlayerLookupHint');
+                    var codeField = document.getElementById('wdCodeInput');
+                    if (wdLookupTimer) clearTimeout(wdLookupTimer);
+                    var token = ++wdLookupToken;
                     if (preview) preview.classList.add('hidden');
                     if (previewName) previewName.textContent = '';
                     verifiedWithdrawPlayer = null;
-                    var codeField = document.getElementById('wdCodeInput');
-                    if (codeField) codeField.value = '';
+                    if (codeField) { codeField.value = ''; codeField.disabled = true; }
                     setWithdrawStep(1);
-                    var codeField = document.getElementById('wdCodeInput'); if (codeField) codeField.disabled = true;
-                    var lookupHint = document.getElementById('wdPlayerLookupHint'); if (lookupHint) lookupHint.textContent = 'Player ID লিখলে নাম স্বয়ংক্রিয়ভাবে দেখাবে।';
-                    if (wdLookupTimer) clearTimeout(wdLookupTimer);
-                    var token = ++wdLookupToken;
-                    if (!typedId || !/^\d{4,20}$/.test(typedId) || !CashdeskBotAPI.configured()) return;
+                    if (!typedId) {
+                        if (lookupHint) lookupHint.textContent = 'Player ID লিখলে নাম স্বয়ংক্রিয়ভাবে দেখাবে।';
+                        return;
+                    }
+                    if (!/^\\d{4,20}$/.test(typedId)) {
+                        if (lookupHint) lookupHint.textContent = 'সঠিক Player ID লিখুন…';
+                        return;
+                    }
+                    if (!CashdeskBotAPI.configured()) {
+                        if (lookupHint) lookupHint.textContent = 'আগে আপনার সার্ভার অ্যাকাউন্টে লগইন করুন।';
+                        return;
+                    }
+                    if (lookupHint) lookupHint.textContent = 'Player name খোঁজা হচ্ছে…';
                     wdLookupTimer = setTimeout(async function () {
                         try {
                             var profile = await CashdeskBotAPI.player(typedId);
@@ -5603,14 +5616,15 @@ function renderHistoryBody(bodyEl) {
                             renderWithdrawNamePlate();
                             if (previewName) previewName.textContent = verifiedWithdrawPlayer.playerName;
                             if (preview) preview.classList.remove('hidden');
-                            wdIdInp.disabled = false;
-                            var lookupHint = document.getElementById('wdPlayerLookupHint');
                             if (lookupHint) lookupHint.textContent = 'Player name verified successfully.';
-                            var codeField = document.getElementById('wdCodeInput'); if (codeField) codeField.disabled = false;
+                            if (codeField) codeField.disabled = false;
                         } catch (_) {
-                            if (token === wdLookupToken && preview) { preview.classList.add('hidden'); var hint = document.getElementById('wdPlayerLookupHint'); if (hint) hint.textContent = 'Player ID পাওয়া যায়নি। আবার যাচাই করুন।'; }
+                            if (token === wdLookupToken && String(wdIdInp.value || '').trim() === typedId) {
+                                if (preview) preview.classList.add('hidden');
+                                if (lookupHint) lookupHint.textContent = 'Player ID পাওয়া যায়নি। আবার চেষ্টা করুন।';
+                            }
                         }
-                    }, 550);
+                    }, 180);
                 });
                 document.querySelectorAll('[data-wd-variant]').forEach(function (tab) { tab.addEventListener('click', function () { selectWithdrawNamePlate(tab.getAttribute('data-wd-variant')); }); });
                 if (btnWdBack1) btnWdBack1.addEventListener('click', function () { setWithdrawStep(1); });
