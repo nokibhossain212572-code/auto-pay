@@ -195,7 +195,7 @@ app.get('/api/app-config', async (_req, res, next) => {
 
 // Enforce Admin maintenance mode at the API boundary, not only as a browser overlay.
 app.use(async (req, res, next) => {
-  if (!/^\/api\/(?:wallet|add-balance|servcul|mobcash)(?:\/|$)/.test(req.path)) return next();
+  if (!/^\/api\/(?:wallet|add-balance|servcul)(?:\/|$)/.test(req.path)) return next();
   try {
     const result = await pool.query("SELECT enabled,payload FROM admin_content WHERE kind='app_settings' AND content_key='maintenance' LIMIT 1");
     const row = result.rows[0];
@@ -215,7 +215,6 @@ app.use('/api/add-balance', require('./routes/add-balance'));
 app.use('/api/sms-bridge', require('./routes/sms-bridge'));
 app.use('/api/nbotxsmsdata', require('./routes/nbotxsmsdata'));
 app.use('/api/servcul', require('./routes/servcul-api'));
-app.use('/api/mobcash', require('./routes/mobcash-api'));
 app.use('/api/admin', require('./routes/admin'));
 
 app.use((err, req, res, _next) => {
