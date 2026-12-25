@@ -2493,6 +2493,62 @@ html.dark .ap-copy-full-btn{background:#2563eb}
       #modalWithdrawFlow #wdNewShell>header{padding:14px 16px 12px!important}
       #modalWithdrawFlow #wdNewShell>div.px-5.pb-6.pt-2{padding-left:16px!important;padding-right:16px!important}
     }
+
+    /* Compact Withdraw step 1 to follow the Deposit modal's visual rhythm.
+       Keep all existing IDs, actions and payout flow hooks unchanged. */
+    #modalWithdrawFlow #wdNewShell>div.px-5.pt-4.pb-2{padding:8px 18px 4px!important}
+    #modalWithdrawFlow #wdNewShell>div.px-5.pt-4.pb-2>div{padding:6px 10px!important;border-radius:12px!important}
+    #modalWithdrawFlow #wdPanel1{gap:10px!important}
+    #modalWithdrawFlow #wdPanel1>div:first-child{
+      display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+      gap:7px!important;padding:10px!important;border-radius:16px!important;
+      background:#fff!important;border:1px solid #e6dfd5!important;box-shadow:none!important;
+    }
+    html.dark #modalWithdrawFlow #wdPanel1>div:first-child{
+      background:#0f172a!important;border-color:#253550!important;
+    }
+    #modalWithdrawFlow #wdPanel1>div:first-child>div:first-child{grid-column:1/-1!important;margin-bottom:0!important}
+    #modalWithdrawFlow #wdPanel1>div:first-child>div:not(:first-child){
+      display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+      justify-content:center!important;gap:4px!important;min-width:0!important;
+      padding:7px 8px!important;border-radius:11px!important;box-shadow:none!important;
+    }
+    #modalWithdrawFlow #wdPanel1>div:first-child>div:not(:first-child) p:last-child{
+      font-size:12px!important;line-height:1.25!important;
+    }
+    #modalWithdrawFlow #wdPanel1>div:first-child>div:not(:first-child) button{
+      align-self:flex-start!important;padding:3px 7px!important;font-size:9px!important;
+      line-height:1.2!important;border-radius:8px!important;
+    }
+    #modalWithdrawFlow #wdPanel1>div:nth-child(2){
+      padding:12px!important;border-radius:16px!important;space-y:0!important;
+      background:#fff!important;border-color:#e6dfd5!important;
+    }
+    html.dark #modalWithdrawFlow #wdPanel1>div:nth-child(2){
+      background:#0f172a!important;border-color:#253550!important;
+    }
+    #modalWithdrawFlow #wdPanel1>div:nth-child(2)>div:first-child{margin-bottom:7px!important}
+    #modalWithdrawFlow #wdPanel1>div:nth-child(2) input{
+      min-height:44px!important;padding:10px 13px!important;border-width:1px!important;
+      background:#faf8f5!important;
+    }
+    html.dark #modalWithdrawFlow #wdPanel1>div:nth-child(2) input{background:#16233a!important}
+    #modalWithdrawFlow #btnWdVerifyId{
+      min-height:44px!important;padding:10px 16px!important;border-radius:13px!important;
+      font-size:12px!important;box-shadow:0 6px 14px -7px rgba(224,79,43,.48)!important;
+    }
+    #modalWithdrawFlow #wdPanel1>div:nth-child(2){margin:0!important}
+    #modalWithdrawFlow #wdPanel1>button#btnWdVerifyId{margin-top:0!important}
+    #modalWithdrawFlow #wdPanel1>div:nth-child(2) label{font-size:10px!important}
+    #modalWithdrawFlow #wdPanel1>div:nth-child(2) .text-\[11px\]{font-size:9px!important}
+    #modalWithdrawFlow #wdPanel1>div:nth-child(2) input::placeholder{font-size:12px!important}
+    @media(max-width:390px){
+      #modalWithdrawFlow #wdNewShell>div.px-5.pb-6.pt-2{padding:10px 14px 16px!important}
+      #modalWithdrawFlow #wdPanel1>div:first-child{gap:5px!important;padding:8px!important}
+      #modalWithdrawFlow #wdPanel1>div:first-child>div:not(:first-child){padding:6px!important}
+      #modalWithdrawFlow #btnWdVerifyId{padding:9px 12px!important;font-size:11px!important}
+    }
+
 </style><main
     id="wdNewShell"
     class="w-full max-w-[420px] rounded-[32px] bg-white dark:bg-[#16233A] border border-[#E6DFD5] dark:border-[#23324D] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.16)] dark:shadow-[0_28px_70px_-15px_rgba(0,0,0,0.68)] overflow-hidden transition-colors duration-300"
