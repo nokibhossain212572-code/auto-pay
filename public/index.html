@@ -2388,6 +2388,90 @@ html.dark .ap-copy-full-btn{background:#2563eb}
     #modalWithdrawFlow #wdNewShell #playerPlateCard{border-radius:16px;min-width:0}
     #modalWithdrawFlow #wdNewShell #platePlayerName{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     @media(max-width:390px){#modalWithdrawFlow .center-modal-panel{width:96vw!important}#modalWithdrawFlow #wdNewShell{border-radius:26px!important}}
+
+    /* Premium Auto Pay surface polish: consistent warm-glass light and midnight dark theme. */
+    #modalWithdrawFlow #wdNewShell{
+      border:1px solid rgba(224,213,198,.92)!important;
+      background:linear-gradient(180deg,#fff 0%,#fbf9f5 100%)!important;
+      box-shadow:0 26px 70px -24px rgba(15,23,42,.28),inset 0 1px 0 rgba(255,255,255,.96)!important;
+      font-family:'Plus Jakarta Sans','Hind Siliguri',sans-serif;
+    }
+    html.dark #modalWithdrawFlow #wdNewShell{
+      border-color:rgba(71,91,125,.72)!important;
+      background:linear-gradient(180deg,#172640 0%,#0e1729 100%)!important;
+      box-shadow:0 30px 76px -24px rgba(0,0,0,.82),inset 0 1px 0 rgba(255,255,255,.06)!important;
+    }
+    #modalWithdrawFlow #wdNewShell > header{
+      background:linear-gradient(135deg,#fff 0%,#faf6ef 100%)!important;
+      border-color:rgba(224,213,198,.9)!important;
+    }
+    html.dark #modalWithdrawFlow #wdNewShell > header{
+      background:linear-gradient(135deg,#192943 0%,#101a2d 100%)!important;
+      border-color:rgba(51,75,112,.72)!important;
+    }
+    #modalWithdrawFlow #wdNewShell > section[aria-label="Withdraw Progress Steps"]{
+      background:transparent!important;
+    }
+
+    /* Step 3 is intentionally visual-only: a centered premium animated ring. */
+    @keyframes wdPremiumRingSpin{to{transform:rotate(360deg)}}
+    @keyframes wdPremiumRingPulse{0%,100%{transform:scale(.94);opacity:.55}50%{transform:scale(1.08);opacity:1}}
+    @keyframes wdPremiumOrbit{to{transform:rotate(360deg)}}
+    #modalWithdrawFlow .wd-processing-stage{
+      min-height:clamp(230px,34vh,310px);
+      display:flex;align-items:center;justify-content:center;
+      border-radius:26px;
+      border:1px solid rgba(224,79,43,.16);
+      background:
+        radial-gradient(circle at 50% 50%,rgba(224,79,43,.10) 0%,rgba(245,158,11,.055) 28%,transparent 67%),
+        linear-gradient(145deg,#fff 0%,#faf7f1 100%);
+      box-shadow:0 16px 36px -24px rgba(15,23,42,.2),inset 0 1px 0 rgba(255,255,255,.95);
+    }
+    html.dark #modalWithdrawFlow .wd-processing-stage{
+      border-color:rgba(245,158,11,.2);
+      background:
+        radial-gradient(circle at 50% 50%,rgba(224,79,43,.19) 0%,rgba(245,158,11,.09) 30%,transparent 68%),
+        linear-gradient(145deg,#172640 0%,#0d1729 100%);
+      box-shadow:0 18px 40px -22px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    #modalWithdrawFlow .wd-premium-ring{
+      position:relative;width:94px;height:94px;border-radius:50%;
+      display:grid;place-items:center;
+      background:conic-gradient(from 0deg,rgba(224,79,43,.08) 0deg,#e04f2b 105deg,#f59e0b 205deg,#10b981 285deg,rgba(224,79,43,.08) 360deg);
+      animation:wdPremiumRingSpin 1.45s cubic-bezier(.55,.08,.35,.92) infinite;
+      filter:drop-shadow(0 10px 22px rgba(224,79,43,.22));
+    }
+    #modalWithdrawFlow .wd-premium-ring:before{
+      content:"";position:absolute;inset:7px;border-radius:50%;
+      background:linear-gradient(145deg,#fff 0%,#f7f3ec 100%);
+      box-shadow:inset 0 2px 8px rgba(15,23,42,.08),0 0 0 1px rgba(255,255,255,.9);
+    }
+    html.dark #modalWithdrawFlow .wd-premium-ring:before{
+      background:linear-gradient(145deg,#1b2b47 0%,#0d1729 100%);
+      box-shadow:inset 0 2px 10px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06);
+    }
+    #modalWithdrawFlow .wd-premium-ring:after{
+      content:"";position:absolute;width:13px;height:13px;top:5px;right:12px;
+      border-radius:50%;background:#fff;border:3px solid #e04f2b;
+      box-shadow:0 0 0 5px rgba(224,79,43,.12),0 2px 8px rgba(15,23,42,.2);
+    }
+    #modalWithdrawFlow .wd-premium-ring-core{
+      position:relative;z-index:1;width:25px;height:25px;border-radius:50%;
+      border:3px solid rgba(224,79,43,.16);border-top-color:#e04f2b;
+      border-right-color:#f59e0b;animation:wdPremiumRingSpin .85s linear infinite reverse;
+    }
+    #modalWithdrawFlow .wd-processing-halo{
+      position:absolute;width:132px;height:132px;border-radius:50%;
+      border:1px solid rgba(224,79,43,.15);animation:wdPremiumRingPulse 2.2s ease-in-out infinite;
+    }
+    #modalWithdrawFlow .wd-processing-orbit{
+      position:absolute;width:116px;height:116px;border-radius:50%;
+      border:1px dashed rgba(245,158,11,.28);animation:wdPremiumOrbit 8s linear infinite;
+    }
+    @media(prefers-reduced-motion:reduce){
+      #modalWithdrawFlow .wd-premium-ring,#modalWithdrawFlow .wd-premium-ring-core,
+      #modalWithdrawFlow .wd-processing-halo,#modalWithdrawFlow .wd-processing-orbit{animation-duration:5s}
+    }
 </style><main
     id="wdNewShell"
     class="w-full max-w-[420px] rounded-[32px] bg-white dark:bg-[#16233A] border border-[#E6DFD5] dark:border-[#23324D] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.16)] dark:shadow-[0_28px_70px_-15px_rgba(0,0,0,0.68)] overflow-hidden transition-colors duration-300"
@@ -2705,70 +2789,30 @@ html.dark .ap-copy-full-btn{background:#2563eb}
       </div>
 
       <!-- ====================================================================
-           STEP 3: ANIMATED PROGRESS BAR & 4-ITEM VERIFICATION CHECKLIST
+           STEP 3: PREMIUM VISUAL-ONLY PROCESSING RING
            ==================================================================== -->
       <div id="wdPanel3" class="hidden step-enter space-y-4">
-        <div class="rounded-2xl bg-gradient-to-b from-[#FAF8F5] to-[#F3EFE8] dark:from-[#121D32] dark:to-[#0C1424] border border-[#E2D9CB] dark:border-[#263652] p-4 space-y-4 shadow-[0_8px_22px_-10px_rgba(15,23,42,0.1)] dark:shadow-[0_12px_28px_-10px_rgba(0,0,0,0.55)]">
-          <!-- Header + Live Percentage -->
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h2 id="wdProgressTitle" class="text-sm font-extrabold text-slate-900 dark:text-white">
-                Verifying Payout &middot; <span class="font-bn">যাচাই চলছে</span>
-              </h2>
-              <p id="wdProgressMessage" class="text-xs text-slate-500 dark:text-slate-300">
-                Validating code <span id="wdProcessCodeBadge" class="font-mono font-bold text-[#E04F2B] dark:text-amber-300">—</span> on — desk
-              </p>
-            </div>
-            <span id="wdProgressText" class="font-mono text-lg font-extrabold text-[#E04F2B] dark:text-amber-400">
-              0%
-            </span>
+        <div class="wd-processing-stage relative overflow-hidden" role="status" aria-label="Withdrawal processing">
+          <div class="relative flex items-center justify-center" aria-hidden="true">
+            <span class="wd-processing-halo"></span>
+            <span class="wd-processing-orbit"></span>
+            <span class="wd-premium-ring"><span class="wd-premium-ring-core"></span></span>
           </div>
+        </div>
 
-          <!-- Progress Track -->
-          <div class="w-full h-2.5 rounded-full bg-[#E5DDD0] dark:bg-[#192842] overflow-hidden p-0.5">
-            <div
-              id="wdProgressBar"
-              class="h-full w-0 rounded-full bg-gradient-to-r from-[#E04F2B] via-amber-500 to-emerald-500 transition-all duration-300 ease-out"
-            ></div>
-          </div>
-
-          <!-- 4-Item Animated Verification Checklist -->
-          <ul class="space-y-2.5 pt-1" aria-label="Verification Checklist">
-            <li id="chkItem1" class="flex items-center gap-3 p-2.5 rounded-xl bg-white dark:bg-[#17253E] border border-[#E6DFD5] dark:border-[#2A3B59] transition-all">
-              <span id="chkIcon1" class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500 flex items-center justify-center text-xs font-bold shrink-0">
-                1
-              </span>
-              <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                Player ID &amp; City/Street Match
-              </span>
-            </li>
-
-            <li id="chkItem2" class="flex items-center gap-3 p-2.5 rounded-xl bg-white dark:bg-[#17253E] border border-[#E6DFD5] dark:border-[#2A3B59] opacity-60 transition-all">
-              <span id="chkIcon2" class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500 flex items-center justify-center text-xs font-bold shrink-0">
-                2
-              </span>
-              <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                Withdraw Code Signature Check
-              </span>
-            </li>
-
-            <li id="chkItem3" class="flex items-center gap-3 p-2.5 rounded-xl bg-white dark:bg-[#17253E] border border-[#E6DFD5] dark:border-[#2A3B59] opacity-60 transition-all">
-              <span id="chkIcon3" class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500 flex items-center justify-center text-xs font-bold shrink-0">
-                3
-              </span>
-              <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                Anti-Fraud &amp; Cashdesk Liquidity
-              </span>
-            </li>
-
-            <li id="chkItem4" class="flex items-center gap-3 p-2.5 rounded-xl bg-white dark:bg-[#17253E] border border-[#E6DFD5] dark:border-[#2A3B59] opacity-60 transition-all">
-              <span id="chkIcon4" class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500 flex items-center justify-center text-xs font-bold shrink-0">
-                4
-              </span>
-              <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                Generating BDT Payout Receipt
-              </span>
-            </li>
+        <!-- Keep the existing live progress hooks for the payout controller; they are
+             visually hidden so step 3 contains no labels, numbers, or percentage. -->
+        <div class="hidden" aria-hidden="true">
+          <h2 id="wdProgressTitle">Verifying Payout</h2>
+          <p id="wdProgressMessage">Withdrawal processing</p>
+          <span id="wdProcessCodeBadge">—</span>
+          <span id="wdProgressText">0%</span>
+          <div id="wdProgressBar"></div>
+          <ul>
+            <li id="chkItem1"><span id="chkIcon1">1</span></li>
+            <li id="chkItem2"><span id="chkIcon2">2</span></li>
+            <li id="chkItem3"><span id="chkIcon3">3</span></li>
+            <li id="chkItem4"><span id="chkIcon4">4</span></li>
           </ul>
         </div>
         <div id="wdPendingActions" class="hidden space-y-2">
