@@ -2508,6 +2508,31 @@ html.dark .ap-copy-full-btn{background:#2563eb}
       min-height:44px!important;padding:10px 13px!important;border-radius:13px!important;
       font-size:11px!important;white-space:nowrap!important;
     }
+
+    /* Match Deposit's compact typography and card treatment without removing
+       any Withdraw content, step labels, cashdesk details or actions. */
+    #modalWithdrawFlow #wdNewShell{font-family:'Plus Jakarta Sans','Hind Siliguri',sans-serif!important}
+    #modalWithdrawFlow #wdNewShell>header h3{font-size:16px!important;line-height:1.35!important;font-weight:800!important}
+    #modalWithdrawFlow #wdNewShell>header p{font-size:11px!important;line-height:1.5!important;font-weight:600!important}
+    #modalWithdrawFlow #wdNewShell>section[aria-label="Withdraw Progress Steps"]{padding:10px 16px 9px!important}
+    #modalWithdrawFlow #wdNewShell>section[aria-label="Withdraw Progress Steps"] span{font-size:9px!important;font-weight:700!important}
+    #modalWithdrawFlow #wdNewShell .font-bn,
+    #modalWithdrawFlow #wdNewShell .font-bengali{font-family:'Hind Siliguri','Plus Jakarta Sans',sans-serif!important}
+    #modalWithdrawFlow #wdNewShell label{font-size:10px!important;font-weight:800!important;letter-spacing:.04em!important}
+    #modalWithdrawFlow #wdNewShell input{font-size:12px!important;border-radius:12px!important}
+    #modalWithdrawFlow #wdNewShell button{font-size:12px!important}
+    #modalWithdrawFlow #wdNewShell .text-xs{font-size:11px!important;line-height:1.45!important}
+    #modalWithdrawFlow #wdNewShell .text-sm{font-size:12px!important;line-height:1.45!important}
+    #modalWithdrawFlow #wdNewShell .text-base{font-size:14px!important;line-height:1.4!important}
+    #modalWithdrawFlow #wdNewShell .rounded-2xl{border-radius:16px!important}
+    #modalWithdrawFlow #wdNewShell .rounded-3xl{border-radius:22px!important}
+    #modalWithdrawFlow #wdNewShell>div.px-5.pb-6.pt-2{padding:10px 16px 16px!important}
+    @media(max-width:390px){
+      #modalWithdrawFlow .center-modal-panel{width:94vw!important}
+      #modalWithdrawFlow #wdNewShell>header{padding:13px 15px 11px!important}
+      #modalWithdrawFlow #wdNewShell>div.px-5.pb-6.pt-2{padding:9px 13px 14px!important}
+    }
+
     /* Compact Withdraw step 1 to follow the Deposit modal's visual rhythm.
        Keep all existing IDs, actions and payout flow hooks unchanged. */
     #modalWithdrawFlow #wdNewShell>div.px-5.pt-4.pb-2{padding:8px 18px 4px!important}
