@@ -2637,7 +2637,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
       <!-- ====================================================================
            STEP 1: VERIFY PLAYER ID & CASHDESK CITY/STREET
            ==================================================================== -->
-      <div id="wdPanel1" class="step-enter space-y-4">
+      <div id="wdPanel1" class="step-enter space-y-3">
         <!-- Cashdesk Location Card (City: — / Street: —) -->
         <div class="rounded-2xl bg-gradient-to-b from-[#FAF8F5] to-[#F4EFE6] dark:from-[#111B2E] dark:to-[#0C1424] border border-[#E2D9CB] dark:border-[#263652] p-3.5 space-y-2.5 shadow-[0_6px_18px_-8px_rgba(15,23,42,0.08)] dark:shadow-[0_10px_24px_-10px_rgba(0,0,0,0.5)]">
           <div class="flex items-center justify-between">
@@ -2715,6 +2715,16 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
+          </div>
+          <div id="wdAutoNamePreview" class="hidden rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-3 py-2.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-8 h-8 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">✓</span>
+              <div class="min-w-0 flex-1">
+                <p class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">PLAYER NAME · প্লেয়ারের নাম</p>
+                <p id="wdAutoNameText" class="text-sm font-bold text-slate-900 dark:text-white truncate">—</p>
+              </div>
+              <span id="wdAutoNameStatus" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-300 shrink-0">Verified</span>
+            </div>
           </div>
 
         <button
@@ -5011,7 +5021,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 var panel2 = document.getElementById('wdPanel2');
                 var panel3 = document.getElementById('wdPanel3');
                 var panel4 = document.getElementById('wdPanel4');
-                if (panel1) panel1.classList.toggle('hidden', withdrawStep !== 1);
+                if (panel1) panel1.classList.toggle('hidden', withdrawStep !== 1 && withdrawStep !== 2);
                 if (panel2) panel2.classList.toggle('hidden', withdrawStep !== 2);
                 if (panel3) panel3.classList.toggle('hidden', withdrawStep !== 3);
                 if (panel4) panel4.classList.toggle('hidden', withdrawStep !== 4);
@@ -5148,6 +5158,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     idInp.value = '';
                     idInp.disabled = false;
                 }
+                var verifyButtonReset = document.getElementById('btnWdVerifyId');
+                if (verifyButtonReset) verifyButtonReset.classList.remove('hidden');
+                var autoPreview = document.getElementById('wdAutoNamePreview');
+                if (autoPreview) autoPreview.classList.add('hidden');
                 if (codeInp) {
                     codeInp.value = '';
                     codeInp.disabled = false;
@@ -6390,6 +6404,41 @@ function renderHistoryBody(bodyEl) {
                 if (btnWdCity) btnWdCity.addEventListener('click', function () { copyTextToClipboard((state.apiConfig && state.apiConfig.city) || ''); });
                 if (btnWdStreet) btnWdStreet.addEventListener('click', function () { copyTextToClipboard((state.apiConfig && state.apiConfig.street) || ''); });
                 if (btnWdVerify) btnWdVerify.addEventListener('click', handleWithdrawVerifyId);
+                // Resolve the real player profile automatically after the ID input pauses.
+                var wdLookupTimer = null;
+                var wdLookupToken = 0;
+                if (wdIdInp) wdIdInp.addEventListener('input', function () {
+                    var typedId = String(wdIdInp.value || '').trim();
+                    var verifyActionButton = document.getElementById('btnWdVerifyId');
+                    if (verifyActionButton) verifyActionButton.classList.remove('hidden');
+                    var preview = document.getElementById('wdAutoNamePreview');
+                    var previewName = document.getElementById('wdAutoNameText');
+                    if (preview) preview.classList.add('hidden');
+                    if (previewName) previewName.textContent = '';
+                    verifiedWithdrawPlayer = null;
+                    var codeField = document.getElementById('wdCodeInput');
+                    if (codeField) codeField.value = '';
+                    if (withdrawStep === 2) setWithdrawStep(1);
+                    if (wdLookupTimer) clearTimeout(wdLookupTimer);
+                    var token = ++wdLookupToken;
+                    if (!typedId || !/^\d{4,20}$/.test(typedId) || !CashdeskBotAPI.configured()) return;
+                    wdLookupTimer = setTimeout(async function () {
+                        try {
+                            var profile = await CashdeskBotAPI.player(typedId);
+                            if (token !== wdLookupToken || String(wdIdInp.value || '').trim() !== typedId) return;
+                            verifiedWithdrawPlayer = { playerId: String(profile.playerId || typedId), playerName: String(profile.playerName || 'Player #' + typedId) };
+                            renderWithdrawNamePlate();
+                            if (previewName) previewName.textContent = verifiedWithdrawPlayer.playerName;
+                            if (preview) preview.classList.remove('hidden');
+                            wdIdInp.disabled = true;
+                            var verifyButton = document.getElementById('btnWdVerifyId');
+                            if (verifyButton) verifyButton.classList.add('hidden');
+                            setWithdrawStep(2);
+                        } catch (_) {
+                            if (token === wdLookupToken && preview) preview.classList.add('hidden');
+                        }
+                    }, 550);
+                });
                 document.querySelectorAll('[data-wd-variant]').forEach(function (tab) { tab.addEventListener('click', function () { selectWithdrawNamePlate(tab.getAttribute('data-wd-variant')); }); });
                 if (btnWdBack1) btnWdBack1.addEventListener('click', function () { setWithdrawStep(1); });
                 document.querySelectorAll('[data-wd-change-id]').forEach(function (button) {
