@@ -6409,6 +6409,8 @@ function renderHistoryBody(bodyEl) {
                 var wdLookupToken = 0;
                 if (wdIdInp) wdIdInp.addEventListener('input', function () {
                     var typedId = String(wdIdInp.value || '').trim();
+                    var verifyActionButton = document.getElementById('btnWdVerifyId');
+                    if (verifyActionButton) verifyActionButton.classList.remove('hidden');
                     var preview = document.getElementById('wdAutoNamePreview');
                     var previewName = document.getElementById('wdAutoNameText');
                     if (preview) preview.classList.add('hidden');
