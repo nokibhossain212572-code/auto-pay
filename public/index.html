@@ -2242,16 +2242,16 @@ html.dark .ap-copy-full-btn{background:#2563eb}
         
         
         <!-- WITHDRAW FLOW — uploaded preview layout, existing live API preserved -->
-<div id="modalWithdrawFlow" class="center-modal fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-label="Withdraw">
-  <div class="center-modal-panel w-full max-w-[390px] max-h-[94dvh] overflow-y-auto rounded-[24px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111c30] text-slate-900 dark:text-slate-100 shadow-2xl">
+<div id="modalWithdrawFlow" class="center-modal fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Withdraw">
+  <div class="center-modal-panel w-full max-w-[396px] max-h-[94vh] overflow-y-auto rounded-3xl border border-stone-200 dark:border-[#253859] bg-[#FAF8F5] dark:bg-[#16233A] text-zinc-950 dark:text-[#F1F5F9] p-5 space-y-4 custom-scroll shadow-2xl">
     <style>
-      #modalWithdrawFlow .wd-new-input{width:100%;min-height:48px;border:1px solid #dbe2ea;border-radius:13px;background:#f8fafc;color:#172033;padding:12px 14px;font-size:14px;font-weight:650;outline:none;transition:border-color .18s,box-shadow .18s}
+      #modalWithdrawFlow .wd-new-input{width:100%;min-height:48px;border:1px solid #d6d3d1;border-radius:13px;background:#FAF8F5;color:#18181b;padding:12px 14px;font-size:14px;font-weight:650;outline:none;transition:border-color .18s,box-shadow .18s}
       #modalWithdrawFlow .wd-new-input:focus{border-color:#e04f2b;box-shadow:0 0 0 3px rgba(224,79,43,.13)}
-      html.dark #modalWithdrawFlow .wd-new-input{background:#0b1527;border-color:#334765;color:#f8fafc}
+      html.dark #modalWithdrawFlow .wd-new-input{background:#16233A;border-color:#253859;color:#F1F5F9}
       #modalWithdrawFlow .wd-new-label{display:block;margin-bottom:7px;font-size:11px;font-weight:800;letter-spacing:.045em;color:#64748b}
       html.dark #modalWithdrawFlow .wd-new-label{color:#a9b8cc}
-      #modalWithdrawFlow .wd-new-address{border:1px solid #e6eaf0;border-radius:14px;background:#f8fafc;padding:12px}
-      html.dark #modalWithdrawFlow .wd-new-address{background:#172640;border-color:#304563}
+      #modalWithdrawFlow .wd-new-address{border:1px solid #e7e5e4;border-radius:16px;background:#fff;padding:14px}
+      html.dark #modalWithdrawFlow .wd-new-address{background:#090E1A;border-color:#253859}
       #modalWithdrawFlow .wd-copy-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:66px;padding:6px 10px;border:1px solid rgba(224,79,43,.18);border-radius:999px;background:linear-gradient(135deg,#fff7f3,#ffede6);color:#c94727;font-size:10px;font-weight:800;letter-spacing:.01em;box-shadow:0 2px 6px rgba(224,79,43,.08);transition:transform .15s,background .15s,border-color .15s}
       #modalWithdrawFlow .wd-copy-btn:active{transform:scale(.95);background:#ffe1d5}
       html.dark #modalWithdrawFlow .wd-copy-btn{background:linear-gradient(135deg,#2a2630,#34252a);border-color:rgba(251,146,60,.25);color:#ffb08f;box-shadow:0 2px 8px rgba(0,0,0,.18)}
@@ -2263,9 +2263,9 @@ html.dark .ap-copy-full-btn{background:#2563eb}
       #modalWithdrawFlow .wd-submit:disabled{opacity:.55;cursor:not-allowed}
       @media(prefers-reduced-motion:reduce){#modalWithdrawFlow .wd-ring{animation-duration:2.5s}}
     </style>
-    <header class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 dark:border-slate-700/70">
-      <div><h3 class="text-[17px] font-extrabold tracking-tight">Withdraw <span class="text-[#e04f2b]">·</span> উত্তোলন</h3><p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">নিরাপদ ও দ্রুত উত্তোলন</p></div>
-      <button type="button" data-close-modal="modalWithdrawFlow" aria-label="Close Withdraw" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-200 font-bold">✕</button>
+    <header class="flex items-center justify-between gap-2 pb-3 border-b border-stone-200 dark:border-[#253859]">
+      <div><h3 class="text-base font-extrabold text-zinc-950 dark:text-[#F1F5F9]">Withdraw · উত্তোলন</h3><p class="font-bangla text-[11px] font-semibold text-zinc-500 dark:text-[#94A3B8]">নিরাপদ ও দ্রুত উত্তোলন</p></div>
+      <button type="button" data-close-modal="modalWithdrawFlow" aria-label="Close Withdraw" class="w-8 h-8 rounded-xl bg-[#F3EFE8] dark:bg-[#1C2C48] flex items-center justify-center text-zinc-700 dark:text-[#F1F5F9] font-bold">✕</button>
     </header>
     <div id="wdFormPanel" class="p-4 sm:p-5 space-y-4">
       <section class="wd-new-address space-y-2">
