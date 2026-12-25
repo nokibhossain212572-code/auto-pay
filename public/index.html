@@ -4209,7 +4209,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 withdrawStep = Math.max(1, Math.min(4, Number(stepNum) || 1));
                 var form = document.getElementById('wdFormPanel');
                 var processing = document.getElementById('wdProcessingPanel');
-                if (form) form.classList.toggle('hidden', withdrawStep === 3 || withdrawStep === 4);
+                if (form) form.classList.toggle('hidden', withdrawStep === 3);
                 if (processing) processing.classList.toggle('hidden', withdrawStep !== 3);
                 var codeInput = document.getElementById('wdCodeInput');
                 if (codeInput) codeInput.disabled = !verifiedWithdrawPlayer || payoutOutcomePending || payoutSubmitting;
