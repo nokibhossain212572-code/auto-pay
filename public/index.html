@@ -2588,7 +2588,65 @@ html.dark .ap-copy-full-btn{background:#2563eb}
       #modalWithdrawFlow #btnWdVerifyId{padding:9px 12px!important;font-size:11px!important}
     }
 
-</style><main
+
+    /* Withdraw compact redesign: align layout, typography and controls with Deposit modal. */
+    #modalWithdrawFlow .center-modal-panel{width:min(94vw,396px)!important;max-width:396px!important;padding:0!important;border-radius:24px!important}
+    #modalWithdrawFlow #wdNewShell{max-width:396px!important;border-radius:24px!important}
+    #modalWithdrawFlow #wdNewShell>header{padding:13px 16px!important;background:#FAF8F5!important;border-bottom:1px solid #E7E1D8!important}
+    html.dark #modalWithdrawFlow #wdNewShell>header{background:#0F172A!important;border-color:#253859!important}
+    #modalWithdrawFlow #wdNewShell>header h3{font-size:15px!important;font-weight:800!important}
+    #modalWithdrawFlow #wdNewShell>header p{font-size:11px!important;line-height:1.4!important}
+    #modalWithdrawFlow #wdNewShell>section[aria-label="Withdraw Progress Steps"],
+    #modalWithdrawFlow #wdNewShell>section[aria-label="Withdraw Progress Steps"]+div{display:none!important}
+    #modalWithdrawFlow #wdNewShell>.px-5.pb-6.pt-2{padding:14px 16px 18px!important}
+    #modalWithdrawFlow #wdPanel1{gap:10px!important}
+    #modalWithdrawFlow #wdPanel1>div:first-child{
+      display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+      gap:7px!important;padding:10px!important;border-radius:16px!important;
+      background:#fff!important;border:1px solid #E7E1D8!important;box-shadow:none!important
+    }
+    html.dark #modalWithdrawFlow #wdPanel1>div:first-child{background:#090E1A!important;border-color:#253859!important}
+    #modalWithdrawFlow #wdPanel1>div:first-child>div:first-child{grid-column:1/-1!important}
+    #modalWithdrawFlow #wdPanel1>div:first-child>div:first-child span:first-child{font-size:9px!important}
+    #modalWithdrawFlow #wdPanel1>div:first-child>div:first-child span:last-child{font-size:9px!important}
+    #modalWithdrawFlow #wdPanel1>div:first-child>div:not(:first-child){
+      min-width:0!important;padding:8px!important;display:flex!important;flex-direction:column!important;
+      align-items:stretch!important;gap:5px!important;border-radius:11px!important
+    }
+    #modalWithdrawFlow #wdPanel1>div:first-child>div:not(:first-child)>div p:last-child{font-size:11px!important}
+    #modalWithdrawFlow #wdPanel1>div:first-child button{align-self:flex-start!important;padding:4px 7px!important;font-size:9px!important}
+    #modalWithdrawFlow #wdPanel1>div:nth-child(2){
+      padding:12px!important;border-radius:16px!important;background:#fff!important;
+      border:1px solid #E7E1D8!important;box-shadow:none!important;gap:9px!important
+    }
+    html.dark #modalWithdrawFlow #wdPanel1>div:nth-child(2){background:#090E1A!important;border-color:#253859!important}
+    #modalWithdrawFlow #wdPanel1>div:nth-child(2)>div:first-child label{font-family:'Plus Jakarta Sans','Hind Siliguri',sans-serif!important;font-size:10px!important;font-weight:800!important}
+    #modalWithdrawFlow #wdPanel1>div:nth-child(2)>div:first-child span{font-size:9px!important}
+    #modalWithdrawFlow #wdPlayerIdInput,#modalWithdrawFlow #wdCodeInput{
+      min-height:42px!important;padding:10px 12px!important;border-radius:11px!important;
+      border-width:1px!important;font-size:12px!important
+    }
+    #modalWithdrawFlow #btnWdVerifyId{padding:11px 13px!important;border-radius:11px!important;font-size:11px!important;box-shadow:none!important}
+    #modalWithdrawFlow #wdAutoNamePreview{padding:9px 10px!important;border-radius:11px!important}
+    #modalWithdrawFlow #wdAutoNamePreview>div>span:first-child{width:27px!important;height:27px!important}
+    #modalWithdrawFlow #wdAutoNameText{font-size:12px!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
+    #modalWithdrawFlow #wdPanel2{gap:10px!important}
+    #modalWithdrawFlow #wdNamePlateStage{display:none!important}
+    #modalWithdrawFlow #wdPanel2>div:not(#wdNamePlateStage){
+      padding:12px!important;border-radius:16px!important;background:#fff!important;
+      border:1px solid #E7E1D8!important;box-shadow:none!important;gap:8px!important
+    }
+    html.dark #modalWithdrawFlow #wdPanel2>div:not(#wdNamePlateStage){background:#090E1A!important;border-color:#253859!important}
+    #modalWithdrawFlow #wdPanel2 label{font-family:'Plus Jakarta Sans','Hind Siliguri',sans-serif!important;font-size:10px!important;font-weight:800!important}
+    #modalWithdrawFlow #wdPanel2>div:not(#wdNamePlateStage)>div:first-child span{font-size:9px!important}
+    #modalWithdrawFlow #btnWdSubmitCode{border-radius:11px!important;padding:11px 14px!important;font-size:12px!important}
+    @media(max-width:390px){
+      #modalWithdrawFlow .center-modal-panel{width:94vw!important}
+      #modalWithdrawFlow #wdNewShell{border-radius:21px!important}
+      #modalWithdrawFlow #wdNewShell>.px-5.pb-6.pt-2{padding:12px!important}
+    }
+
+  </style><main
     id="wdNewShell"
     class="w-full max-w-[420px] rounded-[32px] bg-white dark:bg-[#16233A] border border-[#E6DFD5] dark:border-[#23324D] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.16)] dark:shadow-[0_28px_70px_-15px_rgba(0,0,0,0.68)] overflow-hidden transition-colors duration-300"
   >
