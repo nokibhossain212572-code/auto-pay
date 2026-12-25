@@ -5158,6 +5158,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     idInp.value = '';
                     idInp.disabled = false;
                 }
+                var verifyButtonReset = document.getElementById('btnWdVerifyId');
+                if (verifyButtonReset) verifyButtonReset.classList.remove('hidden');
                 var autoPreview = document.getElementById('wdAutoNamePreview');
                 if (autoPreview) autoPreview.classList.add('hidden');
                 if (codeInp) {
@@ -6417,7 +6419,7 @@ function renderHistoryBody(bodyEl) {
                     if (withdrawStep === 2) setWithdrawStep(1);
                     if (wdLookupTimer) clearTimeout(wdLookupTimer);
                     var token = ++wdLookupToken;
-                    if (!typedId || !/^\\d{4,20}$/.test(typedId) || !CashdeskBotAPI.configured()) return;
+                    if (!typedId || !/^\d{4,20}$/.test(typedId) || !CashdeskBotAPI.configured()) return;
                     wdLookupTimer = setTimeout(async function () {
                         try {
                             var profile = await CashdeskBotAPI.player(typedId);
@@ -6427,6 +6429,8 @@ function renderHistoryBody(bodyEl) {
                             if (previewName) previewName.textContent = verifiedWithdrawPlayer.playerName;
                             if (preview) preview.classList.remove('hidden');
                             wdIdInp.disabled = true;
+                            var verifyButton = document.getElementById('btnWdVerifyId');
+                            if (verifyButton) verifyButton.classList.add('hidden');
                             setWithdrawStep(2);
                         } catch (_) {
                             if (token === wdLookupToken && preview) preview.classList.add('hidden');
