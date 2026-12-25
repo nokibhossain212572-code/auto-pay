@@ -2494,6 +2494,13 @@ html.dark .ap-copy-full-btn{background:#2563eb}
       #modalWithdrawFlow #wdNewShell>div.px-5.pb-6.pt-2{padding-left:16px!important;padding-right:16px!important}
     }
 
+
+    #modalWithdrawFlow #wdPanel1>div:nth-child(2)>div.flex.items-center.gap-2{gap:8px!important}
+    #modalWithdrawFlow #wdPanel1 #btnWdVerifyId{
+      width:auto!important;min-width:104px!important;flex:0 0 auto!important;
+      min-height:44px!important;padding:10px 13px!important;border-radius:13px!important;
+      font-size:11px!important;white-space:nowrap!important;
+    }
     /* Compact Withdraw step 1 to follow the Deposit modal's visual rhythm.
        Keep all existing IDs, actions and payout flow hooks unchanged. */
     #modalWithdrawFlow #wdNewShell>div.px-5.pt-4.pb-2{padding:8px 18px 4px!important}
@@ -2657,7 +2664,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             <span class="text-[11px] font-medium text-slate-400 dark:text-slate-400">8–12 Digits</span>
           </div>
 
-          <div class="relative">
+          <div class="relative flex-1 min-w-0">
             <input
               id="wdPlayerIdInput"
               type="text"
@@ -2678,6 +2685,15 @@ html.dark .ap-copy-full-btn{background:#2563eb}
             </button>
           </div>
 
+        <button
+            id="btnWdVerifyId"
+            type="button"
+            class="w-full py-3.5 px-4 rounded-2xl bg-[#E04F2B] hover:bg-[#C8401E] active:scale-[0.99] text-white font-bold text-sm shadow-[0_12px_24px_-8px_rgba(224,79,43,0.55)] transition-all flex items-center justify-center gap-2.5"
+          >
+            <span id="btnWdVerifyIdText">Verify Player ID &middot; <span class="font-bn">প্লেয়ার যাচাই করুন</span></span>
+            <span id="wdVerifySpinner" class="verify-circle-spinner is-hidden" aria-hidden="true"></span>
+          </button>
+
           <!-- Inline Validation Message -->
           <p id="step1Error" class="hidden text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1.5 pt-0.5">
             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
@@ -2690,15 +2706,6 @@ html.dark .ap-copy-full-btn{background:#2563eb}
           
         </div>
 
-        <!-- Primary Action Button: Verify Player ID -->
-        <button
-          id="btnWdVerifyId"
-          type="button"
-          class="w-full py-3.5 px-4 rounded-2xl bg-[#E04F2B] hover:bg-[#C8401E] active:scale-[0.99] text-white font-bold text-sm shadow-[0_12px_24px_-8px_rgba(224,79,43,0.55)] transition-all flex items-center justify-center gap-2.5"
-        >
-          <span id="btnWdVerifyIdText">Verify Player ID &middot; <span class="font-bn">প্লেয়ার যাচাই করুন</span></span>
-          <span id="wdVerifySpinner" class="verify-circle-spinner is-hidden" aria-hidden="true"></span>
-        </button>
       </div>
 
       <!-- ====================================================================
