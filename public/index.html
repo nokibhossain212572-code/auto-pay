@@ -2936,6 +2936,11 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     <h3 id="txnStatusTitleBn" class="font-bangla text-xl leading-tight font-extrabold">ডিপোজিট সফল</h3>
                     <p id="txnStatusTitleEn" class="font-mono text-[10px] font-extrabold uppercase tracking-[.16em]">DEPOSIT COMPLETED</p>
                 </div>
+                <div id="txnStatusAmountWrap" class="hidden my-4 rounded-2xl border border-emerald-300/70 bg-emerald-50 dark:bg-emerald-500/10 dark:border-emerald-400/25 px-4 py-4">
+                    <div class="text-[10px] font-extrabold tracking-[.18em] text-emerald-700 dark:text-emerald-300">TRANSACTION AMOUNT</div>
+                    <div id="txnStatusAmount" class="mt-1 text-3xl font-black tracking-tight text-emerald-800 dark:text-emerald-300">৳ 0.00</div>
+                    <div class="mt-1 text-[10px] font-bold text-emerald-700/80 dark:text-emerald-300/80">SUCCESSFULLY ADDED TO WALLET</div>
+                </div>
                 <div class="txn-status-receipt">
                     <span class="txn-status-receipt-label">PAYMENT CONFIRMATION</span>
                     <p id="txnStatusDesc" class="font-bangla text-sm leading-relaxed"></p>
@@ -4138,12 +4143,17 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 var titleBn = document.getElementById('txnStatusTitleBn');
                 var titleEn = document.getElementById('txnStatusTitleEn');
                 var desc = document.getElementById('txnStatusDesc');
+                var amountWrap = document.getElementById('txnStatusAmountWrap');
+                var amountValue = document.getElementById('txnStatusAmount');
                 var icon = document.getElementById('txnStatusIcon');
                 var retryBtn = document.getElementById('btnTxnStatusRetry');
 
                 if (titleBn) titleBn.textContent = opts.titleBn || 'সম্পন্ন';
                 if (titleEn) titleEn.textContent = opts.titleEn || 'STATUS';
                 if (desc) desc.textContent = opts.desc || '';
+                var hasAmount = opts.amount !== undefined && opts.amount !== null && opts.amount !== '';
+                if (amountWrap) amountWrap.classList.toggle('hidden', !hasAmount);
+                if (amountValue && hasAmount) amountValue.textContent = '৳ ' + fmtBDT(Number(opts.amount));
 
                 if (icon) {
                     if (opts.tone === 'error') {
@@ -5147,7 +5157,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                         tone: 'success',
                         titleBn: 'উত্তোলন সফল',
                         titleEn: 'WITHDRAW COMPLETED',
-                        desc: 'আপনার ওয়ালেটে ৳' + fmtBDT(payoutAmount) + ' যোগ হয়েছে। · Player ID: ' + verifiedWithdrawPlayer.playerId
+                        desc: 'আপনার ওয়ালেটে ৳' + fmtBDT(payoutAmount) + ' যোগ হয়েছে। · Player ID: ' + verifiedWithdrawPlayer.playerId,
+                        amount: payoutAmount
                     });
                 } catch (error) {
                     var errorData = error && error.data ? error.data : {};
