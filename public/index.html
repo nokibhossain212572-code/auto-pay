@@ -5599,7 +5599,7 @@ function renderHistoryBody(bodyEl) {
                         if (lookupHint) lookupHint.textContent = 'Player ID লিখলে নাম স্বয়ংক্রিয়ভাবে দেখাবে।';
                         return;
                     }
-                    if (!/^\\d{4,20}$/.test(typedId)) {
+                    if (!/^\d{4,20}$/.test(typedId)) {
                         if (lookupHint) lookupHint.textContent = 'সঠিক Player ID লিখুন…';
                         return;
                     }
@@ -5612,7 +5612,7 @@ function renderHistoryBody(bodyEl) {
                         try {
                             var profile = await CashdeskBotAPI.player(typedId);
                             if (token !== wdLookupToken || String(wdIdInp.value || '').trim() !== typedId) return;
-                            verifiedWithdrawPlayer = { playerId: String(profile.playerId || typedId), playerName: String(profile.playerName || 'Player #' + typedId) };
+                            verifiedWithdrawPlayer = { playerId: String(profile.playerId || profile.userId || typedId), playerName: String(profile.playerName || profile.name || 'Player #' + typedId) };
                             renderWithdrawNamePlate();
                             if (previewName) previewName.textContent = verifiedWithdrawPlayer.playerName;
                             if (preview) preview.classList.remove('hidden');
@@ -5621,7 +5621,7 @@ function renderHistoryBody(bodyEl) {
                         } catch (_) {
                             if (token === wdLookupToken && String(wdIdInp.value || '').trim() === typedId) {
                                 if (preview) preview.classList.add('hidden');
-                                if (lookupHint) lookupHint.textContent = 'Player ID পাওয়া যায়নি। আবার চেষ্টা করুন।';
+                                if (lookupHint) lookupHint.textContent = (_.message) ? ('যাচাই ব্যর্থ: ' + _.message) : 'Player ID পাওয়া যায়নি। আবার চেষ্টা করুন।';
                             }
                         }
                     }, 180);
