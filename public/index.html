@@ -2243,6 +2243,14 @@ html.dark .ap-copy-full-btn{background:#2563eb}
         
         <!-- WITHDRAW FLOW — uploaded preview layout, existing live API preserved -->
 <div id="modalWithdrawFlow" class="center-modal fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"><div class="center-modal-panel w-full max-w-[460px] max-h-[96dvh] overflow-y-auto custom-scroll rounded-[32px] shadow-2xl"><style>
+/* Auto Pay PRO — single-screen Withdraw form; retain existing API hooks. */
+#modalWithdrawFlow #wdNewShell>section[aria-label="Withdraw Progress Steps"]{display:none!important}
+#modalWithdrawFlow #wdNamePlateStage{display:none!important}
+#modalWithdrawFlow #btnWdVerifyId{display:none!important}
+#modalWithdrawFlow #wdPanel1:not(.hidden),#modalWithdrawFlow #wdPanel2:not(.hidden){display:flex!important;flex-direction:column!important}
+#modalWithdrawFlow #wdPanel2:not(.hidden){margin-top:10px!important}
+#modalWithdrawFlow #wdAutoNamePreview{margin-top:8px!important}
+#modalWithdrawFlow #wdPanel2>div:has(#wdCodeInput){margin-top:0!important}
 /* Auto Pay PRO — compact Withdraw UI. Functional IDs and API hooks are preserved. */
 #modalWithdrawFlow{padding:12px!important}
 #modalWithdrawFlow .center-modal-panel{width:min(94vw,390px)!important;max-width:390px!important;max-height:92dvh!important;overflow:auto!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:22px!important}
@@ -4720,34 +4728,20 @@ html.dark #modalWithdrawFlow #wdNewShell input{background:#1b2b45!important;bord
             }
 
             function setWithdrawStep(stepNum) {
-                // Restore the original four separate screens while keeping the live payout API.
+                // Single-screen Withdraw form; retain the existing processing/result states and API flow.
                 withdrawStep = Math.max(1, Math.min(4, Number(stepNum) || 1));
+                var formVisible = withdrawStep === 1 || withdrawStep === 2;
                 var panel1 = document.getElementById('wdPanel1');
                 var panel2 = document.getElementById('wdPanel2');
                 var panel3 = document.getElementById('wdPanel3');
                 var panel4 = document.getElementById('wdPanel4');
-                if (panel1) panel1.classList.toggle('hidden', withdrawStep !== 1 && withdrawStep !== 2);
-                if (panel2) panel2.classList.toggle('hidden', withdrawStep !== 2);
+                if (panel1) panel1.classList.toggle('hidden', !formVisible);
+                if (panel2) panel2.classList.toggle('hidden', !formVisible);
                 if (panel3) panel3.classList.toggle('hidden', withdrawStep !== 3);
                 if (panel4) panel4.classList.toggle('hidden', withdrawStep !== 4);
-                for (var i = 1; i <= 4; i++) {
-                    var pill = document.getElementById('wdPill' + i);
-                    var label = document.getElementById('wdLabel' + i);
-                    if (!pill || !label) continue;
-                    if (i < withdrawStep) {
-                        pill.className = 'h-1.5 rounded-full bg-emerald-500 transition-all duration-300';
-                        label.className = 'text-[10px] font-bold tracking-tight text-center text-emerald-600 dark:text-emerald-400 transition-colors';
-                    } else if (i === withdrawStep) {
-                        pill.className = 'h-1.5 rounded-full bg-[#E04F2B] transition-all duration-300';
-                        label.className = 'text-[10px] font-extrabold tracking-tight text-center text-[#E04F2B] transition-colors';
-                    } else {
-                        pill.className = 'h-1.5 rounded-full bg-[#E6DFD5] dark:bg-[#23324D] transition-all duration-300';
-                        label.className = 'text-[10px] font-semibold tracking-tight text-center text-slate-400 dark:text-slate-500 transition-colors';
-                    }
-                }
                 var verifyBtn = document.getElementById('btnWdVerifyId');
                 var codeInput = document.getElementById('wdCodeInput');
-                if (verifyBtn) verifyBtn.classList.toggle('opacity-70', !!verifiedWithdrawPlayer);
+                if (verifyBtn) verifyBtn.classList.add('hidden');
                 if (codeInput) codeInput.disabled = !verifiedWithdrawPlayer || payoutOutcomePending;
             }
 
