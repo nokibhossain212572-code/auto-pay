@@ -4,11 +4,13 @@ const { sha256, md5, servculSign, money } = require('../utils');
 const { getEnv } = require('../runtime');
 
 class ProviderError extends Error {
-  constructor(message, outcomeUnknown = false, providerResponse = null) {
+  constructor(message, outcomeUnknown = false, providerResponse = null, statusCode = null, retryAfterMs = null) {
     super(message);
     this.name = 'ProviderError';
     this.outcomeUnknown = outcomeUnknown;
     this.providerResponse = providerResponse;
+    this.statusCode = statusCode;
+    this.retryAfterMs = retryAfterMs;
   }
 }
 
@@ -192,7 +194,15 @@ async function request(path, method, body, sign, acceptHttpSuccessWithoutFlag = 
       ? (data.message || data.Message || data.error || data.Error || data.title)
       : null;
     const message = String(messageValue || rawText || `Servcul API error (${response.status})`).slice(0, 500);
-    throw new ProviderError(message, response.status >= 500, providerResponse);
+    const retryHeader = response.headers.get('retry-after');
+    let retryAfterMs = null;
+    if (retryHeader) {
+      const seconds = Number(retryHeader);
+      const retryAt = Date.parse(retryHeader);
+      if (Number.isFinite(seconds) && seconds >= 0) retryAfterMs = Math.min(300000, Math.ceil(seconds * 1000));
+      else if (Number.isFinite(retryAt)) retryAfterMs = Math.min(300000, Math.max(1000, retryAt - Date.now()));
+    }
+    throw new ProviderError(message, response.status >= 500, providerResponse, response.status, retryAfterMs);
   }
   if (!data || typeof data !== 'object') {
     if (acceptHttpSuccessWithoutFlag) {
