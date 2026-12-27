@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS servcul_operations (
   idempotency_key VARCHAR(100) NOT NULL,
   player_id VARCHAR(100) NOT NULL,
   amount NUMERIC(18,2) CHECK (amount IS NULL OR amount > 0),
-  status VARCHAR(20) NOT NULL CHECK (status IN ('processing','credit_pending','successful','failed','unknown')),
+  status VARCHAR(20) NOT NULL CHECK (status IN ('processing','credit_pending','successful','failed','unknown','rate_limited')),
   provider_response JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
