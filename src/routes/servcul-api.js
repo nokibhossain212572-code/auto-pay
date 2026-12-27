@@ -48,16 +48,19 @@ const validKey = key => key.length >= 8 && key.length <= 100;
 const SERVCUL_PAYOUT_LOCK_ID = 77432101;
 async function withGlobalPayoutQueue(work) {
   const lockClient = await pool.connect();
-  let locked = false;
+  let transactionOpen = false;
   try {
-    await lockClient.query('SELECT pg_advisory_lock($1)', [SERVCUL_PAYOUT_LOCK_ID]);
-    locked = true;
+    await lockClient.query('BEGIN');
+    transactionOpen = true;
+    // Transaction-scoped advisory locks work with pooled Hyperdrive connections.
+    await lockClient.query('SELECT pg_advisory_xact_lock($1)', [SERVCUL_PAYOUT_LOCK_ID]);
     await lockClient.query('SELECT pg_sleep(2)');
-    return await work();
+    const result = await work();
+    await lockClient.query('COMMIT');
+    transactionOpen = false;
+    return result;
   } finally {
-    if (locked) {
-      await lockClient.query('SELECT pg_advisory_unlock($1)', [SERVCUL_PAYOUT_LOCK_ID]).catch(() => {});
-    }
+    if (transactionOpen) await lockClient.query('ROLLBACK').catch(() => {});
     lockClient.release();
   }
 }
