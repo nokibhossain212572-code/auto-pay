@@ -4458,10 +4458,16 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     var errorData = error && error.data ? error.data : {};
                     var operationStatus = String(errorData.status || '');
                     payoutOutcomePending = ['unknown','processing','credit_pending'].includes(operationStatus);
-                    if (operationStatus === 'failed' || (!operationStatus && error && error.status && error.status < 500)) {
+                    if (operationStatus === 'failed' || operationStatus === 'rate_limited' || (!operationStatus && error && error.status && error.status < 500)) {
                         CashdeskBotAPI.clearIdempotencyKey('payout');
                     }
-                    if (operationStatus === 'failed') {
+                    if (operationStatus === 'rate_limited') {
+                        payoutOutcomePending = false;
+                        try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
+                        setWithdrawStep(2);
+                        var waitMs = Math.max(1000, Number(errorData.retryAfterMs || 5000));
+                        notify('Servcul cashdesk is busy. Please wait and retry.', 'সার্ভার ব্যস্ত। '+Math.ceil(waitMs/1000)+' সেকেন্ড অপেক্ষা করে একই কোড আবার দিন।', 'info');
+                    } else if (operationStatus === 'failed') {
                         try { localStorage.removeItem('autopay_withdraw_pending_v1'); } catch (_) {}
                         await completeWithdrawRejectedProgress();
                         setWithdrawResultState(false, error.message || 'Servcul rejected the withdrawal code.');
