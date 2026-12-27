@@ -42,6 +42,26 @@ const playerSchema = z.string().trim().regex(/^\d{1,20}$/);
 const keyFrom = req => String(req.headers['idempotency-key'] || '').trim();
 const validKey = key => key.length >= 8 && key.length <= 100;
 
+// All Mini App users share one Servcul cashdesk. Serialize payout calls across
+// Worker isolates using a PostgreSQL session advisory lock, with a short
+// spacing between provider requests to avoid cashdesk-wide burst throttling.
+const SERVCUL_PAYOUT_LOCK_ID = 77432101;
+async function withGlobalPayoutQueue(work) {
+  const lockClient = await pool.connect();
+  let locked = false;
+  try {
+    await lockClient.query('SELECT pg_advisory_lock($1)', [SERVCUL_PAYOUT_LOCK_ID]);
+    locked = true;
+    await lockClient.query('SELECT pg_sleep(2)');
+    return await work();
+  } finally {
+    if (locked) {
+      await lockClient.query('SELECT pg_advisory_unlock($1)', [SERVCUL_PAYOUT_LOCK_ID]).catch(() => {});
+    }
+    lockClient.release();
+  }
+}
+
 // Only accept explicit amount fields from known provider response containers.
 function extractConfirmedPayoutAmount(value) {
   return servcul.extractPayoutAmount(value);
@@ -330,14 +350,19 @@ router.post('/payout', operationLimit, async (req, res, next) => {
 
     let provider;
     try {
-      provider = await servcul.payout(playerId.data, code.data);
+      provider = await withGlobalPayoutQueue(() => servcul.payout(playerId.data, code.data));
     } catch (error) {
+      const rateLimited = Number(error.statusCode) === 429;
+      const nextStatus = error.outcomeUnknown ? 'unknown' : (rateLimited ? 'rate_limited' : 'failed');
       await pool.query(
         "UPDATE servcul_operations SET status=$1,provider_response=$2,updated_at=NOW() WHERE id=$3 AND status='processing'",
-        [error.outcomeUnknown ? 'unknown' : 'failed', JSON.stringify({ message: error.message, providerResponse: error.providerResponse || null }), operation.id]
+        [nextStatus, JSON.stringify({ message: error.message, providerResponse: error.providerResponse || null, retryAfterMs: error.retryAfterMs || null }), operation.id]
       );
       if (error.outcomeUnknown) {
         return res.status(202).json({ ok: false, success: false, status: 'unknown', message: 'Servcul response could not be confirmed. Do not retry with a new key; contact support before submitting again.' });
+      }
+      if (rateLimited) {
+        return res.status(429).json({ ok: false, success: false, status: 'rate_limited', retryAfterMs: error.retryAfterMs || 5000, message: 'Servcul cashdesk is busy. Wait briefly, then submit the same withdrawal code again. This request was rate-limited, not confirmed as a successful payout.' });
       }
       return res.status(400).json({ ok: false, success: false, status: 'failed', message: error.message || 'Servcul rejected the withdrawal code.' });
     }
