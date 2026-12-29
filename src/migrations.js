@@ -74,6 +74,24 @@ CREATE TABLE IF NOT EXISTS sms_bridge_events (
 CREATE INDEX IF NOT EXISTS idx_sms_bridge_events_status_time ON sms_bridge_events(status,received_at DESC);
 CREATE INDEX IF NOT EXISTS idx_sms_bridge_events_request ON sms_bridge_events(request_id,received_at DESC);`;
 
+
+// Restore six-digit public account IDs and atomic wallet-to-wallet transfers.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS account_code VARCHAR(6);
+UPDATE users u SET account_code=(100000 + floor(random()*900000))::int::text
+WHERE account_code IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_account_code_unique ON users(account_code);
+CREATE TABLE IF NOT EXISTS wallet_transfers (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ sender_user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+ recipient_user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+ amount NUMERIC(18,2) NOT NULL CHECK(amount>0),
+ idempotency_key VARCHAR(100) NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ UNIQUE(sender_user_id,idempotency_key),
+ CHECK(sender_user_id<>recipient_user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_wallet_transfers_recipient_created ON wallet_transfers(recipient_user_id,created_at DESC);
+
 let migrationPromise;
 
 function ensureSchema() {
