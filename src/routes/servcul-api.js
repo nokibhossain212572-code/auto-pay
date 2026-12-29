@@ -332,24 +332,45 @@ router.post('/payout', operationLimit, async (req, res, next) => {
         client.release(); client = null;
         return res.json({ ok: true, success: true, status: 'successful', summa: Number(recoveredAmount), amount: Number(recoveredAmount), balance: Number(balance), duplicate: true, reconciled: true, message: 'Previously confirmed Servcul payout credited successfully.' });
       }
-      const walletResult = await client.query('SELECT balance FROM wallets WHERE user_id=$1', [req.user.id]);
+      // A provider HTTP 429 confirms that the payout was not accepted.
+      // Re-open this exact operation for a safe retry with the SAME idempotency key.
+      // The row lock above ensures concurrent retries cannot both start the provider call.
+      if (prior.status === 'rate_limited') {
+        const retried = await client.query(
+          "UPDATE servcul_operations SET status='processing',provider_response=NULL,updated_at=NOW() WHERE id=$1 AND status='rate_limited' RETURNING *",
+          [prior.id]
+        );
+        if (!retried.rows[0]) {
+          await client.query('ROLLBACK');
+          client.release(); client = null;
+          return res.status(202).json({ ok: false, success: false, status: 'processing', message: 'This payout is already being retried. Please wait for the result.' });
+        }
+        operation = retried.rows[0];
+        await client.query('COMMIT');
+        client.release();
+        client = null;
+      } else {
+        const walletResult = await client.query('SELECT balance FROM wallets WHERE user_id=$1', [req.user.id]);
+        await client.query('COMMIT');
+        client.release();
+        client = null;
+        if (prior.status === 'successful') {
+          return res.json({ ok: true, success: true, status: 'successful', summa: Number(prior.amount), amount: Number(prior.amount), balance: Number(walletResult.rows[0]?.balance || 0), duplicate: true });
+        }
+        if (prior.status === 'failed') {
+          return res.status(409).json({ ok: false, success: false, status: 'failed', message: 'This withdrawal code was already rejected. Check the code before starting a new request.' });
+        }
+        return res.status(202).json({ ok: false, success: false, status: prior.status, message: prior.status === 'unknown'
+          ? 'Servcul outcome is not confirmed. Do not submit a different key; contact support for reconciliation.'
+          : 'This payout is already being processed. Do not submit it again.' });
+      }
+    }
+    if (!operation) {
+      operation = inserted.rows[0];
       await client.query('COMMIT');
       client.release();
       client = null;
-      if (prior.status === 'successful') {
-        return res.json({ ok: true, success: true, status: 'successful', summa: Number(prior.amount), amount: Number(prior.amount), balance: Number(walletResult.rows[0]?.balance || 0), duplicate: true });
-      }
-      if (prior.status === 'failed') {
-        return res.status(409).json({ ok: false, success: false, status: 'failed', message: 'This withdrawal code was already rejected. Check the code before starting a new request.' });
-      }
-      return res.status(202).json({ ok: false, success: false, status: prior.status, message: prior.status === 'unknown'
-        ? 'Servcul outcome is not confirmed. Do not submit a different key; contact support for reconciliation.'
-        : 'This payout is already being processed. Do not submit it again.' });
     }
-    operation = inserted.rows[0];
-    await client.query('COMMIT');
-    client.release();
-    client = null;
 
     let provider;
     try {
