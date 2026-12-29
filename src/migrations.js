@@ -72,7 +72,9 @@ CREATE TABLE IF NOT EXISTS sms_bridge_events (
   UNIQUE(payment_method,transaction_id)
 );
 CREATE INDEX IF NOT EXISTS idx_sms_bridge_events_status_time ON sms_bridge_events(status,received_at DESC);
-CREATE INDEX IF NOT EXISTS idx_sms_bridge_events_request ON sms_bridge_events(request_id,received_at DESC);`;
+CREATE INDEX IF NOT EXISTS idx_sms_bridge_events_request ON sms_bridge_events(request_id,received_at DESC);\nALTER TABLE users ADD COLUMN IF NOT EXISTS account_code VARCHAR(6);\nUPDATE users u SET account_code=(100000 + floor(random()*900000))::int::text\nWHERE account_code IS NULL;\nCREATE UNIQUE INDEX IF NOT EXISTS idx_users_account_code_unique ON users(account_code);\nCREATE TABLE IF NOT EXISTS wallet_transfers (\n id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n sender_user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n recipient_user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n amount NUMERIC(18,2) NOT NULL CHECK(amount>0),\n idempotency_key VARCHAR(100) NOT NULL,\n created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n UNIQUE(sender_user_id,idempotency_key),\n CHECK(sender_user_id<>recipient_user_id)\n);\nCREATE INDEX IF NOT EXISTS idx_wallet_transfers_recipient_created ON wallet_transfers(recipient_user_id,created_at DESC);`;
+
+
 
 let migrationPromise;
 

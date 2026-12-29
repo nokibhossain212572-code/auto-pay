@@ -8,6 +8,41 @@ const { notifyAdmin } = require('../services/notifications');
 
 router.use(auth);
 
+
+// Public six-digit account lookup for wallet transfers.
+router.get('/account/:accountCode',async(req,res,next)=>{try{
+ const code=String(req.params.accountCode||'').trim();if(!/^\d{6}$/.test(code))return res.status(400).json({error:'Enter a valid 6-digit Account ID.'});
+ const q=await pool.query("SELECT id,name,account_code FROM users WHERE account_code=$1 AND status='active' AND role='user' LIMIT 1",[code]),u=q.rows[0];
+ if(!u)return res.status(404).json({error:'No active account was found for this ID.'});
+ if(String(u.id)===String(req.user.id))return res.status(400).json({error:'You cannot transfer money to your own account.'});
+ res.set('Cache-Control','no-store');res.json({ok:true,account:{accountCode:u.account_code,name:u.name}});
+}catch(e){next(e);}});
+router.post('/transfer',async(req,res,next)=>{
+ const parsed=z.object({accountCode:z.string().trim().regex(/^\d{6}$/),amount:z.coerce.number().finite().positive().max(1000000)}).safeParse(req.body||{});
+ const key=String(req.headers['idempotency-key']||req.body?.idempotencyKey||'').trim();
+ if(!parsed.success)return res.status(400).json({error:'Enter a valid 6-digit Account ID and transfer amount.'});
+ if(key.length<8||key.length>100)return res.status(400).json({error:'A unique transfer request key is required.'});
+ const amount=money(parsed.data.amount);if(Number(amount)<=0)return res.status(400).json({error:'Transfer amount must be at least ৳0.01.'});
+ let c;try{c=await pool.connect();await c.query('BEGIN');
+ const found=await c.query("SELECT id,name,account_code FROM users WHERE account_code=$1 AND status='active' AND role='user' LIMIT 1",[parsed.data.accountCode]),recipient=found.rows[0];
+ if(!recipient){await c.query('ROLLBACK');return res.status(404).json({error:'Recipient account was not found or is not active.'});}
+ if(String(recipient.id)===String(req.user.id)){await c.query('ROLLBACK');return res.status(400).json({error:'You cannot transfer money to your own account.'});}
+ const wallets=await c.query('SELECT user_id,balance FROM wallets WHERE user_id=ANY($1::uuid[]) ORDER BY user_id FOR UPDATE',[[req.user.id,recipient.id]]);
+ const byUser=new Map(wallets.rows.map(x=>[String(x.user_id),x])),sender=byUser.get(String(req.user.id)),receiver=byUser.get(String(recipient.id));
+ if(!sender||!receiver){await c.query('ROLLBACK');return res.status(409).json({error:'One of the wallet accounts is not ready.'});}
+ const prior=await c.query('SELECT id,recipient_user_id,amount FROM wallet_transfers WHERE sender_user_id=$1 AND idempotency_key=$2',[req.user.id,key]);
+ if(prior.rows[0]){const same=String(prior.rows[0].recipient_user_id)===String(recipient.id)&&Number(prior.rows[0].amount)===Number(amount),bal=await c.query('SELECT balance FROM wallets WHERE user_id=$1',[req.user.id]);await c.query('ROLLBACK');if(!same)return res.status(409).json({error:'This transfer key was already used for a different request.'});return res.json({ok:true,status:'successful',duplicate:true,amount:Number(amount),balance:Number(bal.rows[0]?.balance||0),recipient:{name:recipient.name,accountCode:recipient.account_code}});}
+ if(Number(sender.balance)<Number(amount)){await c.query('ROLLBACK');return res.status(400).json({error:'Insufficient wallet balance.'});}
+ const tr=await c.query('INSERT INTO wallet_transfers(sender_user_id,recipient_user_id,amount,idempotency_key) VALUES($1,$2,$3,$4) ON CONFLICT(sender_user_id,idempotency_key) DO NOTHING RETURNING id',[req.user.id,recipient.id,amount,key]);
+ if(!tr.rows[0]){await c.query('ROLLBACK');return res.status(409).json({error:'Transfer request is already being processed.'});}
+ const sb=await c.query('UPDATE wallets SET balance=balance-$1,updated_at=NOW() WHERE user_id=$2 RETURNING balance',[amount,req.user.id]);
+ const rb=await c.query('UPDATE wallets SET balance=balance+$1,updated_at=NOW() WHERE user_id=$2 RETURNING balance',[amount,recipient.id]);
+ await c.query("INSERT INTO wallet_transactions(user_id,type,direction,amount,balance_after,reference,status,description,metadata) VALUES($1,'withdrawal','debit',$2,$3,$4,'successful',$5,$6)",[req.user.id,amount,sb.rows[0].balance,ref('TRF'),'Wallet transfer sent to '+recipient.name,JSON.stringify({transferId:tr.rows[0].id,recipientAccountCode:recipient.account_code})]);
+ await c.query("INSERT INTO wallet_transactions(user_id,type,direction,amount,balance_after,reference,status,description,metadata) VALUES($1,'deposit','credit',$2,$3,$4,'successful',$5,$6)",[recipient.id,amount,rb.rows[0].balance,ref('TRF'),'Wallet transfer received from '+req.user.name,JSON.stringify({transferId:tr.rows[0].id,senderAccountCode:req.user.account_code||null})]);
+ await c.query('COMMIT');res.set('Cache-Control','no-store');return res.status(201).json({ok:true,status:'successful',amount:Number(amount),balance:Number(sb.rows[0].balance),recipient:{name:recipient.name,accountCode:recipient.account_code}});
+ }catch(e){if(c)await c.query('ROLLBACK').catch(()=>{});next(e);}finally{c?.release();}
+});
+
 router.get('/', async (req, res, next) => {
   try {
     const w = await pool.query(
