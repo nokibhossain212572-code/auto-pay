@@ -2787,7 +2787,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     if (modalId) modalId.textContent = activeUser.identifier + ' · ' + (activeUser.identifierType || 'Account');
                     if (profileName) profileName.textContent = activeUser.name || '-';
                     if (profileEmail) profileEmail.textContent = activeUser.identifier || '-';
-                    if (profileCode) profileCode.textContent = /^[0-9]{6}$/.test(String(activeUser.account_code||'')) ? activeUser.account_code : 'Not assigned';
+                    if (profileCode) profileCode.textContent = String(activeUser.account_code||'').length===6 && /^[0-9]{6}$/.test(String(activeUser.account_code)) ? activeUser.account_code : 'Not assigned';
                 } else {
                     if (nameEl) nameEl.textContent = 'Auto Pay';
                     if (subEl) subEl.textContent = 'প্রিমিয়াম পার্সোনাল ওয়ালেট';
@@ -5238,7 +5238,7 @@ function renderHistoryBody(bodyEl) {
                 var openProfileBtn=document.getElementById('btnOpenProfileSettings');
                 if(openProfileBtn)openProfileBtn.addEventListener('click',function(){renderUserHeaderBadge();openModal('modalProfileSettings');});
                 var copyProfileCode=document.getElementById('btnCopyProfileAccountCode');
-                if(copyProfileCode)copyProfileCode.addEventListener('click',function(){var active=getActiveAccount(),code=String(active&&active.account_code||'');if(/^[0-9]{6}$/.test(code)){copyTextToClipboard(code);notify('Account ID copied.','Account ID কপি হয়েছে।','success');}else{notify('Account ID not available yet.','Account ID এখনো পাওয়া যায়নি।','error');}});
+                if(copyProfileCode)copyProfileCode.addEventListener('click',function(){var active=getActiveAccount(),code=String(active&&active.account_code||'');if(code.length===6&&/^[0-9]{6}$/.test(code)){copyTextToClipboard(code);notify('Account ID copied.','Account ID কপি হয়েছে।','success');}else{notify('Account ID not available yet.','Account ID এখনো পাওয়া যায়নি।','error');}});
                 var openAccModalBtn = document.getElementById('btnOpenAccountModal');
                 if (openAccModalBtn) {
                     openAccModalBtn.addEventListener('click', function () {
@@ -5915,7 +5915,7 @@ function renderHistoryBody(bodyEl) {
                     var snapshot=results[1];
                     if(serverUser&&serverUser.id){
                         authStore.accounts=authStore.accounts.filter(function(a){return a.id!==serverUser.id;});
-                        authStore.accounts.unshift({id:serverUser.id,name:serverUser.name,identifier:serverUser.identifier,role:serverUser.role});
+                        authStore.accounts.unshift({id:serverUser.id,name:serverUser.name,identifier:serverUser.identifier,account_code:serverUser.account_code||'',role:serverUser.role});
                         authStore.activeUserId=serverUser.id;
                         saveAuthStore();
                         syncAuthGateVisibility();
