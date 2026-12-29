@@ -4458,7 +4458,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     var errorData = error && error.data ? error.data : {};
                     var operationStatus = String(errorData.status || '');
                     payoutOutcomePending = ['unknown','processing','credit_pending'].includes(operationStatus);
-                    if (operationStatus === 'failed' || operationStatus === 'rate_limited' || (!operationStatus && error && error.status && error.status < 500)) {
+                    if (operationStatus === 'failed' || (!operationStatus && error && error.status && error.status < 500)) {
+                        // Keep the payout key for rate_limited: backend safely retries that same operation.
                         CashdeskBotAPI.clearIdempotencyKey('payout');
                     }
                     if (operationStatus === 'rate_limited') {
