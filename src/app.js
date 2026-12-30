@@ -93,6 +93,12 @@ app.get('/api/app-config', async (_req, res, next) => {
       branding: { appName: 'AUTO PAY PRO', appVersion: '1.0.0' },
       platformLimits: { minDeposit: 50, maxWithdrawal: 100000, feePercent: 0 },
       maintenance: { enabled: false, message: '' },
+      background: {
+        enabled: true,
+        backgroundColor: '#f8fafc',
+        backgroundImage: 'radial-gradient(circle at 8% 12%, rgba(251, 146, 60, 0.22) 0%, transparent 40%), radial-gradient(circle at 92% 88%, rgba(20, 184, 166, 0.22) 0%, transparent 42%), radial-gradient(rgba(100, 116, 139, 0.28) 1.2px, transparent 1.2px)',
+        backgroundSize: '100% 100%, 100% 100%, 16px 16px'
+      },
       managerContact: { enabled: true, username: 'autopay_manager', title: 'Contact Our Manager', button_text: 'Contact Our Manager' },
       notices: [],
       banners: [],
@@ -149,6 +155,21 @@ app.get('/api/app-config', async (_req, res, next) => {
         if (Number.isFinite(minDeposit) && minDeposit >= 0 && minDeposit <= 1000000) config.platformLimits.minDeposit = minDeposit;
         if (Number.isFinite(maxWithdrawal) && maxWithdrawal > 0 && maxWithdrawal <= 10000000) config.platformLimits.maxWithdrawal = maxWithdrawal;
         if (Number.isFinite(feePercent) && feePercent >= 0 && feePercent <= 100) config.platformLimits.feePercent = feePercent;
+        continue;
+      }
+
+      if (row.kind === 'app_settings' && row.content_key === 'background') {
+        const safeCss = (value, fallback, max = 4000) => {
+          const raw = publicConfigText(value, max);
+          if (!raw || /url|var\s*\(|expression|javascript|@import|[;{}<>]/i.test(raw) || !/^[#(),.%\d\sA-Za-z-]+$/.test(raw)) return fallback;
+          return raw;
+        };
+        config.background = {
+          enabled: Boolean(row.enabled && payload.enabled !== false),
+          backgroundColor: safeCss(payload.backgroundColor, '#f8fafc', 40),
+          backgroundImage: safeCss(payload.backgroundImage, config.background.backgroundImage, 4000),
+          backgroundSize: safeCss(payload.backgroundSize, '100% 100%, 100% 100%, 16px 16px', 200)
+        };
         continue;
       }
 
