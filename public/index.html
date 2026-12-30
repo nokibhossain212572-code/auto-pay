@@ -4971,7 +4971,9 @@ function renderHistoryBody(bodyEl) {
                             '<div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2.5 min-w-0"><span class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M21.944 4.668a1.5 1.5 0 0 0-1.612-.24L3.25 11.014c-1.42.548-1.396 2.57.037 3.084l4.122 1.477 1.572 5.033c.377 1.206 1.946 1.478 2.695.467l2.26-3.05 4.18 3.084c1.045.771 2.536.197 2.796-1.077l2.248-11.042a1.5 1.5 0 0 0-.214-1.244ZM9.72 15.13l8.396-7.463-6.647 8.854a.75.75 0 0 0-.114.236l-.657 2.103-1.087-3.48a.75.75 0 0 1 .109-.632Z"/></svg></span><div class="min-w-0"><div class="flex items-center gap-1.5"><h3 class="text-[12.5px] font-extrabold text-zinc-900 dark:text-white">সরাসরি সাপোর্ট</h3><button type="button" id="btnCopySupportHandle" class="px-1.5 py-0.5 rounded bg-white dark:bg-[#0E1117] border border-sky-200 dark:border-sky-900/60 text-sky-700 dark:text-sky-300 text-[10px] font-bold">@' + esc(handle) + '</button></div><p class="text-[10.5px] text-zinc-600 dark:text-[#94A3B8] truncate mt-0.5">ম্যানেজারের সাথে Telegram-এ যোগাযোগ করুন</p></div></div><span class="px-2 py-0.5 rounded-md bg-white dark:bg-[#0E1117] border border-sky-200 dark:border-sky-900/60 text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 shrink-0">24/7</span></div>' +
                             '<button type="button" id="btnDirectSupportTelegram" class="mt-2 w-full py-2 px-3 rounded-lg bg-zinc-950 dark:bg-[#E04F2B] text-white text-[11.5px] font-bold flex items-center justify-center gap-1">Telegram-এ যোগাযোগ করুন ↗</button>' +
                           '</div>' +
-                          '<div class="rounded-xl p-3 border border-stone-200 dark:border-[#253859] bg-white dark:bg-[#090E1A]">' +
+                          '<div class="flex rounded-xl p-1 bg-stone-100 dark:bg-[#101b2e] border border-stone-200 dark:border-[#2b4165]"><button type="button" data-support-tab="create" aria-selected="true" class="ap-support-tab flex-1 rounded-lg py-2 text-[11px] font-extrabold bg-zinc-900 text-white">টিকেট তৈরি</button><button type="button" data-support-tab="recent" aria-selected="false" class="ap-support-tab flex-1 rounded-lg py-2 text-[11px] font-extrabold text-zinc-500 dark:text-slate-400">সাম্প্রতিক টিকেট</button></div>' +
+                          '<div class="flex flex-wrap gap-1.5" id="apSupportPresets"><button type="button" data-support-preset="৫ মিনিটের অটো ভেরিফিকেশন" class="rounded-full border border-stone-200 dark:border-[#2b4165] px-2.5 py-1.5 text-[9.5px] font-bold text-zinc-600 dark:text-slate-300">৫ মিনিটের অটো ভেরিফিকেশন</button><button type="button" data-support-preset="পেমেন্ট পেন্ডিং" class="rounded-full border border-stone-200 dark:border-[#2b4165] px-2.5 py-1.5 text-[9.5px] font-bold text-zinc-600 dark:text-slate-300">পেমেন্ট পেন্ডিং</button><button type="button" data-support-preset="ব্যালেন্স মিসম্যাচ" class="rounded-full border border-stone-200 dark:border-[#2b4165] px-2.5 py-1.5 text-[9.5px] font-bold text-zinc-600 dark:text-slate-300">ব্যালেন্স মিসম্যাচ</button></div>' +
+                          '<div id="apSupportCreatePanel" class="rounded-xl p-3 border border-stone-200 dark:border-[#253859] bg-white dark:bg-[#090E1A]">' +
                             '<div class="flex items-center justify-between gap-2 mb-2"><div><h3 class="text-[12.5px] font-extrabold text-zinc-900 dark:text-white">সাপোর্ট টিকিট তৈরি করুন</h3><p class="text-[10.5px] text-zinc-500 dark:text-[#94A3B8]">আপনার সমস্যাটি লিখে আমাদের জানান</p></div><span class="w-8 h-8 rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-300 flex items-center justify-center">✉</span></div>' +
                             '<form id="apTicketForm" class="space-y-2">' +
                               '<div class="relative"><label id="apIssueLabel" for="apIssueTrigger" class="block text-[10.5px] font-bold text-zinc-600 dark:text-[#94A3B8] mb-1">সমস্যার ধরন</label>' +
@@ -4982,7 +4984,7 @@ function renderHistoryBody(bodyEl) {
                               '<button id="apSubmitBtn" type="submit" class="w-full py-2.5 px-3 rounded-xl bg-zinc-950 dark:bg-[#E04F2B] text-white text-[12px] font-bold">টিকেট জমা দিন · Telegram-এ পাঠান</button>' +
                             '</form>' +
                           '</div>' +
-                          '<div class="rounded-xl p-3 border border-stone-200 dark:border-[#253859] bg-white dark:bg-[#090E1A]"><div class="flex items-center justify-between mb-2"><h3 class="text-[11.5px] font-extrabold text-zinc-900 dark:text-white">সাম্প্রতিক টিকেট</h3><span class="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-[#16233A] border border-stone-200 dark:border-[#253859] text-[9px] font-bold text-zinc-500">0 টি</span></div><div class="rounded-lg border border-dashed border-stone-300 dark:border-[#253859] p-4 text-center"><p class="text-[11px] font-semibold text-zinc-500 dark:text-[#94A3B8]">এখনো কোনো টিকেট নেই</p><p class="mt-1 text-[9.5px] text-zinc-400">আপনার সাপোর্ট অনুরোধ Telegram-এ পাঠানো হবে।</p></div></div>' +
+                          '<div id="apSupportRecentPanel" class="hidden rounded-xl p-3 border border-stone-200 dark:border-[#253859] bg-white dark:bg-[#090E1A]"><div class="flex items-center justify-between mb-2"><h3 class="text-[11.5px] font-extrabold text-zinc-900 dark:text-white">সাম্প্রতিক টিকেট</h3><span class="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-[#16233A] border border-stone-200 dark:border-[#253859] text-[9px] font-bold text-zinc-500">0 টি</span></div><div class="rounded-lg border border-dashed border-stone-300 dark:border-[#253859] p-4 text-center"><p class="text-[11px] font-semibold text-zinc-500 dark:text-[#94A3B8]">এখনো কোনো টিকেট নেই</p><p class="mt-1 text-[9.5px] text-zinc-400">আপনার সাপোর্ট অনুরোধ Telegram-এ পাঠানো হবে।</p></div></div>' +
                           '<a id="apSupportFooterLink" href="https://t.me/' + encodeURIComponent(handle) + '" target="_blank" rel="noopener noreferrer" class="rounded-lg px-3 py-2 border border-stone-200 dark:border-[#253859] bg-white dark:bg-[#090E1A] flex items-center justify-between gap-2"><span class="flex items-center gap-2 min-w-0"><span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span><span class="text-[11px] font-bold text-zinc-900 dark:text-white">Contact Our Manager</span><span class="text-[10px] text-zinc-500 dark:text-[#94A3B8] truncate">· @' + esc(handle) + ' · সরাসরি টেলিগ্রাম সাপোর্ট</span></span><span class="text-xs font-bold text-zinc-500">↗</span></a>' +
                         '</div>' +
                       '</section>' +
@@ -5027,6 +5029,30 @@ function renderHistoryBody(bodyEl) {
                     if (menu && menu.getAttribute('data-open') === 'true' && !menu.contains(event.target) && !trigger.contains(event.target)) closeMenu(false);
                 }, { once: true });
 
+                bodyEl.querySelectorAll('[data-support-tab]').forEach(function (tab) {
+                    tab.addEventListener('click', function () {
+                        var recent = tab.getAttribute('data-support-tab') === 'recent';
+                        var createPanel = document.getElementById('apSupportCreatePanel');
+                        var recentPanel = document.getElementById('apSupportRecentPanel');
+                        if (createPanel) createPanel.classList.toggle('hidden', recent);
+                        if (recentPanel) recentPanel.classList.toggle('hidden', !recent);
+                        bodyEl.querySelectorAll('[data-support-tab]').forEach(function (item) {
+                            var active = item === tab;
+                            item.setAttribute('aria-selected', active ? 'true' : 'false');
+                            item.classList.toggle('bg-zinc-900', active);
+                            item.classList.toggle('text-white', active);
+                            item.classList.toggle('text-zinc-500', !active);
+                        });
+                    });
+                });
+                bodyEl.querySelectorAll('[data-support-preset]').forEach(function (chip) {
+                    chip.addEventListener('click', function () {
+                        var value = chip.getAttribute('data-support-preset');
+                        var option = menu && Array.from(menu.querySelectorAll('[role="option"]')).find(function (item) { return item.getAttribute('data-value') === value; });
+                        if (option) option.click();
+                        if (details) details.focus();
+                    });
+                });
                 var details = document.getElementById('ticketDetails');
                 var counter = document.getElementById('apCharCounter');
                 if (details) details.addEventListener('input', function () {
