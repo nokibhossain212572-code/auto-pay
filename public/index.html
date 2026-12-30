@@ -3325,6 +3325,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     shell.style.removeProperty('background-color');
                     shell.style.removeProperty('background-image');
                     shell.style.removeProperty('background-size');
+                    shell.style.removeProperty('background-position');
+                    shell.style.removeProperty('background-repeat');
                     return;
                 }
                 if (mode === 'dark') {
@@ -3332,6 +3334,8 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     shell.style.backgroundColor = '#0B1220';
                     shell.style.backgroundImage = cfg.backgroundImage || 'none';
                     shell.style.backgroundSize = cfg.backgroundSize || '100% 100%';
+                    shell.style.backgroundPosition = cfg.backgroundPosition || '0% 0%';
+                    shell.style.backgroundRepeat = cfg.backgroundRepeat || 'repeat';
                     return;
                 }
                 shell.style.backgroundColor = cfg.backgroundColor || '#f8fafc';
