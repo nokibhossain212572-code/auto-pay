@@ -73,13 +73,12 @@
 
         /* Clean Cool Frost & Sky-Slate Glass Surface (Light Mode) */
         .lattice-light {
-            background-color: #F4F7FB;
+            background-color: #f8fafc;
             background-image:
-                radial-gradient(circle at 88% 4%, rgba(56, 189, 248, 0.14) 0%, transparent 46%),
-                radial-gradient(circle at 10% 34%, rgba(16, 185, 129, 0.09) 0%, transparent 48%),
-                radial-gradient(circle at 82% 82%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
-                linear-gradient(180deg, #FFFFFF 0%, #F5F8FC 48%, #ECF2F9 100%);
-            background-size: 100% 100%;
+                radial-gradient(circle at 8% 12%, rgba(251, 146, 60, 0.22) 0%, transparent 40%),
+                radial-gradient(circle at 92% 88%, rgba(20, 184, 166, 0.22) 0%, transparent 42%),
+                radial-gradient(rgba(100, 116, 139, 0.28) 1.2px, transparent 1.2px);
+            background-size: 100% 100%, 100% 100%, 16px 16px;
         }
 
         /* Deep Midnight Navy-Slate Surface (Dark Mode) */
@@ -5747,6 +5746,17 @@ function renderHistoryBody(bodyEl) {
                     if (!response.ok) return;
                     var result = await response.json();
                     var config = result && result.config ? result.config : {};
+                    var globalBackground = config.background || {};
+                    var walletShell = document.getElementById('walletShell');
+                    if (walletShell && globalBackground.enabled === true) {
+                        walletShell.style.backgroundColor = globalBackground.backgroundColor || '#f8fafc';
+                        walletShell.style.backgroundImage = globalBackground.backgroundImage || 'radial-gradient(circle at 8% 12%, rgba(251, 146, 60, 0.22) 0%, transparent 40%), radial-gradient(circle at 92% 88%, rgba(20, 184, 166, 0.22) 0%, transparent 42%), radial-gradient(rgba(100, 116, 139, 0.28) 1.2px, transparent 1.2px)';
+                        walletShell.style.backgroundSize = globalBackground.backgroundSize || '100% 100%, 100% 100%, 16px 16px';
+                    } else if (walletShell) {
+                        walletShell.style.backgroundColor = '';
+                        walletShell.style.backgroundImage = '';
+                        walletShell.style.backgroundSize = '';
+                    }
                     var branding = config.branding || {};
                     if (branding.appName) {
                         document.title = String(branding.appName).slice(0, 80) + ' · REGISTER -> LOGIN -> VAULT';
