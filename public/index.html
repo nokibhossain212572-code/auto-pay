@@ -3317,6 +3317,23 @@ html.dark .ap-copy-full-btn{background:#2563eb}
 
             window.__notifyAutoPay = notify;
 
+            window.__applyAutoPayGlobalBackground = function(mode) {
+                var shell = document.getElementById('walletShell');
+                var cfg = window.__AUTO_PAY_GLOBAL_BACKGROUND;
+                if (!shell) return;
+                // Admin-managed custom background is a light-theme override only.
+                // Dark mode must retain its original navy lattice CSS.
+                if (mode === 'dark' || !cfg || cfg.enabled !== true) {
+                    shell.style.removeProperty('background-color');
+                    shell.style.removeProperty('background-image');
+                    shell.style.removeProperty('background-size');
+                    return;
+                }
+                shell.style.backgroundColor = cfg.backgroundColor || '#f8fafc';
+                shell.style.backgroundImage = cfg.backgroundImage || '';
+                shell.style.backgroundSize = cfg.backgroundSize || '100% 100%';
+            };
+
             function setTheme(mode) {
                 try {
                     var html = document.documentElement;
@@ -3325,6 +3342,10 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     var btnDark = document.getElementById('themeBtnDark');
                     var authLight = document.getElementById('authThemeBtnLight');
                     var authDark = document.getElementById('authThemeBtnDark');
+
+                    if (typeof window.__applyAutoPayGlobalBackground === 'function') {
+                        window.__applyAutoPayGlobalBackground(mode);
+                    }
 
                     if (mode === 'dark') {
                         html.classList.add('dark');
@@ -5746,16 +5767,9 @@ function renderHistoryBody(bodyEl) {
                     if (!response.ok) return;
                     var result = await response.json();
                     var config = result && result.config ? result.config : {};
-                    var globalBackground = config.background || {};
-                    var walletShell = document.getElementById('walletShell');
-                    if (walletShell && globalBackground.enabled === true) {
-                        walletShell.style.backgroundColor = globalBackground.backgroundColor || '#f8fafc';
-                        walletShell.style.backgroundImage = globalBackground.backgroundImage || 'radial-gradient(circle at 8% 12%, rgba(251, 146, 60, 0.22) 0%, transparent 40%), radial-gradient(circle at 92% 88%, rgba(20, 184, 166, 0.22) 0%, transparent 42%), radial-gradient(rgba(100, 116, 139, 0.28) 1.2px, transparent 1.2px)';
-                        walletShell.style.backgroundSize = globalBackground.backgroundSize || '100% 100%, 100% 100%, 16px 16px';
-                    } else if (walletShell) {
-                        walletShell.style.backgroundColor = '';
-                        walletShell.style.backgroundImage = '';
-                        walletShell.style.backgroundSize = '';
+                    window.__AUTO_PAY_GLOBAL_BACKGROUND = config.background || null;
+                    if (typeof window.__applyAutoPayGlobalBackground === 'function') {
+                        window.__applyAutoPayGlobalBackground(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
                     }
                     var branding = config.branding || {};
                     if (branding.appName) {
