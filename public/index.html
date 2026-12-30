@@ -3321,12 +3321,17 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 var shell = document.getElementById('walletShell');
                 var cfg = window.__AUTO_PAY_GLOBAL_BACKGROUND;
                 if (!shell) return;
-                // Admin-managed custom background is a light-theme override only.
-                // Dark mode must retain its original navy lattice CSS.
-                if (mode === 'dark' || !cfg || cfg.enabled !== true) {
+                if (!cfg || cfg.enabled !== true) {
                     shell.style.removeProperty('background-color');
                     shell.style.removeProperty('background-image');
                     shell.style.removeProperty('background-size');
+                    return;
+                }
+                if (mode === 'dark') {
+                    // Reuse the admin-selected pattern with a dark navy base.
+                    shell.style.backgroundColor = '#0B1220';
+                    shell.style.backgroundImage = cfg.backgroundImage || 'none';
+                    shell.style.backgroundSize = cfg.backgroundSize || '100% 100%';
                     return;
                 }
                 shell.style.backgroundColor = cfg.backgroundColor || '#f8fafc';
