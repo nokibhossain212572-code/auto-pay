@@ -799,6 +799,23 @@
             -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
         }
+
+        /* Keep the dashboard visible behind service dialogs: no backdrop blur. */
+        .center-modal,
+        #modalAddFunds,
+        #modalTxnStatus {
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+            background-image: none !important;
+            background-color: rgba(7, 12, 22, 0.42) !important;
+        }
+        #modalAddFunds { background-color: rgba(7, 12, 22, 0.42) !important; }
+        #modalTxnStatus { background-color: rgba(7, 12, 22, 0.42) !important; }
+        .ap-receipt-overlay {
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+            background-color: rgba(7, 12, 22, 0.38) !important;
+        }
 </style>
 
     <!-- Immediate Non-Blocking Startup Splash Loader (~1.0s, 35ms interval, 1150ms finish, 1800ms hard safety fallback) -->
