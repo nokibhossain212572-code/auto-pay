@@ -1032,8 +1032,8 @@
 :root{--ap-bg:#f6f7fb;--ap-card:#fff;--ap-card-border:#e8ecf4;--ap-text:#0f172a;--ap-muted:#64748b;--ap-green:#16a34a;--ap-green-bg:#dcfce7;--ap-red:#dc2626;--ap-red-bg:#fee2e2}
 html.dark{--ap-bg:#0b1120;--ap-card:#131c31;--ap-card-border:#1e293b;--ap-text:#f1f5f9;--ap-muted:#94a3b8;--ap-green:#22c55e;--ap-green-bg:rgba(34,197,94,.16);--ap-red:#f87171;--ap-red-bg:rgba(248,113,113,.16)}
 .ap-history-wrap{color:var(--ap-text);font-family:'Plus Jakarta Sans','Hind Siliguri',sans-serif}
-.ap-filter-bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--ap-card);border:1.5px solid var(--ap-card-border);border-radius:999px;overflow:hidden;margin-bottom:12px}
-.ap-tab{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:10px 4px;font-size:12px;font-weight:700;color:var(--ap-text);background:transparent;border:0;border-right:1px solid var(--ap-card-border);cursor:pointer;transition:all .2s ease}
+.ap-filter-bar{display:flex;align-items:stretch;gap:0;background:var(--ap-card);border:1.5px solid var(--ap-card-border);border-radius:16px;overflow-x:auto;overflow-y:hidden;margin-bottom:12px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.ap-tab{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:1 0 104px;min-width:104px;padding:10px 7px;font-size:11px;font-weight:700;color:var(--ap-text);background:transparent;border:0;border-right:1px solid var(--ap-card-border);cursor:pointer;transition:all .2s ease}
 .ap-tab:last-child{border-right:0}.ap-tab.active{background:#0f172a;color:#fff}html.dark .ap-tab.active{background:#3b82f6;color:#fff}
 .ap-date-drawer{background:var(--ap-card);border:1px solid var(--ap-card-border);border-radius:14px;padding:12px;margin-bottom:12px}
 .ap-date-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
@@ -4766,7 +4766,7 @@ function renderHistoryBody(bodyEl) {
                         : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>';
                     return '<div class="ap-txn-card" data-ap-receipt-index="' + index + '" role="button" tabindex="0">' +
                         '<div class="ap-icon-wrap ' + type + '">' + arrow + '<span class="ap-mini-1x">1X</span></div>' +
-                        '<div class="ap-txn-mid"><div class="ap-id-row"><span class="ap-player-id"><span class="ap-player-id-label">PLAYER ID · প্লেয়ার আইডি</span>' + player + '</span><span class="ap-1x-badge">1X</span></div>' +
+                        '<div class="ap-txn-mid"><div class="ap-id-row"><span class="ap-player-id"><span class="ap-player-id-label">' + (player === '—' ? 'WALLET DEPOSIT · ওয়ালেট ডিপোজিট' : (isDeposit ? 'PLAYER ID DEPOSIT · প্লেয়ার ডিপোজিট' : 'PLAYER ID WITHDRAW · প্লেয়ার উত্তোলন')) + '</span>' + player + '</span><span class="ap-1x-badge">1X</span></div>' +
                         '<div class="ap-ref-row"><span class="ap-ref-text">' + reference + '</span><button type="button" class="ap-copy-btn" data-ap-copy="' + reference + '" aria-label="Copy reference">' +
                         '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div></div>' +
                         '<div class="ap-txn-right"><div class="ap-amount ' + type + '">' + amount + '</div><div class="ap-time">' + stamp + '</div></div></div>';
