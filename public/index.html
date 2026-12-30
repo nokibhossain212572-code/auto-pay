@@ -1032,7 +1032,7 @@
 :root{--ap-bg:#f6f7fb;--ap-card:#fff;--ap-card-border:#e8ecf4;--ap-text:#0f172a;--ap-muted:#64748b;--ap-green:#16a34a;--ap-green-bg:#dcfce7;--ap-red:#dc2626;--ap-red-bg:#fee2e2}
 html.dark{--ap-bg:#0b1120;--ap-card:#131c31;--ap-card-border:#1e293b;--ap-text:#f1f5f9;--ap-muted:#94a3b8;--ap-green:#22c55e;--ap-green-bg:rgba(34,197,94,.16);--ap-red:#f87171;--ap-red-bg:rgba(248,113,113,.16)}
 .ap-history-wrap{color:var(--ap-text);font-family:'Plus Jakarta Sans','Hind Siliguri',sans-serif}
-.ap-filter-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--ap-card);border:1.5px solid var(--ap-card-border);border-radius:999px;overflow:hidden;margin-bottom:12px}
+.ap-filter-bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--ap-card);border:1.5px solid var(--ap-card-border);border-radius:999px;overflow:hidden;margin-bottom:12px}
 .ap-tab{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:10px 4px;font-size:12px;font-weight:700;color:var(--ap-text);background:transparent;border:0;border-right:1px solid var(--ap-card-border);cursor:pointer;transition:all .2s ease}
 .ap-tab:last-child{border-right:0}.ap-tab.active{background:#0f172a;color:#fff}html.dark .ap-tab.active{background:#3b82f6;color:#fff}
 .ap-date-drawer{background:var(--ap-card);border:1px solid var(--ap-card-border);border-radius:14px;padding:12px;margin-bottom:12px}
@@ -2952,7 +2952,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                     authStore.accounts.unshift(user);authStore.activeUserId=user.id;saveAuthStore();
                     var snap=await CashdeskBotAPI.wallet();
                     state.balanceBDT=Number(snap.wallet&&snap.wallet.balance||0);
-                    state.transactions=(snap.transactions||[]).map(function(tx){return normalizeTransactionItem({id:tx.id,txnId:tx.reference,playerId:tx.player_id || '',multiplierBadge:tx.type==='withdrawal'?'OUT':'1X',titleEn:tx.description||tx.type,titleBn:tx.description||tx.type,meta:tx.reference,amount:Number(tx.amount),direction:(tx.direction==='credit'||tx.direction==='release')?'IN':'OUT',dateISO:String(tx.created_at||'').slice(0,10),timestampDisplay:tx.created_at?new Date(tx.created_at).toLocaleString():''},0);});
+                    state.transactions=(snap.transactions||[]).map(function(tx){return normalizeTransactionItem({id:tx.id,txnId:tx.reference,playerId:tx.player_id || '',type:tx.type||'',transactionType:tx.type||'',multiplierBadge:tx.type==='withdrawal'?'OUT':'1X',titleEn:tx.description||tx.type,titleBn:tx.description||tx.type,meta:tx.reference,amount:Number(tx.amount),direction:(tx.direction==='credit'||tx.direction==='release')?'IN':'OUT',dateISO:String(tx.created_at||'').slice(0,10),timestampDisplay:tx.created_at?new Date(tx.created_at).toLocaleString():''},0);});
                     saveState();if(idInp)idInp.value='';if(passInp)passInp.value='';
                     syncAuthGateVisibility();renderDashboard();notify('Welcome, '+user.name+'!','স্বাগতম, '+user.name+'!','success');
                 }catch(error){
@@ -3052,6 +3052,7 @@ html.dark .ap-copy-full-btn{background:#2563eb}
                 return {
                     id: (tx && tx.id) ? String(tx.id) : ('AP-' + Math.floor(10000 + Math.random() * 89999)),
                     playerId: playerId,
+                    transactionType: (tx && tx.transactionType) ? String(tx.transactionType) : ((tx && tx.type) ? String(tx.type) : ''),
                     txnId: txnId,
                     multiplierBadge: (tx && tx.multiplierBadge) ? String(tx.multiplierBadge) : '1X',
                     titleEn: (tx && tx.titleEn) ? String(tx.titleEn) : (dir === 'IN' ? ('Deposit · Player #' + playerId) : ('Cash Out · ' + playerId)),
@@ -4704,10 +4705,12 @@ html.dark .ap-copy-full-btn{background:#2563eb}
 
             function getFilteredTransactions() {
                 var list = state.transactions.slice();
-                if (state.ledgerFilter === 'IN') {
-                    list = list.filter(function (t) { return t.direction === 'IN'; });
-                } else if (state.ledgerFilter === 'OUT') {
-                    list = list.filter(function (t) { return t.direction === 'OUT'; });
+                if (state.ledgerFilter === 'WALLET_DEPOSIT') {
+                    list = list.filter(function (t) { return !t.playerId && t.direction === 'IN'; });
+                } else if (state.ledgerFilter === 'PLAYER_DEPOSIT') {
+                    list = list.filter(function (t) { return !!t.playerId && t.direction === 'IN'; });
+                } else if (state.ledgerFilter === 'PLAYER_WITHDRAW') {
+                    list = list.filter(function (t) { return !!t.playerId && t.direction === 'OUT'; });
                 } else if (state.ledgerFilter === 'CUSTOM') {
                     if (state.dateRangeFrom) {
                         list = list.filter(function (t) { return t.dateISO >= state.dateRangeFrom; });
@@ -4774,10 +4777,11 @@ function renderHistoryBody(bodyEl) {
                     '<div class="ap-summary-totals"><div class="ap-summary-cell deposit"><span class="ap-summary-label">↓ Deposit</span><span class="ap-summary-value" id="apTotalDeposit">+৳' + fmtBDT(totalDeposit) + '</span></div>' +
                     '<div class="ap-summary-cell withdraw"><span class="ap-summary-label">↑ Withdrawal</span><span class="ap-summary-value" id="apTotalWithdraw">-৳' + fmtBDT(totalWithdrawal) + '</span></div></div></section>' +
                     '<div class="ap-filter-bar" role="tablist" aria-label="Transaction filters">' +
-                    '<button type="button" id="tab-all" class="ap-tab ' + (filter === 'ALL' ? 'active' : '') + '" data-filter="all">All</button>' +
-                    '<button type="button" id="tab-deposit" class="ap-tab ' + (filter === 'IN' ? 'active' : '') + '" data-filter="deposit">Deposit</button>' +
-                    '<button type="button" id="tab-withdraw" class="ap-tab ' + (filter === 'OUT' ? 'active' : '') + '" data-filter="withdraw">Withdraw</button>' +
-                    '<button type="button" id="tab-custom" class="ap-tab ' + (isCustom ? 'active' : '') + '" data-filter="custom"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Custom</button></div>' +
+                    '<button type="button" class="ap-tab ' + (filter === 'ALL' ? 'active' : '') + '" data-filter="all">All</button>' +
+                    '<button type="button" class="ap-tab ' + (filter === 'WALLET_DEPOSIT' ? 'active' : '') + '" data-filter="wallet">Wallet Deposit</button>' +
+                    '<button type="button" class="ap-tab ' + (filter === 'PLAYER_DEPOSIT' ? 'active' : '') + '" data-filter="player-deposit">Player ID Deposit</button>' +
+                    '<button type="button" class="ap-tab ' + (filter === 'PLAYER_WITHDRAW' ? 'active' : '') + '" data-filter="player-withdraw">Player ID Withdraw</button>' +
+                    '<button type="button" class="ap-tab ' + (isCustom ? 'active' : '') + '" data-filter="custom">Date</button></div>' +
                     '<div id="apCustomDateBox" class="ap-date-drawer" style="display:' + (isCustom ? 'block' : 'none') + '">' +
                     '<div class="ap-date-inputs"><div class="ap-date-field"><label for="apStartDate">Start Date</label><input type="date" id="apStartDate" value="' + esc(state.dateRangeFrom || '') + '"></div>' +
                     '<div class="ap-date-field"><label for="apEndDate">End Date</label><input type="date" id="apEndDate" value="' + esc(state.dateRangeTo || '') + '"></div></div>' +
@@ -4798,7 +4802,7 @@ function renderHistoryBody(bodyEl) {
                 filterButtons.forEach(function (btn) {
                     btn.addEventListener('click', function () {
                         var value = btn.getAttribute('data-filter');
-                        state.ledgerFilter = value === 'deposit' ? 'IN' : value === 'withdraw' ? 'OUT' : value === 'custom' ? 'CUSTOM' : 'ALL';
+                        state.ledgerFilter = value === 'wallet' ? 'WALLET_DEPOSIT' : value === 'player-deposit' ? 'PLAYER_DEPOSIT' : value === 'player-withdraw' ? 'PLAYER_WITHDRAW' : value === 'custom' ? 'CUSTOM' : 'ALL';
                         saveState();
                         renderHistoryBody(bodyEl);
                     });
