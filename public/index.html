@@ -781,6 +781,24 @@
         .ap-player-id {display:flex;flex-direction:column;gap:3px;min-width:0}
         .ap-player-id-label {font:800 8px/1.2 'JetBrains Mono',monospace;letter-spacing:.07em;color:var(--ap-muted);white-space:nowrap}
         .ap-player-id {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+
+        /* Modal backdrop visibility: keep dashboard readable behind every popup. */
+        .center-modal {
+            background: rgba(15, 23, 42, .18) !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        #modalAddFunds,
+        #modalTxnStatus {
+            background: rgba(15, 23, 42, .18) !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        .ap-receipt-overlay {
+            background: rgba(15, 23, 42, .18) !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
 </style>
 
     <!-- Immediate Non-Blocking Startup Splash Loader (~1.0s, 35ms interval, 1150ms finish, 1800ms hard safety fallback) -->
